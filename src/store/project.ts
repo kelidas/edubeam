@@ -358,6 +358,18 @@ export const useProjectStore = defineStore(
 
     const deleteSelection2 = () => {
       executeModelMutationWithUndo(() => {
+        // the case the workspace on screen is about, which is where its loads were selected
+        const activeCase = loadCase.value;
+
+        // The selected loads by what they are, not where they sit: deleting a node or an element
+        // takes its loads with it, the rest of a list closes up, and the indices selected before
+        // then name other loads - a window around one structure deleted a load on another.
+        const picked = <T>(list: T[], indices: number[]) =>
+          indices.map((i) => list[i]).filter((item): item is T => item !== undefined);
+        const nodalLoads = picked(activeCase.nodalLoadList, selection2.nodalLoads);
+        const elementLoads = picked(activeCase.elementLoadList, selection2.elementLoads);
+        const prescribedBC = picked(activeCase.prescribedBC, selection2.prescribedBC);
+
         let toDelete = [];
         for (const element of selection2.elements) {
           toDelete.push(element);
@@ -376,27 +388,20 @@ export const useProjectStore = defineStore(
           deleteNode(node, false);
         }
 
-        const activeCase = loadCase.value;
-        for (const i of [...selection2.nodalLoads].sort((a, b) => b - a)) {
-          if (activeCase.nodalLoadList[i] === undefined) continue;
+        // whatever of them a node or an element did not already take with it
+        const remove = <T>(list: T[], items: T[]) => {
+          for (const item of items) {
+            const i = list.indexOf(item);
+            if (i === -1) continue;
 
-          activeCase.solved = false;
-          activeCase.nodalLoadList.splice(i, 1);
-        }
+            activeCase.solved = false;
+            list.splice(i, 1);
+          }
+        };
 
-        for (const i of [...selection2.elementLoads].sort((a, b) => b - a)) {
-          if (activeCase.elementLoadList[i] === undefined) continue;
-
-          activeCase.solved = false;
-          activeCase.elementLoadList.splice(i, 1);
-        }
-
-        for (const i of [...selection2.prescribedBC].sort((a, b) => b - a)) {
-          if (activeCase.prescribedBC[i] === undefined) continue;
-
-          activeCase.solved = false;
-          activeCase.prescribedBC.splice(i, 1);
-        }
+        remove(activeCase.nodalLoadList, nodalLoads);
+        remove(activeCase.elementLoadList, elementLoads);
+        remove(activeCase.prescribedBC, prescribedBC);
 
         if (selection2.dimensions.length > 0) {
           const toDelete = new Set(selection2.dimensions);
