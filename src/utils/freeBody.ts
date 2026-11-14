@@ -179,16 +179,8 @@ export const nodeEquilibrium = (solver: Solver, nodeLabel: string, loadCase: Loa
   for (const load of loadCase.nodalLoadList) {
     if (String(load.target) !== nodeLabel || !isActive(load)) continue;
 
-    let values = dofs.map((dof) => load.values[dof] ?? 0);
-
-    // A node on a rotated support takes its loads in its own system, as its support reports its
-    // reactions; the matrix ts-fem turns a reaction global with turns the load global.
-    if (node.hasLcs()) {
-      const local = values;
-      values = rows(node.getTransformationMtrx(dofs)).map((row) =>
-        row.reduce((total, factor, j) => total + factor * (local[j] ?? 0), 0)
-      );
-    }
+    // a nodal load is global even on a rotated support - only its reactions are in the support's axes
+    const values = dofs.map((dof) => load.values[dof] ?? 0);
 
     contributions.push({ kind: 'load', ...byDof(dofs, values) });
   }
