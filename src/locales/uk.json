@@ -76,7 +76,8 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Уся балка"
+    "wholeBeam": "Уся балка",
+    "close": "Закрити"
   },
   "nodes": {
     "addNode": "Додати вузол",
@@ -231,7 +232,23 @@
     "result_label_orientation_horizontal": "Завжди горизонтально",
     "result_labels": "Підписи результатів",
     "workspaces": "Робочі середовища",
-    "show_influence_workspace": "Показувати вкладку ліній впливу"
+    "show_influence_workspace": "Показувати вкладку ліній впливу",
+    "diagrams": {
+      "title": "Епюри внутрішніх зусиль",
+      "moment": "Згинальний момент",
+      "tensionSide": "З боку розтягнутих волокон",
+      "compressionSide": "З боку стиснутих волокон",
+      "normal": "Додатна поздовжня сила",
+      "shear": "Додатна поперечна сила",
+      "awayFromDashed": "Протилежний бік",
+      "dashedSide": "Бік пунктиру",
+      "fill": "Заливка",
+      "fillSolid": "Суцільна",
+      "fillHatch": "Штрихування",
+      "fillNone": "Немає",
+      "degrees": "Степінь епюри на ділянках",
+      "dashedHint": "Пунктирна лінія вздовж елемента позначає його нижні волокна."
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Деформована форма",
@@ -332,7 +349,11 @@
       "title": "Що нового?",
       "description": "Нові можливості, покращення та анонси того, над чим ми працюємо.",
       "contributors": "Над цією версією працювали: {names}",
-      "comingSoon": "Незабаром"
+      "comingSoon": "Незабаром",
+      "tryIt": "Спробувати",
+      "tried": {
+        "diagramStyles": "Заштриховані епюри зі степенем полінома на ділянках увімкнено."
+      }
     },
     "polygonSection": {
       "title": "Новий багатокутний переріз",
@@ -406,7 +427,11 @@
     "openLink": "Відкрити посилання",
     "nativeShare": "Поділитися через системний діалог",
     "linkCopied": "Посилання скопійовано в буфер обміну",
-    "copyFailed": "Не вдалося скопіювати автоматично. Будь ласка, використайте комбінації клавіш."
+    "copyFailed": "Не вдалося скопіювати автоматично. Будь ласка, використайте комбінації клавіш.",
+    "shortLink": "Коротке посилання",
+    "shortLinkHint": "Приблизно вдвічі коротше. Тим, хто має старішу версію EduBeam, потрібно спершу оновити застосунок, щоб відкрити його.",
+    "shareLayers": "Показувати те, що бачу я",
+    "shareLayersHint": "Посилання відкриється з тими епюрами, навантаженнями й підписами, які у вас увімкнено."
   },
   "tour": {
     "menu": {
@@ -488,7 +513,7 @@
     }
   },
   "welcome": {
-    "title": "Ласкаво просимо до <span class=\"edubeam\">edubeam</span>! 🚀",
+    "title": "Ласкаво просимо до <span class=\"edubeam\">EduBeam</span>! 🚀",
     "description": "Моделюйте балки, рами й ферми та бачте внутрішні зусилля просто під час малювання.",
     "start": "З чого почнемо?",
     "showAround": "Показати інтерфейс",
@@ -556,6 +581,7 @@
     "issues": {
       "elementNodeCount": "Елемент {element} має посилатися рівно на 2 вузли.",
       "elementSameNode": "Елемент {element} посилається на той самий вузол на обох кінцях.",
+      "elementZeroLength": "Елемент {element} має нульову довжину: вузли {start} і {end} розташовані в одній точці.",
       "elementMissingNode": "Елемент {element} посилається на відсутній вузол {node}.",
       "elementMissingMaterial": "Елемент {element} посилається на відсутній матеріал {material}.",
       "elementMissingCrossSection": "Елемент {element} посилається на відсутній переріз {crossSection}.",
@@ -612,6 +638,7 @@
     "noMaterialsDefined": "Матеріали не визначено.",
     "noCrossSectionsDefined": "Перерізи не визначено.",
     "importFailed": "Не вдалося імпортувати файл. Перевірте формат файлу.",
+    "sessionLoadCasesSkipped": "Цей сеанс EduBeam містить кілька випадків навантаження, але відкрити можна лише один. Відкрито: {loaded}. Не відкрито: {skipped}.",
     "prescribedDisplacementExists": "Для цього вузла вже задано переміщення. Спочатку видаліть його.",
     "addMaterialFirst": "Спочатку додайте матеріал.",
     "addCrossSectionFirst": "Спочатку додайте переріз.",

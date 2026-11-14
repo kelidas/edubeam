@@ -76,7 +76,8 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Poutre entière"
+    "wholeBeam": "Poutre entière",
+    "close": "Fermer"
   },
   "nodes": {
     "addNode": "Ajouter un nœud",
@@ -231,7 +232,23 @@
     "result_label_orientation_horizontal": "Toujours horizontales",
     "result_labels": "Étiquettes des résultats",
     "workspaces": "Espaces de travail",
-    "show_influence_workspace": "Afficher l'onglet Lignes d'influence"
+    "show_influence_workspace": "Afficher l'onglet Lignes d'influence",
+    "diagrams": {
+      "title": "Diagrammes des efforts internes",
+      "moment": "Moment fléchissant",
+      "tensionSide": "Côté tendu",
+      "compressionSide": "Côté comprimé",
+      "normal": "Effort normal positif",
+      "shear": "Effort tranchant positif",
+      "awayFromDashed": "Côté opposé",
+      "dashedSide": "Côté pointillé",
+      "fill": "Remplissage",
+      "fillSolid": "Plein",
+      "fillHatch": "Hachuré",
+      "fillNone": "Aucun",
+      "degrees": "Degré de chaque tronçon",
+      "dashedHint": "La ligne en pointillés le long de chaque élément repère ses fibres inférieures."
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Déformée",
@@ -332,7 +349,11 @@
       "title": "Quoi de neuf ?",
       "description": "Nouvelles fonctionnalités, améliorations et aperçu de ce que nous préparons.",
       "contributors": "Ont contribué à cette version : {names}",
-      "comingSoon": "Bientôt disponible"
+      "comingSoon": "Bientôt disponible",
+      "tryIt": "Essayer",
+      "tried": {
+        "diagramStyles": "Les diagrammes hachurés avec le degré de chaque tronçon sont activés."
+      }
     },
     "polygonSection": {
       "title": "Nouvelle section polygonale",
@@ -406,7 +427,11 @@
     "openLink": "Ouvrir le lien",
     "nativeShare": "Partager via la boîte de dialogue système",
     "linkCopied": "Lien copié dans le presse-papiers",
-    "copyFailed": "Impossible de copier automatiquement. Veuillez utiliser vos raccourcis clavier."
+    "copyFailed": "Impossible de copier automatiquement. Veuillez utiliser vos raccourcis clavier.",
+    "shortLink": "Lien plus court",
+    "shortLinkHint": "Environ deux fois plus court. Avec une ancienne version d'EduBeam, il faut d'abord mettre l'application à jour pour l'ouvrir.",
+    "shareLayers": "Montrer ce que je vois",
+    "shareLayersHint": "Le lien s'ouvre avec les diagrammes, charges et étiquettes que vous avez activés."
   },
   "tour": {
     "menu": {
@@ -488,7 +513,7 @@
     }
   },
   "welcome": {
-    "title": "Bienvenue dans <span class=\"edubeam\">edubeam</span> ! 🚀",
+    "title": "Bienvenue dans <span class=\"edubeam\">EduBeam</span> ! 🚀",
     "description": "Modélisez poutres, portiques et treillis et voyez leurs efforts internes pendant que vous dessinez.",
     "start": "Comment voulez-vous commencer ?",
     "showAround": "Faire le tour",
@@ -556,6 +581,7 @@
     "issues": {
       "elementNodeCount": "L'élément {element} doit référencer exactement 2 nœuds.",
       "elementSameNode": "L'élément {element} référence le même nœud à ses deux extrémités.",
+      "elementZeroLength": "L'élément {element} a une longueur nulle : les nœuds {start} et {end} sont au même point.",
       "elementMissingNode": "L'élément {element} référence le nœud inexistant {node}.",
       "elementMissingMaterial": "L'élément {element} référence le matériau inexistant {material}.",
       "elementMissingCrossSection": "L'élément {element} référence la section inexistante {crossSection}.",
@@ -612,6 +638,7 @@
     "noMaterialsDefined": "Aucun matériau défini.",
     "noCrossSectionsDefined": "Aucune section définie.",
     "importFailed": "Impossible d'importer le fichier. Veuillez vérifier le format du fichier.",
+    "sessionLoadCasesSkipped": "Cette session EduBeam contient plusieurs cas de charge, mais un seul peut être ouvert. Ouvert : {loaded}. Non ouverts : {skipped}.",
     "prescribedDisplacementExists": "Un déplacement imposé existe déjà pour ce nœud. Veuillez d'abord le supprimer.",
     "addMaterialFirst": "Veuillez d'abord ajouter un matériau.",
     "addCrossSectionFirst": "Veuillez d'abord ajouter une section.",

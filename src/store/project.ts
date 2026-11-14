@@ -13,6 +13,8 @@ import {
 } from '@/utils';
 import { ensureDimensionId } from '@/utils/id';
 import { useAppStore } from '@/store/app';
+import { isDrawableBeam } from '@/utils/drawableBeam';
+import { inPlaneValues } from '@/utils/dofValues';
 import type { DimensionLine } from '@/types/dimension';
 import {
   emptyDiagnostics,
@@ -104,6 +106,31 @@ export const useProjectStore = defineStore(
       selection2.dimensions = [];
     };
 
+    /**
+     * Drops whatever the selection names that the model no longer has. Clearing the model, a delete
+     * or an undo can take an item away while it is selected, and the panels that list the selection
+     * look each one up.
+     */
+    const pruneSelection2 = () => {
+      const { domain } = solver.value;
+      // the loads selected are those of the case on screen: the influence workspace selects its own
+      const current = loadCase.value;
+      const dimensionIds = new Set(dimensions.value.map((dim) => dim.id));
+
+      // The same array back when nothing went, so the panels listing the selection are not redrawn.
+      const keep = <T>(items: T[], exists: (item: T) => boolean) => {
+        const kept = items.filter(exists);
+        return kept.length === items.length ? items : kept;
+      };
+
+      selection2.nodes = keep(selection2.nodes, (label) => domain.nodes.has(label));
+      selection2.elements = keep(selection2.elements, (label) => domain.elements.has(label));
+      selection2.nodalLoads = keep(selection2.nodalLoads, (i) => i < (current?.nodalLoadList.length ?? 0));
+      selection2.elementLoads = keep(selection2.elementLoads, (i) => i < (current?.elementLoadList.length ?? 0));
+      selection2.prescribedBC = keep(selection2.prescribedBC, (i) => i < (current?.prescribedBC.length ?? 0));
+      selection2.dimensions = keep(selection2.dimensions, (id) => dimensionIds.has(id));
+    };
+
     const isAnythingSelected2 = () => {
       return (
         selection2.nodes.length > 0 ||
@@ -160,10 +187,8 @@ export const useProjectStore = defineStore(
     };
 
     const beams = computed(() => {
-      const vals = solver.value.domain.elements.values();
-      const arr = Array.from(vals);
-      const d = solver.value.domain;
-      return arr.filter((e) => e instanceof Beam2D && d.nodes.has(e.nodes[0]) && d.nodes.has(e.nodes[1])) as Beam2D[];
+      const domain = solver.value.domain;
+      return [...domain.elements.values()].filter((e) => isDrawableBeam(domain, e));
     });
 
     const _solve = () => {
@@ -267,9 +292,8 @@ export const useProjectStore = defineStore(
 
       if (maxDefo === 1e-32 && loadCase.value.prescribedBC.length > 0) {
         for (const bc of loadCase.value.prescribedBC) {
-          const ux = Math.abs(bc.prescribedValues[0]);
-          const uz = Math.abs(bc.prescribedValues[2]);
-          maxDefo = Math.max(maxDefo, ux, uz);
+          const { 0: ux, 2: uz } = inPlaneValues(bc.prescribedValues);
+          maxDefo = Math.max(maxDefo, Math.abs(ux), Math.abs(uz));
         }
       }
 
@@ -396,6 +420,7 @@ export const useProjectStore = defineStore(
       selection2,
       clearSelection,
       clearSelection2,
+      pruneSelection2,
       deleteSelection2,
       selectAll2,
       isAnythingSelected2,

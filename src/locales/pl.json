@@ -76,7 +76,8 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Cała belka"
+    "wholeBeam": "Cała belka",
+    "close": "Zamknij"
   },
   "nodes": {
     "addNode": "Dodaj węzeł",
@@ -231,7 +232,23 @@
     "result_label_orientation_horizontal": "Zawsze poziomo",
     "result_labels": "Etykiety wyników",
     "workspaces": "Przestrzenie robocze",
-    "show_influence_workspace": "Pokaż zakładkę linii wpływu"
+    "show_influence_workspace": "Pokaż zakładkę linii wpływu",
+    "diagrams": {
+      "title": "Wykresy sił wewnętrznych",
+      "moment": "Moment zginający",
+      "tensionSide": "Po stronie rozciąganej",
+      "compressionSide": "Po stronie ściskanej",
+      "normal": "Dodatnia siła normalna",
+      "shear": "Dodatnia siła tnąca",
+      "awayFromDashed": "Strona przeciwna",
+      "dashedSide": "Strona przerywana",
+      "fill": "Wypełnienie",
+      "fillSolid": "Pełne",
+      "fillHatch": "Kreskowane",
+      "fillNone": "Brak",
+      "degrees": "Stopień wykresu w przedziałach",
+      "dashedHint": "Linia przerywana wzdłuż elementu oznacza jego dolne włókna."
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Kształt odkształcony",
@@ -332,7 +349,11 @@
       "title": "Co nowego?",
       "description": "Nowe funkcje, usprawnienia i zapowiedzi tego, nad czym pracujemy.",
       "contributors": "Nad tą wersją pracowali: {names}",
-      "comingSoon": "Wkrótce"
+      "comingSoon": "Wkrótce",
+      "tryIt": "Wypróbuj",
+      "tried": {
+        "diagramStyles": "Kreskowane wykresy ze stopniem wielomianu na odcinkach są włączone."
+      }
     },
     "polygonSection": {
       "title": "Nowy przekrój wielokątny",
@@ -406,7 +427,11 @@
     "openLink": "Otwórz link",
     "nativeShare": "Udostępnij przez systemowe okno dialogowe",
     "linkCopied": "Link skopiowany do schowka",
-    "copyFailed": "Nie udało się skopiować automatycznie. Użyj skrótów klawiaturowych."
+    "copyFailed": "Nie udało się skopiować automatycznie. Użyj skrótów klawiaturowych.",
+    "shortLink": "Krótszy link",
+    "shortLinkHint": "Mniej więcej o połowę krótszy. Osoby ze starszą wersją EduBeam muszą najpierw zaktualizować aplikację, aby go otworzyć.",
+    "shareLayers": "Pokaż to, co widzę",
+    "shareLayersHint": "Link otworzy się z wykresami, obciążeniami i etykietami, które masz włączone."
   },
   "tour": {
     "menu": {
@@ -488,7 +513,7 @@
     }
   },
   "welcome": {
-    "title": "Witamy w <span class=\"edubeam\">edubeam</span>! 🚀",
+    "title": "Witamy w <span class=\"edubeam\">EduBeam</span>! 🚀",
     "description": "Modeluj belki, ramy i kratownice i obserwuj siły wewnętrzne już podczas rysowania.",
     "start": "Jak chcesz zacząć?",
     "showAround": "Oprowadź mnie",
@@ -556,6 +581,7 @@
     "issues": {
       "elementNodeCount": "Element {element} musi odwoływać się do dokładnie 2 węzłów.",
       "elementSameNode": "Element {element} ma ten sam węzeł na obu końcach.",
+      "elementZeroLength": "Element {element} ma zerową długość: węzły {start} i {end} leżą w tym samym punkcie.",
       "elementMissingNode": "Element {element} odwołuje się do nieistniejącego węzła {node}.",
       "elementMissingMaterial": "Element {element} odwołuje się do nieistniejącego materiału {material}.",
       "elementMissingCrossSection": "Element {element} odwołuje się do nieistniejącego przekroju {crossSection}.",
@@ -612,6 +638,7 @@
     "noMaterialsDefined": "Nie zdefiniowano materiałów.",
     "noCrossSectionsDefined": "Nie zdefiniowano przekrojów.",
     "importFailed": "Nie udało się zaimportować pliku. Sprawdź format pliku.",
+    "sessionLoadCasesSkipped": "Ta sesja programu EduBeam ma kilka przypadków obciążenia, ale otworzyć można tylko jeden. Otwarty: {loaded}. Nieotwarte: {skipped}.",
     "prescribedDisplacementExists": "Dla tego węzła istnieje już zadane przemieszczenie. Najpierw je usuń.",
     "addMaterialFirst": "Najpierw dodaj materiał.",
     "addCrossSectionFirst": "Najpierw dodaj przekrój.",

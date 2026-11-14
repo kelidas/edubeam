@@ -264,11 +264,11 @@ import {
   canCopyImageToClipboard,
   clampExportSide,
   minimumExportSide,
-  copyBlobToClipboard,
-  downloadBlob,
+  copyImageToClipboard,
   createExportRenderer,
   type Overflow,
 } from '@/utils/exportImage';
+import { downloadBlob } from '@/utils/download';
 
 const projectStore = useProjectStore();
 const viewerStore = useViewerStore();
@@ -526,6 +526,7 @@ const viewerProps = computed(() => ({
   fontSize: viewerStore.fontSize,
   resultsScalePx: diagramPx.value,
   resultLabelMode: viewerStore.resultLabelMode,
+  diagramStyle: { ...viewerStore.diagramStyle },
   convertForce: appStore.convertForce,
   // Distributed loads label themselves through this one, not `convertForce`; leaving it
   // off falls back to the identity and prints raw N/m beside a drawing the app shows in
@@ -1202,7 +1203,7 @@ const saveVector = () =>
 
 const copy = () =>
   run(async () => {
-    await copyBlobToClipboard(await render());
+    await copyImageToClipboard(render());
     notify('exportImage.copied');
   });
 </script>

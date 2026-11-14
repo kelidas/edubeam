@@ -6,7 +6,7 @@
       <v-col cols="12" md="6">
         <h4 class="mb-1">{{ $t('settings.language') }}</h4>
 
-        <div class="mb-1">{{ $t('settings.language_description') }}</div>
+        <div class="mb-3">{{ $t('settings.language_description') }}</div>
 
         <v-select
           v-model="appStore.locale"
@@ -17,9 +17,10 @@
           :label="$t('settings.language')"
         >
           <template #item="{ item, props }">
-            <v-list-item v-bind="props" color="primary">
+            <!-- Each name in its own language, or the browser shapes हिन्दी with the page's font fallback. -->
+            <v-list-item v-bind="props" color="primary" :lang="languageTag(item.raw.code)">
               <template #prepend>
-                <img :src="getImageUrl(item.raw.code)" class="mr-3" height="24" />
+                <img :src="languageFlags[item.raw.code]" class="mr-3" height="24" alt="" />
               </template>
             </v-list-item>
           </template>
@@ -27,7 +28,7 @@
 
         <h4 class="mb-1 mt-3">{{ $t('settings.number_format') }}</h4>
 
-        <div class="mb-1">{{ $t('settings.number_format_description') }}</div>
+        <div class="mb-3">{{ $t('settings.number_format_description') }}</div>
 
         <v-select
           v-model="appStore.numberStyle"
@@ -46,7 +47,7 @@
       <v-col cols="12" md="6">
         <h4 class="mb-1">{{ $t('settings.units.units') }}</h4>
 
-        <div class="mb-1">{{ $t('settings.units_description') }}</div>
+        <div class="mb-3">{{ $t('settings.units_description') }}</div>
 
         <v-select
           v-model="unitSystemProxy"
@@ -56,7 +57,7 @@
           :label="$t('settings.units.system')"
         />
 
-        <v-row no-gutters>
+        <v-row dense class="unit-grid">
           <v-col cols="6">
             <v-select
               :model-value="appStore.units.Length"
@@ -156,47 +157,17 @@
 
 <script lang="ts" setup>
 import { useAppStore } from '@/store/app';
-import { availableLocales } from '../../plugins/i18n';
+import { availableLocales, languageTag } from '../../plugins/i18n';
 import { formatMeasureAsHTML } from '../../SVGUtils';
 import AxisConventionPicker from './AxisConventionPicker.vue';
 
 const appStore = useAppStore();
 
-import English from 'language-icons/icons/en.svg';
-import Czech from 'language-icons/icons/cs.svg';
-import German from 'language-icons/icons/de.svg';
-import Spanish from 'language-icons/icons/es.svg';
-import French from 'language-icons/icons/fr.svg';
-import Portuguese from 'language-icons/icons/pt.svg';
-import Chinese from 'language-icons/icons/zh.svg';
-import Polish from 'language-icons/icons/pl.svg';
-import Ukrainian from 'language-icons/icons/uk.svg';
-import Russian from 'language-icons/icons/ru.svg';
-import Turkish from 'language-icons/icons/tr.svg';
-import ThaiFlag from '../../assets/th-flag.svg';
+import { languageFlags } from '@/utils/languageFlags';
 import { computed } from 'vue';
 import { momentLabel, unitText, type ForceUnit, type LengthUnit, type TemperatureUnit } from '@/utils/unitConversions';
 import type { UnitSystem } from '@/utils/unitSystems';
 import { useI18n } from 'vue-i18n';
-
-const flags = {
-  en: English,
-  cs: Czech,
-  de: German,
-  es: Spanish,
-  fr: French,
-  pt: Portuguese,
-  cn: Chinese,
-  th: ThaiFlag,
-  pl: Polish,
-  uk: Ukrainian,
-  ru: Russian,
-  tr: Turkish,
-};
-
-function getImageUrl(name) {
-  return flags[name];
-}
 
 const { t } = useI18n();
 
@@ -263,3 +234,10 @@ const unitSystemProxy = computed({
   },
 });
 </script>
+
+<style scoped>
+/* Room between the rows for the labels set into the outlined fields' borders */
+.unit-grid > .v-col {
+  padding-block: 6px;
+}
+</style>

@@ -1,6 +1,6 @@
 <template>
   <v-dialog v-model="open" max-width="420" attach=".v-application">
-    <v-card>
+    <v-card @keydown="submitsForm($event) && addElementLoad()">
       <v-card-title class="d-flex align-center">
         <span>{{ $t('dialogs.addElementLoad.addNewElementLoad') }}</span>
         <HelpTip topic="elementLoads" class="ml-1" />
@@ -15,7 +15,7 @@
           :label="$t('loadType.loadType')"
           hide-details="auto"
         />
-        <v-form v-model="valid">
+        <v-form ref="vform" v-model="valid">
           <ElementLoadFields ref="formRef" v-model:element-id="loadElementId" v-model:load-type="loadType" />
         </v-form>
       </v-card-text>
@@ -33,12 +33,15 @@
 </template>
 
 <script setup lang="ts">
+import { submitsForm } from '@/utils/keyboard';
 import HelpTip from '../HelpTip.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useProjectStore } from '../../store/project';
 import { useAppStore } from '../../store/app';
 import { closeModal } from 'jenesius-vue-modal';
 import { executeModelMutationWithUndo } from '@/utils';
+import type { VForm } from 'vuetify/components';
+import { drawableBeam } from '@/utils/drawableBeam';
 import { useI18n } from 'vue-i18n';
 import ElementLoadFields from './ElementLoadFields.vue';
 
@@ -51,9 +54,22 @@ const appStore = useAppStore();
 
 const open = ref(true);
 const valid = ref(false);
+const vform = ref<VForm | null>(null);
 /** The influence workspace is only ever about imposed deformations, so it opens on one. */
 const loadType = ref(appStore.workspace === 'influence' ? 'concentrated_deformation' : 'udl');
-const loadElementId = ref(String(props.label ?? [...projectStore.solver.domain.elements.values()][0].label));
+
+/**
+ * The element of the row the dialog was opened from, or the first one when opened on its own. Only an
+ * element that can be drawn carries a load here: one whose node is missing (from an older link or
+ * file) has no length to place a load on or preview it with. Opened from such a row, nothing is
+ * chosen rather than some other element the user did not ask for.
+ */
+const initialTarget = () => {
+  if (props.label !== undefined) return drawableBeam(projectStore.solver.domain, props.label)?.label ?? '';
+  return projectStore.beams[0]?.label ?? '';
+};
+
+const loadElementId = ref(String(initialTarget()));
 
 const formRef = ref<InstanceType<typeof ElementLoadFields> | null>(null);
 
@@ -82,8 +98,11 @@ watch(loadType, (newVal) => {
 // the influence workspace opens straight on a deformation, which never passes through the watch
 onMounted(() => formRef.value?.applyTypeDefaults());
 
-const addElementLoad = () => {
-  if (!valid.value || !formRef.value) return;
+const addElementLoad = async () => {
+  // Validated here, not read from `valid`: that stays null until a field has been touched, so an
+  // untouched form - opened on an element that cannot carry a load - went through unchecked.
+  const checked = await vform.value?.validate();
+  if (!checked?.valid || !formRef.value || !drawableBeam(projectStore.solver.domain, loadElementId.value)) return;
   const form = formRef.value;
 
   executeModelMutationWithUndo(() => {

@@ -1,26 +1,30 @@
+---
+description: "Jak EduBeam modeluje pręty kratownicy jako belki z przegubami na obu końcach: stopnie swobody, lokalna i globalna macierz sztywności oraz macierz transformacji."
+---
+
 # Element kratownicy
 
 Element kratownicy przenosi wyłącznie siłę podłużną. W <Edubeam /> nie ma osobnego typu elementu kratownicowego: pręt kratownicy to [element belkowy](/pl/elements/beam) z zaznaczonymi **oboma przegubami końcowymi**, co eliminuje człony giętne i pozostawia poniższą sztywność podłużną.
 
 <TrussElement :hinges="[true, true]"  caption="Schemat płaskiego elementu kratownicy" />
 
-## Stopnie swobody
+## Stopnie swobody {#degrees-of-freedom}
 
 Płaski element kratownicy ma dwa stopnie swobody w każdym z węzłów:
 
 - **Przesunięcie (Dx):** przemieszczenie wzdłuż osi X.
 - **Przesunięcie (Dz):** przemieszczenie wzdłuż osi Z.
 
-## Lokalna macierz sztywności
+## Lokalna macierz sztywności {#local-stiffness-matrix}
 
 Lokalna macierz sztywności elementu kratownicy ma postać:
 
 $$
 \mathbf{K_l} =
 \begin{pmatrix}
-   \frac{EA}{L} & 0 & -\frac{EA}{L} & 0 \\[2ex]
+   \dfrac{EA}{L} & 0 & -\dfrac{EA}{L} & 0 \\[2ex]
    0 & 0 & 0 & 0 \\[1ex]
-   -\frac{EA}{L} & 0 & \frac{EA}{L} & 0 \\[2ex]
+   -\dfrac{EA}{L} & 0 & \dfrac{EA}{L} & 0 \\[2ex]
    0 & 0 & 0 & 0
 \end{pmatrix}
 $$
@@ -31,7 +35,7 @@ gdzie:
 - $A$ — pole przekroju poprzecznego pręta
 - $L$ — długość pręta
 
-## Macierz transformacji
+## Macierz transformacji {#transformation-matrix}
 
 Macierz transformacji elementu $\mathbf{T}$ służy do przekształcenia lokalnej macierzy sztywności do globalnego układu współrzędnych.
 
@@ -44,7 +48,7 @@ $$
 \end{pmatrix}
 $$
 
-## Globalna macierz sztywności
+## Globalna macierz sztywności {#global-stiffness-matrix}
 
 Globalną macierz sztywności $\mathbf{K_g}$ otrzymuje się przez pomnożenie macierzy transformacji elementu $\mathbf{T}$ i lokalnej macierzy sztywności $\mathbf{K_l}$:
 

@@ -55,6 +55,7 @@ import { selectionSubtitle } from '@/utils/selectionDetails';
 import { boundsFromPoints } from '@/utils/fitBounds';
 import { placePopupNearAnchor, type AnchorRect } from '@/utils/popupPlacement';
 import { deviceCanTouch, deviceHasHover, pointerIsTouch } from '@/utils/pointer';
+import { forKeyboard, hasShortcutModifier, isApplePlatform } from '@/utils/keyboard';
 import {
   Node,
   DofID,
@@ -83,6 +84,7 @@ import { formatMeasureAsHTML } from '../SVGUtils';
 import { snapToGrid, type LengthDisplay } from '@/utils/grid';
 
 import Selection from './Selection.vue';
+import SVGElementHandle from './svg/ElementHandle.vue';
 
 import { useLayoutStore } from '@/store/layout';
 import { EventType, eventBus } from '../EventBus';
@@ -146,11 +148,22 @@ const viewerStore = useViewerStore();
 const results = viewerStore.resultsFor(props.id ?? 'viewer');
 
 /** Tabs keep every instance mounted; only the one on the open tab may answer global events. */
-const isActiveViewer = () => appStore.openedTab?.props?.id === props.id;
+// before a tab has been opened the structure is what is on screen, as `appStore.workspace` also has it
+const isActiveViewer = () => (appStore.openedTab?.props?.id ?? 'viewer') === props.id;
 
 const layoutStore = useLayoutStore();
 
 const resolvedResultLabelMode = computed(() => props.resultLabelMode ?? viewerStore.resultLabelMode);
+
+/**
+ * Elements the drawing can place: `projectStore.beams`, which leaves out one naming a node that is
+ * gone. A load on any other element, or a copy of one, has no geometry to be drawn on.
+ */
+const drawableBeamLabels = computed(() => new Set(projectStore.beams.map((beam) => beam.label)));
+const pastePreviewBeams = computed(() => {
+  const copied = new Set(useClipboardStore().elements);
+  return projectStore.beams.filter((beam) => copied.has(beam.label));
+});
 
 const panZoom = ref<InstanceType<typeof SvgPanZoom> | null>(null);
 const grid = ref<InstanceType<typeof SvgGrid> | null>(null);
@@ -304,12 +317,12 @@ const hideTooltip = (clearHoverState = true) => {
 const zoom = (e: KeyboardEvent) => {
   if (!isActiveViewer()) return;
 
-  if (e.ctrlKey && e.code === 'Equal') {
+  if (hasShortcutModifier(e) && e.code === 'Equal') {
     panZoom.value?.zoom(svg.value.clientWidth / 2, svg.value.clientHeight / 2, -0.1);
     e.preventDefault();
   }
 
-  if (e.ctrlKey && e.code === 'Minus') {
+  if (hasShortcutModifier(e) && e.code === 'Minus') {
     panZoom.value?.zoom(svg.value.clientWidth / 2, svg.value.clientHeight / 2, 0.1);
     e.preventDefault();
   }
@@ -612,31 +625,41 @@ const { current, escape, f, c, g, s, _delete } = useMagicKeys({
   },
 });
 
-const { ctrl_a, ctrl_c, ctrl_v, ctrl_x } = useMagicKeys({
+const { ctrl_a, ctrl_c, ctrl_v, ctrl_x, meta_a, meta_c, meta_v, meta_x } = useMagicKeys({
   passive: false,
   onEventFired(e) {
     if (isShortcutBlocked()) return;
-    if (e.ctrlKey && e.key === 'a' && e.type === 'keydown') e.preventDefault();
+    if (hasShortcutModifier(e) && e.key === 'a' && e.type === 'keydown') e.preventDefault();
   },
 });
 
+// Cmd on a Mac does what Ctrl does elsewhere.
+const APPLE_KEYBOARD = isApplePlatform();
+const selectAllKeys = computed(() => ctrl_a.value || meta_a.value);
+const copyKeys = computed(() => ctrl_c.value || meta_c.value);
+const pasteKeys = computed(() => ctrl_v.value || meta_v.value);
+const moveKeys = computed(() => ctrl_x.value || meta_x.value);
+
+/** F, C, G and S are shortcuts on their own; held with a modifier they belong to the browser or to save. */
+const withModifier = () => current.has('control') || current.has('meta') || current.has('alt');
+
 watch(f, (v) => {
-  if (isShortcutBlocked()) return;
-  if (v) fitContent();
+  if (!v || isShortcutBlocked() || withModifier()) return;
+  fitContent();
 });
 
 watch(c, (v) => {
-  if (isShortcutBlocked()) return;
-  if (v && !current.has('control')) centerContent();
+  if (!v || isShortcutBlocked() || withModifier()) return;
+  centerContent();
 });
 
 watch(g, (v) => {
-  if (!v || isShortcutBlocked()) return;
+  if (!v || isShortcutBlocked() || withModifier()) return;
   toggleGridVisibility();
 });
 
 watch(s, (v) => {
-  if (!v || isShortcutBlocked()) return;
+  if (!v || isShortcutBlocked() || withModifier()) return;
   toggleSnapToGrid();
 });
 
@@ -648,26 +671,26 @@ watch(_delete, (v) => {
   }
 });
 
-watch(ctrl_a, (v) => {
+watch(selectAllKeys, (v) => {
   if (isShortcutBlocked()) return;
   if (v) {
     projectStore.selectAll2();
   }
 });
 
-watch(ctrl_c, (v) => {
+watch(copyKeys, (v) => {
   if (isShortcutBlocked()) return;
   if (v) {
     useClipboardStore().select(projectStore.selection2);
   }
 });
 
-watch(ctrl_x, (v) => {
+watch(moveKeys, (v) => {
   if (isShortcutBlocked()) return;
   if (v && projectStore.isAnythingSelected2()) startMove();
 });
 
-watch(ctrl_v, (v) => {
+watch(pasteKeys, (v) => {
   if (isShortcutBlocked()) return;
   if (v) {
     paste();
@@ -1648,7 +1671,15 @@ const mouseMove = (e: PointerEvent) => {
     const index = intersected.value.index;
     if (index === null) return;
 
-    const item = useProjectStore().solver.domain.nodes.get(String(index))!;
+    // The hovered node can vanish under the pointer (undo, delete, a newly opened model) while the
+    // hover state still names it, so the drag has nothing to move.
+    const item = useProjectStore().solver.domain.nodes.get(String(index));
+    if (!item) {
+      appStore.mouseMode = MouseMode.NONE;
+      intersected.value.type = null;
+      intersected.value.index = null;
+      return;
+    }
 
     if (drgNode === null) {
       drgNode = item;
@@ -1656,9 +1687,8 @@ const mouseMove = (e: PointerEvent) => {
       origZ = item.coords[2];
     }
 
-    useProjectStore().solver.domain.nodes.get(String(index))!.coords[0] = mouseXReal.value;
-
-    useProjectStore().solver.domain.nodes.get(String(index))!.coords[2] = mouseYReal.value;
+    item.coords[0] = mouseXReal.value;
+    item.coords[2] = mouseYReal.value;
 
     finalX = mouseXReal.value;
     finalZ = mouseYReal.value;
@@ -1702,8 +1732,7 @@ const placeAtPointer = (e: PointerEvent) => {
 
     // Check whether the node is being placed onto some of the existing elements
     // If so, we need to ask the user if they want split the existing element or place individual node
-    for (const [, el] of projectStore.solver.domain.elements) {
-      const beam = el as Beam2D;
+    for (const beam of projectStore.beams) {
       const n1 = projectStore.solver.domain.nodes.get(beam.nodes[0])!;
       const n2 = projectStore.solver.domain.nodes.get(beam.nodes[1])!;
 
@@ -1741,25 +1770,31 @@ const placeAtPointer = (e: PointerEvent) => {
                   );
                   const splitRatio = totalLength > 0 ? Math.min(Math.max(partialLength / totalLength, 0), 1) : 0.5;
 
-                  projectStore.solver.domain.createBeam2D(el.label + 'a', [el.nodes[0], newNodeId], el.mat, el.cs, [
-                    prevHinges[0],
-                    false,
-                  ]);
+                  projectStore.solver.domain.createBeam2D(
+                    beam.label + 'a',
+                    [beam.nodes[0], newNodeId],
+                    beam.mat,
+                    beam.cs,
+                    [prevHinges[0], false]
+                  );
 
-                  projectStore.solver.domain.createBeam2D(el.label + 'b', [newNodeId, el.nodes[1]], el.mat, el.cs, [
-                    false,
-                    prevHinges[1],
-                  ]);
+                  projectStore.solver.domain.createBeam2D(
+                    beam.label + 'b',
+                    [newNodeId, beam.nodes[1]],
+                    beam.mat,
+                    beam.cs,
+                    [false, prevHinges[1]]
+                  );
 
                   for (const loadCase of projectStore.solver.loadCases) {
                     loadCase.solved = false;
                     for (let i = loadCase.elementLoadList.length - 1; i >= 0; i--) {
                       const load = loadCase.elementLoadList[i];
-                      if (load.target !== el.label) continue;
+                      if (load.target !== beam.label) continue;
 
                       if (load instanceof BeamElementUniformEdgeLoad) {
-                        load.target = el.label + 'a';
-                        loadCase.createBeamElementUniformEdgeLoad(el.label + 'b', [...load.values], load.lcs);
+                        load.target = beam.label + 'a';
+                        loadCase.createBeamElementUniformEdgeLoad(beam.label + 'b', [...load.values], load.lcs);
                       } else if (load instanceof BeamElementTrapezoidalEdgeLoad) {
                         const midValues: [number, number] = [
                           load.startValues[0] + (load.endValues[0] - load.startValues[0]) * splitRatio,
@@ -1767,15 +1802,15 @@ const placeAtPointer = (e: PointerEvent) => {
                         ];
                         const startValues: [number, number] = [...load.startValues] as [number, number];
                         const endValues: [number, number] = [...load.endValues] as [number, number];
-                        load.change(el.label + 'a', startValues, midValues, load.lcs);
-                        loadCase.createBeamElementTrapezoidalEdgeLoad(el.label + 'b', midValues, endValues, load.lcs);
+                        load.change(beam.label + 'a', startValues, midValues, load.lcs);
+                        loadCase.createBeamElementTrapezoidalEdgeLoad(beam.label + 'b', midValues, endValues, load.lcs);
                       } else {
-                        load.target = el.label + 'a';
+                        load.target = beam.label + 'a';
                       }
                     }
                   }
 
-                  projectStore.solver.domain.elements.delete(el.label);
+                  projectStore.solver.domain.elements.delete(beam.label);
                 });
 
                 appStore.mouseMode = MouseMode.NONE;
@@ -1822,6 +1857,20 @@ const placeAtPointer = (e: PointerEvent) => {
 
   if (appStore.mouseMode === MouseMode.ADD_ELEMENT) {
     mouseStartX = -9999;
+    const domain = projectStore.solver.domain;
+
+    // An undo while the mode is open can take away the node the chain goes on from, or every
+    // material or cross section. An element built on either names something that is gone, and
+    // every drawing and selection pass after it fails on the missing node.
+    if (startNode.value !== null && !domain.nodes.has(String(startNode.value.label))) startNode.value = null;
+
+    const mat = [...domain.materials.values()][0]?.label;
+    const cs = [...domain.crossSections.values()][0]?.label;
+    if (mat === undefined || cs === undefined) {
+      alert(t(mat === undefined ? 'warnings.addMaterialFirst' : 'warnings.addCrossSectionFirst'));
+      cancelActiveMode();
+      return true;
+    }
 
     /*
      * A node under the pointer is where the element starts or ends, whether or not its own handle
@@ -1838,12 +1887,13 @@ const placeAtPointer = (e: PointerEvent) => {
       }
     }
 
+    // On touch nothing clears the hover between taps, so it can still name a node an undo removed.
+    // Only a node: the last thing hovered may have been an element that shares its label.
+    const hoveredNode =
+      intersected.value.type === 'node' ? domain.nodes.get(String(intersected.value.index)) : undefined;
+
     if (startNode.value === null) {
-      // only a node: the last thing hovered may have been an element that shares its label
-      const n =
-        intersected.value.type === 'node'
-          ? projectStore.solver.domain.nodes.get(intersected.value.index as string)
-          : undefined;
+      const n = hoveredNode;
 
       // No node selected, but want to add element
       // So we add a node for the user
@@ -1863,10 +1913,10 @@ const placeAtPointer = (e: PointerEvent) => {
         return true;
       }
 
-      startNode.value = { label: intersected.value.index, x: n.coords[0], y: n.coords[2] };
-    } else if (intersected.value.type === 'node') {
+      startNode.value = { label: n.label, x: n.coords[0], y: n.coords[2] };
+    } else if (hoveredNode) {
       // the node the element started at, clicked again: an element needs two ends, so nothing is drawn
-      if (String(intersected.value.index) === String(startNode.value.label)) return true;
+      if (String(hoveredNode.label) === String(startNode.value.label)) return true;
 
       viewerLoadCase.value.solved = false;
       let newElId = projectStore.solver.domain.elements.size + 1;
@@ -1876,17 +1926,14 @@ const placeAtPointer = (e: PointerEvent) => {
       }
 
       const nid = startNode.value.label;
-      if (nid === null || intersected.value.index === null) return true;
-      const mat = [...useProjectStore().solver.domain.materials.values()][0].label;
-      const cs = [...useProjectStore().solver.domain.crossSections.values()][0].label;
+      if (nid === null) return true;
       executeModelMutationWithUndo(() => {
-        projectStore.solver.domain.createBeam2D(newElId, [String(nid), String(intersected.value.index)], mat, cs, [
+        projectStore.solver.domain.createBeam2D(newElId, [String(nid), hoveredNode.label], mat, cs, [
           ...addElementHinges.value,
         ]);
       });
 
-      const n = projectStore.solver.domain.nodes.get(intersected.value.index as string)!;
-      startNode.value = { label: intersected.value.index, x: n.coords[0], y: n.coords[2] };
+      startNode.value = { label: hoveredNode.label, x: hoveredNode.coords[0], y: hoveredNode.coords[2] };
     } else {
       viewerLoadCase.value.solved = false;
 
@@ -1905,8 +1952,6 @@ const placeAtPointer = (e: PointerEvent) => {
 
       const nid = startNode.value.label;
       if (nid === null) return true;
-      const mat = [...useProjectStore().solver.domain.materials.values()][0].label;
-      const cs = [...useProjectStore().solver.domain.crossSections.values()][0].label;
       executeModelMutationWithUndo(() => {
         projectStore.solver.domain.createNode(newNodeId, [mouseXReal.value, 0, mouseYReal.value]);
         projectStore.solver.domain.createBeam2D(newElId, [String(nid), String(newNodeId)], mat, cs, [
@@ -2305,7 +2350,8 @@ const onMouseUp = (e: PointerEvent) => {
     }
 
     // Loop over elements and check if element in rectangle
-    for (const [label, el] of useProjectStore().solver.domain.elements) {
+    for (const el of projectStore.beams) {
+      const label = el.label;
       const n1 = useProjectStore().solver.domain.nodes.get(el.nodes[0])!;
       const n2 = useProjectStore().solver.domain.nodes.get(el.nodes[1])!;
 
@@ -2827,6 +2873,7 @@ defineExpose({ centerContent, fitContent });
     <context-menu v-model:show="showCtxMenu" :options="optionsCtxMenu">
       <context-menu-item
         @click.ctrl="appStore.mouseMode = MouseMode.ADD_NODE"
+        @click.meta="appStore.mouseMode = MouseMode.ADD_NODE"
         @click.exact="openModal(AddNodeDialog, {})"
       >
         <template #icon>
@@ -2839,6 +2886,7 @@ defineExpose({ centerContent, fitContent });
       </context-menu-item>
       <context-menu-item
         @click.ctrl="appStore.mouseMode = MouseMode.ADD_ELEMENT"
+        @click.meta="appStore.mouseMode = MouseMode.ADD_ELEMENT"
         @click.exact="openModal(AddElementDialog, {})"
       >
         <template #icon>
@@ -2894,7 +2942,7 @@ defineExpose({ centerContent, fitContent });
         </template>
         <template #label>
           <span class="label">{{ $t('common.copy') }}</span>
-          <span class="ml-auto text-right" style="font-size: 10px">Ctrl + C</span>
+          <span class="ml-auto text-right" style="font-size: 10px">{{ forKeyboard('Ctrl + C', APPLE_KEYBOARD) }}</span>
         </template>
       </context-menu-item>
       <context-menu-item :disabled="!projectStore.isAnythingSelected2()" @click="startMove()">
@@ -2912,7 +2960,7 @@ defineExpose({ centerContent, fitContent });
         </template>
         <template #label>
           <span class="label">{{ $t('common.paste') }}</span>
-          <span class="ml-auto text-right" style="font-size: 10px">Ctrl + V</span>
+          <span class="ml-auto text-right" style="font-size: 10px">{{ forKeyboard('Ctrl + V', APPLE_KEYBOARD) }}</span>
         </template>
       </context-menu-item>
       <context-menu-item
@@ -2961,6 +3009,7 @@ defineExpose({ centerContent, fitContent });
         >
           {{ $t('solveDiagnostics.blockedTitle') }}
         </v-chip>
+        <!-- Close labels are keys, not texts: Vuetify translates them itself, through the i18n adapter. -->
         <v-alert
           v-else-if="solveBanner"
           :model-value="true"
@@ -2968,7 +3017,7 @@ defineExpose({ centerContent, fitContent });
           density="compact"
           :type="solveBanner.type"
           closable
-          :close-label="$t('solveDiagnostics.collapseErrors')"
+          close-label="solveDiagnostics.collapseErrors"
           @click:close="collapsedErrorsKey = errorsKey"
           @mouseenter="holdFreeMotion = true"
           @mouseleave="holdFreeMotion = false"
@@ -3001,7 +3050,7 @@ defineExpose({ centerContent, fitContent });
           density="compact"
           type="warning"
           closable
-          :close-label="$t('solveDiagnostics.dismissWarnings')"
+          close-label="solveDiagnostics.dismissWarnings"
           @click:close="projectStore.dismissWarnings()"
         >
           <template #text>
@@ -3067,6 +3116,7 @@ defineExpose({ centerContent, fitContent });
       :model-bounds="modelBounds"
       fit-ignore="[data-fit-ignore]"
       :fit-reserve="fitReserve"
+      :fit-min-aspect="0.5"
       center-after-fit
       style="overflow: visible; z-index: 50; min-height: 0"
       @update="onUpdate"
@@ -3129,61 +3179,74 @@ defineExpose({ centerContent, fitContent });
           <g>
             <g v-if="!isZooming && useViewerStore().showLoads" data-fit-ignore="loads">
               <template v-for="(eload, index) in viewerLoadCase.elementLoadList">
-                <SVGElementLoad
-                  v-if="eload instanceof BeamElementUniformEdgeLoad || eload instanceof BeamElementTrapezoidalEdgeLoad"
-                  :key="`element-udl-${index}`"
-                  :class="{ selected: projectStore.selection2.elementLoads.includes(index), 'load-off': !eload.active }"
-                  :data-element-load-id="index"
-                  :eload="eload"
-                  :scale="scale"
-                  :convert-force-distance="appStore.convertForceDistance"
-                  :font-size="viewerStore.fontSize"
-                  :number-format="appStore.numberFormatter"
-                  @mousemove="onElementLoadHover($event, eload)"
-                  @mouseleave="hideTooltip"
-                  @pointerup="onElementLoadClick($event, index)"
-                  @dblclick="
-                    openModal(EditElementLoadDialog, { index });
-                    projectStore.clearSelection();
-                  "
-                />
-                <SVGElementTemperatureLoad
-                  v-else-if="loadType(eload) === 'temperature'"
-                  :key="`element-temperature-${index}`"
-                  :class="{ selected: projectStore.selection2.elementLoads.includes(index), 'load-off': !eload.active }"
-                  :data-element-load-id="index"
-                  :eload="eload"
-                  :scale="scale"
-                  :convert-temperature="appStore.convertTemperature"
-                  :font-size="viewerStore.fontSize"
-                  :number-format="appStore.numberFormatter"
-                  @mousemove="onElementLoadHover($event, eload)"
-                  @mouseleave="hideTooltip"
-                  @pointerup="onElementLoadClick($event, index)"
-                  @dblclick="
-                    openModal(EditElementLoadDialog, { index });
-                    projectStore.clearSelection();
-                  "
-                />
-                <SVGElementConcentratedLoad
-                  v-else-if="eload instanceof BeamConcentratedLoad"
-                  :key="`element-cl-${index}`"
-                  :class="{ selected: projectStore.selection2.elementLoads.includes(index), 'load-off': !eload.active }"
-                  :data-element-load-id="index"
-                  :eload="eload"
-                  :scale="scale"
-                  :convert-force="appStore.convertForce"
-                  :convert-moment="appStore.convertMoment"
-                  :font-size="viewerStore.fontSize"
-                  :number-format="appStore.numberFormatter"
-                  @mousemove="onElementLoadHover($event, eload)"
-                  @mouseleave="hideTooltip"
-                  @pointerup="onElementLoadClick($event, index)"
-                  @dblclick="
-                    openModal(EditElementLoadDialog, { index });
-                    projectStore.clearSelection();
-                  "
-                />
+                <template v-if="drawableBeamLabels.has(String(eload.target))">
+                  <SVGElementLoad
+                    v-if="
+                      eload instanceof BeamElementUniformEdgeLoad || eload instanceof BeamElementTrapezoidalEdgeLoad
+                    "
+                    :key="`element-udl-${index}`"
+                    :class="{
+                      selected: projectStore.selection2.elementLoads.includes(index),
+                      'load-off': !eload.active,
+                    }"
+                    :data-element-load-id="index"
+                    :eload="eload"
+                    :scale="scale"
+                    :convert-force-distance="appStore.convertForceDistance"
+                    :font-size="viewerStore.fontSize"
+                    :number-format="appStore.numberFormatter"
+                    @mousemove="onElementLoadHover($event, eload)"
+                    @mouseleave="hideTooltip"
+                    @pointerup="onElementLoadClick($event, index)"
+                    @dblclick="
+                      openModal(EditElementLoadDialog, { index });
+                      projectStore.clearSelection();
+                    "
+                  />
+                  <SVGElementTemperatureLoad
+                    v-else-if="loadType(eload) === 'temperature'"
+                    :key="`element-temperature-${index}`"
+                    :class="{
+                      selected: projectStore.selection2.elementLoads.includes(index),
+                      'load-off': !eload.active,
+                    }"
+                    :data-element-load-id="index"
+                    :eload="eload"
+                    :scale="scale"
+                    :convert-temperature="appStore.convertTemperature"
+                    :font-size="viewerStore.fontSize"
+                    :number-format="appStore.numberFormatter"
+                    @mousemove="onElementLoadHover($event, eload)"
+                    @mouseleave="hideTooltip"
+                    @pointerup="onElementLoadClick($event, index)"
+                    @dblclick="
+                      openModal(EditElementLoadDialog, { index });
+                      projectStore.clearSelection();
+                    "
+                  />
+                  <SVGElementConcentratedLoad
+                    v-else-if="eload instanceof BeamConcentratedLoad"
+                    :key="`element-cl-${index}`"
+                    :class="{
+                      selected: projectStore.selection2.elementLoads.includes(index),
+                      'load-off': !eload.active,
+                    }"
+                    :data-element-load-id="index"
+                    :eload="eload"
+                    :scale="scale"
+                    :convert-force="appStore.convertForce"
+                    :convert-moment="appStore.convertMoment"
+                    :font-size="viewerStore.fontSize"
+                    :number-format="appStore.numberFormatter"
+                    @mousemove="onElementLoadHover($event, eload)"
+                    @mouseleave="hideTooltip"
+                    @pointerup="onElementLoadClick($event, index)"
+                    @dblclick="
+                      openModal(EditElementLoadDialog, { index });
+                      projectStore.clearSelection();
+                    "
+                  />
+                </template>
               </template>
             </g>
           </g>
@@ -3219,16 +3282,13 @@ defineExpose({ centerContent, fitContent });
                 projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
               "
               :result-label-mode="resolvedResultLabelMode"
+              :diagram-style="viewerStore.diagramStyle"
               :convert-force="appStore.convertForce"
               :convert-moment="appStore.convertMoment"
               :convert-length="appStore.convertLength"
               :smooth-deformed-shape="!isInfluenceViewer"
               :font-size="viewerStore.fontSize"
               :number-format="appStore.numberFormatter"
-              @elementmousemove="onElementHover($event, element)"
-              @elementresultsmousemove="onElementHover($event, element, false)"
-              @mouseleave="hideTooltip"
-              @elementpointerup="onElementClick($event, element)"
             />
           </g>
 
@@ -3264,14 +3324,27 @@ defineExpose({ centerContent, fitContent });
                 projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
               "
               :result-label-mode="resolvedResultLabelMode"
+              :diagram-style="viewerStore.diagramStyle"
               :convert-force="appStore.convertForce"
               :convert-moment="appStore.convertMoment"
               :convert-length="appStore.convertLength"
               :smooth-deformed-shape="!isInfluenceViewer"
               :font-size="viewerStore.fontSize"
               :number-format="appStore.numberFormatter"
-              @elementmousemove="onElementHover($event, element)"
               @elementresultsmousemove="onElementHover($event, element, false)"
+              @mouseleave="hideTooltip"
+              @elementpointerup="onElementClick($event, element)"
+            />
+          </g>
+
+          <!-- The elements' hit strokes, above every diagram so a member stays hoverable where the
+               diagram of another one is drawn over it; loads and nodes still come after. -->
+          <g class="element-handles">
+            <SVGElementHandle
+              v-for="(element, index) in projectStore.beams"
+              :key="`element-handle-${index}`"
+              :element="element"
+              @elementmousemove="onElementHover($event, element)"
               @mouseleave="hideTooltip"
               @elementpointerup="onElementClick($event, element)"
             />
@@ -3414,16 +3487,19 @@ defineExpose({ centerContent, fitContent });
             :is-zooming="isZooming"
             :is-influence-viewer="isInfluenceViewer"
             :result-label-mode="resolvedResultLabelMode"
+            :diagram-style="viewerStore.diagramStyle"
           />
           <!-- Paste preview -->
           <g v-if="appStore.mouseMode === MouseMode.PASTE_CLIPBOARD" ref="pasteLayer">
             <g>
               <SVGElement
-                v-for="(element, index) in useClipboardStore().elements"
+                v-for="(element, index) in pastePreviewBeams"
                 :key="`element-${index}`"
-                :element="projectStore.solver.domain.elements.get(element) as Beam2D"
+                :element="element"
                 :scale="scale"
                 :show-deformed-shape="false"
+                :show-rotation="false"
+                :rotation-multiplier="0"
                 :show-normal-force="false"
                 :show-shear-force="false"
                 :show-bending-moment="false"
@@ -3442,6 +3518,7 @@ defineExpose({ centerContent, fitContent });
                   projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
                 "
                 :result-label-mode="resolvedResultLabelMode"
+                :diagram-style="viewerStore.diagramStyle"
                 :convert-force="appStore.convertForce"
                 :convert-moment="appStore.convertMoment"
                 :convert-length="appStore.convertLength"
@@ -3638,6 +3715,11 @@ defineExpose({ centerContent, fitContent });
 </template>
 
 <style lang="scss" scoped>
+/* A long press opens the drawing's menu; iOS would otherwise also pop up its own callout over it. */
+.svg-viewer {
+  -webkit-touch-callout: none;
+}
+
 /*
  * The display options float over the top of the viewer, where the model's messages sit too.
  * Only the panels themselves take the pointer; the gaps around them, which on a phone fall
@@ -3783,9 +3865,11 @@ defineExpose({ centerContent, fitContent });
       stroke: black;
       stroke-width: 2px;
 
+      // Narrower than the other handles: it lies above the diagrams, and the band it covers is
+      // taken from hovering the diagram along the member.
       &.handle {
         cursor: pointer;
-        stroke-width: 24px;
+        stroke-width: 16px;
         stroke: transparent;
       }
 
@@ -3794,7 +3878,9 @@ defineExpose({ centerContent, fitContent });
       }
     }
 
-    &:hover {
+    // The copy HoveredElement draws on top; the element's own group never has the pointer, as its
+    // hit stroke lies in a layer above the diagrams.
+    &.hovered {
       & polyline.drawable {
         stroke: black;
         stroke-width: 5px;
@@ -3839,6 +3925,13 @@ defineExpose({ centerContent, fitContent });
         fill-opacity: 0.2;
       }
     }
+    // Hatch lines across the member, drawn like the outline but lighter.
+    .normal path.hatch {
+      stroke: v-bind('viewerStore.colors.normalForce');
+      stroke-width: 1px;
+      stroke-opacity: 0.55;
+      fill: none;
+    }
 
     .shear polyline {
       stroke: v-bind('viewerStore.colors.shearForce');
@@ -3850,6 +3943,13 @@ defineExpose({ centerContent, fitContent });
         fill-opacity: 0.2;
       }
     }
+    // Hatch lines across the member, drawn like the outline but lighter.
+    .shear path.hatch {
+      stroke: v-bind('viewerStore.colors.shearForce');
+      stroke-width: 1px;
+      stroke-opacity: 0.55;
+      fill: none;
+    }
 
     .moment polyline {
       stroke: v-bind('viewerStore.colors.bendingMoment');
@@ -3860,6 +3960,13 @@ defineExpose({ centerContent, fitContent });
       &:hover {
         fill-opacity: 0.2;
       }
+    }
+    // Hatch lines across the member, drawn like the outline but lighter.
+    .moment path.hatch {
+      stroke: v-bind('viewerStore.colors.bendingMoment');
+      stroke-width: 1px;
+      stroke-opacity: 0.55;
+      fill: none;
     }
   }
 
@@ -4166,10 +4273,13 @@ defineExpose({ centerContent, fitContent });
   .svg-viewer :deep(*) {
     .element-load.load-1d polygon.handle,
     .element-load.load-1d path.handle,
-    .element.element-1d polyline.handle,
     .node polyline.handle,
     .nodal-load polyline.handle {
       stroke-width: 32px;
+    }
+
+    .element.element-1d polyline.handle {
+      stroke-width: 26px;
     }
 
     .nodal-load polyline.handle.moment {

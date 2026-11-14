@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DiagramStyle } from '@/utils/diagramStyle';
 import { computed, inject } from 'vue';
 import SVGElement from './svg/Element.vue';
 import { useProjectStore } from '@/store/project';
@@ -19,6 +20,7 @@ const props = defineProps<{
   /** True in the influence workspace: a straight curve, and the values read off it labelled. */
   isInfluenceViewer?: boolean;
   resultLabelMode: 'axis' | 'horizontal';
+  diagramStyle?: DiagramStyle;
 }>();
 
 const projectStore = useProjectStore();
@@ -38,19 +40,28 @@ const element = computed(() => {
 });
 
 const selected = computed(() => !!element.value && projectStore.selection2.elements.includes(element.value.label));
+
+/**
+ * The highlight draws the element's diagrams again on top; their degree labels are already shown by
+ * the element underneath, and working them out again on every hover asks the solver for values each
+ * time. A computed, so the highlight gets the same object until the style itself changes.
+ */
+const highlightStyle = computed(() => (props.diagramStyle ? { ...props.diagramStyle, showDegrees: false } : undefined));
 </script>
 
 <template>
   <g v-if="element">
     <SVGElement
       :key="`element-geometry-${element.label}`"
-      class="pointer-events-none"
+      class="pointer-events-none hovered"
       :class="{ selected }"
       :show-geometry="true"
       :show-results="false"
       :element="element"
       :scale="props.scale"
       :show-deformed-shape="!props.isZooming && results.showDeformedShape"
+      :show-rotation="!props.isZooming && results.showRotation"
+      :rotation-multiplier="projectStore.rotationScale * viewerStore.resultsScalePx_ * results.resultScale.rotation"
       :show-normal-force="!props.isZooming && results.showNormalForce"
       :show-shear-force="!props.isZooming && results.showShearForce"
       :show-bending-moment="!props.isZooming && results.showBendingMoment"
@@ -70,6 +81,7 @@ const selected = computed(() => !!element.value && projectStore.selection2.eleme
         projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
       "
       :result-label-mode="props.resultLabelMode"
+      :diagram-style="highlightStyle"
       :convert-force="appStore.convertForce"
       :convert-moment="appStore.convertMoment"
       :convert-length="appStore.convertLength"
@@ -86,6 +98,8 @@ const selected = computed(() => !!element.value && projectStore.selection2.eleme
       :element="element"
       :scale="props.scale"
       :show-deformed-shape="!props.isZooming && results.showDeformedShape"
+      :show-rotation="!props.isZooming && results.showRotation"
+      :rotation-multiplier="projectStore.rotationScale * viewerStore.resultsScalePx_ * results.resultScale.rotation"
       :show-normal-force="!props.isZooming && results.showNormalForce"
       :show-shear-force="!props.isZooming && results.showShearForce"
       :show-bending-moment="!props.isZooming && results.showBendingMoment"
@@ -105,6 +119,7 @@ const selected = computed(() => !!element.value && projectStore.selection2.eleme
         projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
       "
       :result-label-mode="props.resultLabelMode"
+      :diagram-style="highlightStyle"
       :convert-force="appStore.convertForce"
       :convert-moment="appStore.convertMoment"
       :convert-length="appStore.convertLength"

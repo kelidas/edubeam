@@ -125,17 +125,15 @@ const orientedNodeCoords = computed(() => {
     return `${props.node.coords[0]},${props.node.coords[2]} ${props.node.coords[0] + 1e-6},${props.node.coords[2]}`;
   }
 
-  // find first element which has this node
+  // find first element which has this node and can be drawn: one left naming a missing node has no direction
   const elements = props.node.domain.elements.values();
 
   for (const el of elements) {
     if (el.nodes.includes(props.node.label)) {
       const idx = el.nodes.indexOf(props.node.label);
 
-      let node2 = props.node.domain.nodes.get(el.nodes[0])!;
-      if (idx === 0) {
-        node2 = props.node.domain.nodes.get(el.nodes[1])!;
-      }
+      const node2 = props.node.domain.nodes.get(el.nodes[idx === 0 ? 1 : 0]);
+      if (!node2) continue;
 
       let n2x = (node2.coords[0] + props.node.coords[0]) / 2;
       let n2z = (node2.coords[2] + props.node.coords[2]) / 2;
@@ -246,6 +244,13 @@ const getRotSupportAngle = (node: Node) => {
 };
 
 const emit = defineEmits(['nodemousemove', 'nodepointerdown', 'nodepointerup', 'nodedefomousemove']);
+
+/*
+ * The label and the reaction values are `pointer-events-none`: they only show, and let the pointer
+ * through to the node and the elements below. WebKit hit-tests text this small in model units by a
+ * box far larger than the glyphs, which made a dead spot over the members around a labelled node.
+ * (Here rather than in the template, where a comment would be copied into every exported SVG.)
+ */
 </script>
 
 <template>
@@ -335,7 +340,7 @@ const emit = defineEmits(['nodemousemove', 'nodepointerdown', 'nodepointerup', '
         Math.abs(getReaction(node, DofID.Dz)) > 1e-32
       "
       data-fit-ignore="results"
-      class="reaction"
+      class="reaction pointer-events-none"
       :font-size="fontSize / scale"
       font-weight="normal"
       text-anchor="end"
@@ -370,7 +375,7 @@ const emit = defineEmits(['nodemousemove', 'nodepointerdown', 'nodepointerup', '
         Math.abs(getReaction(node, DofID.Dx)) > 1e-32
       "
       data-fit-ignore="results"
-      class="reaction"
+      class="reaction pointer-events-none"
       :font-size="fontSize / scale"
       font-weight="normal"
       :text-anchor="getReaction(node, DofID.Dx) > 0 ? 'end' : 'start'"
@@ -404,7 +409,7 @@ const emit = defineEmits(['nodemousemove', 'nodepointerdown', 'nodepointerup', '
         Math.abs(getReaction(node, DofID.Ry)) > 1e-32
       "
       data-fit-ignore="results"
-      class="reaction"
+      class="reaction pointer-events-none"
       :font-size="fontSize / scale"
       font-weight="normal"
       text-anchor="start"
@@ -432,6 +437,7 @@ const emit = defineEmits(['nodemousemove', 'nodepointerdown', 'nodepointerup', '
 
     <g
       v-if="showLabel"
+      class="pointer-events-none"
       :transform="`translate(${(-12 - (node.label.toString().length - 1) * 2) / scale}, ${-12 / scale})`"
     >
       <circle

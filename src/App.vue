@@ -2,7 +2,6 @@
 import { container, openModal } from 'jenesius-vue-modal';
 import {
   deserializeModel,
-  parseSerializedModel,
   download,
   exportJSON,
   importJSON,
@@ -17,6 +16,10 @@ import { useViewerStore } from './store/viewer';
 import Confirmation from './components/dialogs/Confirmation.vue';
 import ReloadPrompt from './components/ReloadPrompt.vue';
 import { buildStarterModel } from './utils/starterModel';
+import { fromShareParam } from './utils/serializeModel';
+import { isEduBeamSession, parseEduBeamSession } from './utils/edubeamSession';
+import { applyLayers, decodeLayers } from './utils/viewLayers';
+import { dismissTriedFeature, triedFeature, undoTriedFeature } from './utils/tryIt';
 
 export default {
   name: 'App',
@@ -35,10 +38,10 @@ import RecentStructures from '@/components/dialogs/RecentStructures.vue';
 import ExportImage from '@/components/dialogs/ExportImage.vue';
 import Changelog from '@/components/dialogs/Changelog.vue';
 import Editor from '@/views/Editor.vue';
-import Dialogs from '@/components/Dialogs.vue';
 import { useProjectStore } from './store/project';
 import { useAppStore } from './store/app';
 import { startFirstBeam } from './utils/startFirstBeam';
+import { fieldOwnsUndo, hasShortcutModifier } from './utils/keyboard';
 
 import { VOnboardingWrapper, VOnboardingStep, useVOnboarding } from 'v-onboarding';
 import 'v-onboarding/dist/style.css';
@@ -49,7 +52,7 @@ const { t } = useI18n();
 
 const viewerStore = useViewerStore();
 
-const file = ref(null);
+const file = ref<HTMLInputElement | null>(null);
 
 const onboardingWrapper = ref(null);
 provide('onboardingWrapper', onboardingWrapper);
@@ -125,15 +128,15 @@ const steps = computed(() => [
 /**
  * Also offered in the menu, for anyone who skipped it. The display options are one of its stops.
  *
- * Most of the tour is about the drawing, and it can be started from any tab - the menu is always
- * there. Started from Settings, say, a step about the drawing would have nothing to attach to: the
- * pane it is about is hidden, so everything in it measures zero. Switching to it once, before the
- * first step, is simpler than asking each step that needs it to switch for itself.
+ * Every step but the first is about the drawing, and the tour can be started from any tab - the
+ * menu is always there. Started from Settings, say, a step about the drawing would have nothing to
+ * attach to: the pane it is about is hidden, so everything in it measures zero. Switching to it
+ * once, before the first step, is simpler than asking each step that needs it to switch for itself.
  */
 const startTour = async () => {
-  const viewer = appStore.tabs.findIndex((tab) => tab.props.id === 'viewer');
+  const drawing = appStore.tabs.findIndex((tab) => tab.props.id === 'viewer');
 
-  if (viewer >= 0) appStore.tab = viewer;
+  if (drawing >= 0) appStore.tab = drawing;
 
   viewerStore.settingsOpen = true;
   await nextTick();
@@ -161,39 +164,42 @@ const fixTourStepPosition = () => {
 
 onMounted(() => {
   document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey && (e.key === '+' || e.key === '=' || e.key === '-')) {
+    if (hasShortcutModifier(e) && (e.key === '+' || e.key === '=' || e.key === '-')) {
       e.preventDefault();
     }
 
-    // If CTRL+Z undo
-    if (e.ctrlKey && !e.shiftKey && e.code === 'KeyZ') {
+    // Ctrl+Z (Cmd+Z on a Mac) undo, Ctrl+Shift+Z redo - of the model, unless the field the keys are
+    // pressed in takes back its own typing (see fieldOwnsUndo).
+    if (hasShortcutModifier(e) && e.code === 'KeyZ' && !fieldOwnsUndo(e.target)) {
       e.preventDefault();
-      undoModelChange();
-    }
-
-    // If CTRL+SHIFT+Z redo
-    if (e.ctrlKey && e.shiftKey && e.code === 'KeyZ') {
-      e.preventDefault();
-      redoModelChange();
+      if (e.shiftKey) redoModelChange();
+      else undoModelChange();
     }
 
     // Print: the browser's print of the page is meaningless here; the image export is
     // what "print" means in this app.
-    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyP') {
+    if (hasShortcutModifier(e) && e.code === 'KeyP') {
       e.preventDefault();
       openExportImage();
     }
 
     // Save project
-    if (e.ctrlKey && e.code === 'KeyS') {
+    if (hasShortcutModifier(e) && e.code === 'KeyS') {
       e.preventDefault();
       saveProject();
     }
 
     // Open project
-    if (e.ctrlKey && e.code === 'KeyO') {
+    if (hasShortcutModifier(e) && e.code === 'KeyO') {
       e.preventDefault();
-      file.value.click();
+      file.value?.click();
+    }
+
+    // Leave the tour, and close the menu. Harmless when neither is open - finish() just sets the
+    // state it is already in.
+    if (e.key === 'Escape') {
+      endTour();
+      appStore.drawerOpen = false;
     }
 
     // Leave the tour. Harmless when none is running - finish() just sets the state it is
@@ -213,9 +219,35 @@ onMounted(() => {
     },
     { passive: false }
   );
+
+  /*
+   * The same for Safari on a Mac, which reports a trackpad pinch as gesture events and zoomed the
+   * whole interface with it; the drawing zooms itself from them (SVGPanZoom). A pinch on an iPhone or
+   * iPad comes with touches and is left alone, so zooming the page there still works.
+   */
+  let touching = false;
+  const trackTouches = (e: TouchEvent) => (touching = e.touches.length > 0);
+  document.addEventListener('touchstart', trackTouches, { passive: true, capture: true });
+  document.addEventListener('touchend', trackTouches, { passive: true, capture: true });
+  document.addEventListener('touchcancel', trackTouches, { passive: true, capture: true });
+  for (const type of ['gesturestart', 'gesturechange']) {
+    document.addEventListener(
+      type,
+      (e) => {
+        if (!touching) e.preventDefault();
+      },
+      { passive: false }
+    );
+  }
 });
 
 const appStore = useAppStore();
+
+/** From the notice of a feature tried from the changelog: where it is set for good. */
+const openTriedSettings = () => {
+  dismissTriedFeature();
+  appStore.openSettings('appearance');
+};
 
 onMounted(() => {
   const solver = useProjectStore().solver;
@@ -227,10 +259,19 @@ onMounted(() => {
   const inViewerMode = params.get('viewer');
   // Documented entry point: run.edubeam.app/?panel=examples opens the gallery straight away.
   const panel = params.get('panel');
+  // The layers the link was shared with; without it, the viewer's own (see viewLayers).
+  const show = params.get('show');
 
   // Someone who has not been through the welcome dialog yet is new here: this version is what
   // they start with, not news, so the changelog waits for the next release.
   if (!appStore.onboardingFinished && currentAppVersion) appStore.lastSeenChangelogVersion = currentAppVersion;
+
+  // Before the model: a shared link opens in the language it asks for too.
+  if (lang && availableLocales.findIndex((l) => l.code === lang) >= 0) {
+    appStore.locale = lang;
+  }
+
+  if (show !== null) applyLayers(viewerStore, decodeLayers(show));
 
   if (inViewerMode) {
     appStore.inViewerMode = true;
@@ -244,10 +285,11 @@ onMounted(() => {
   if (name) {
     // Validate the shared model before touching the current one, so a broken link
     // cannot wipe the project persisted in localStorage.
-    if (parseSerializedModel(name) !== null) {
+    const model = fromShareParam(name);
+    if (model !== null) {
       const saved = replaceModel('link', () => {
         resetModel();
-        deserializeModel(name, solver, useProjectStore().dimensions);
+        deserializeModel(model, solver, useProjectStore().dimensions);
       });
       // Opening a link used to overwrite whatever was here without a word.
       if (saved && !appStore.inViewerMode) previousModelSaved.value = true;
@@ -267,11 +309,7 @@ onMounted(() => {
     return;
   }
 
-  if (lang && availableLocales.findIndex((l) => l.code === lang) >= 0) {
-    appStore.locale = lang;
-  }
-
-  if (lang || panel) {
+  if (lang || panel || show !== null) {
     const url = document.location.href;
     window.history.replaceState({}, '', url.split('?')[0]);
   }
@@ -299,19 +337,42 @@ const clearMesh = (clearMaterials = false, clearCrossSects = false) => {
   solve();
 };
 
-/** Loads a project file over the current model; alerts and keeps the model if it is not one. */
+/** A project.json, or a session saved by the desktop EduBeam. A file that is neither changes nothing. */
 const loadProjectFile = (text: string) => {
+  let project: unknown;
+  let skippedLoadCases: string[] = [];
+
   try {
-    const json = JSON.parse(text);
-    if (typeof json !== 'object' || json === null || typeof json.domain !== 'object') throw new Error('Not a project');
+    if (isEduBeamSession(text)) {
+      const session = parseEduBeamSession(text);
+      project = session.project;
+      skippedLoadCases = session.skippedLoadCases;
+    } else {
+      project = JSON.parse(text);
+    }
+
+    if (typeof project !== 'object' || project === null || !('domain' in project) || typeof project.domain !== 'object')
+      throw new Error('Not a project');
+
     replaceModel('file', () => {
       resetModel();
-      importJSON(json);
+      importJSON(project);
     });
     useProjectStore().clearSelection();
     solve();
   } catch (e) {
+    console.error(e);
     alert(t('warnings.importFailed'));
+    return;
+  }
+
+  if (skippedLoadCases.length > 0) {
+    alert(
+      t('warnings.sessionLoadCasesSkipped', {
+        loaded: useProjectStore().solver.loadCases[0].label,
+        skipped: skippedLoadCases.join(', '),
+      })
+    );
   }
 };
 
@@ -406,9 +467,9 @@ const app_commit = APP_COMMIT;
       :options="{
         popper: {
           /*
-           * Laid out against the window, not the page. Positioned in the page, a bubble that lands
-           * low makes the app's own wrapper taller than the window, and moving to that step scrolls
-           * the wrapper to reach it - the tabs slide up under the app bar and the app jumps.
+           * Laid out against the window, not the document. Absolutely positioned, a bubble that
+           * lands low can make the page taller than the window, and the page then scrolls to show
+           * it - the app slides up and a strip of blank appears under it.
            */
           strategy: 'fixed',
           modifiers: [
@@ -475,9 +536,13 @@ const app_commit = APP_COMMIT;
     </VOnboardingWrapper>
 
     <v-app-bar v-if="!appStore.inViewerMode" clipped-lefs clipped-right app color="primary" density="compact">
-      <v-app-bar-nav-icon id="appMenu" @click="appStore.drawerOpen = !appStore.drawerOpen"></v-app-bar-nav-icon>
+      <v-app-bar-nav-icon
+        id="appMenu"
+        :aria-label="$t('tour.menu.title')"
+        @click="appStore.drawerOpen = !appStore.drawerOpen"
+      ></v-app-bar-nav-icon>
 
-      <div class="app-title ml-3 d-flex align-center" style="user-select: none">edubeam</div>
+      <div class="app-title ml-3 d-flex align-center" style="user-select: none">EduBeam</div>
 
       <v-btn
         class="d-none d-sm-inline-flex ml-3"
@@ -513,7 +578,14 @@ const app_commit = APP_COMMIT;
         <v-icon class="ml-1">mdi-open-in-new</v-icon>
       </v-btn>
 
-      <v-btn class="d-none d-sm-inline-flex" icon href="https://github.com/janvorisek/edubeam" target="_blank">
+      <v-btn
+        class="d-none d-sm-inline-flex"
+        icon
+        href="https://github.com/janvorisek/edubeam"
+        target="_blank"
+        title="GitHub"
+        aria-label="GitHub"
+      >
         <v-icon>mdi-github</v-icon>
       </v-btn>
     </v-app-bar>
@@ -529,7 +601,7 @@ const app_commit = APP_COMMIT;
           prepend-icon="mdi-folder-open-outline"
           :title="$t('common.openProject')"
           value="home"
-          @click="$refs.file.click()"
+          @click="file?.click()"
         ></v-list-item>
         <v-list-item
           prepend-icon="mdi-folder-arrow-down-outline"
@@ -607,8 +679,6 @@ const app_commit = APP_COMMIT;
       <Editor />
     </v-main>
 
-    <Dialogs />
-
     <widget-container-modal />
 
     <!-- <div
@@ -635,9 +705,36 @@ const app_commit = APP_COMMIT;
     <v-snackbar v-model="previousModelSaved" :timeout="10000" location="bottom">
       {{ $t('recentStructures.linkNotice') }}
       <template #actions>
-        <v-btn variant="text" color="primary" @click="openRecentStructures">
+        <v-btn variant="text" @click="openRecentStructures">
           {{ $t('recentStructures.show') }}
         </v-btn>
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          size="small"
+          :aria-label="$t('common.close')"
+          @click="previousModelSaved = false"
+        />
+      </template>
+    </v-snackbar>
+    <v-snackbar
+      :model-value="!!triedFeature"
+      :timeout="10000"
+      location="bottom"
+      @update:model-value="dismissTriedFeature"
+    >
+      {{ triedFeature && $t(`dialogs.changelog.tried.${triedFeature.id}`) }}
+      <template #actions>
+        <!-- In the notice's own light text: the primary colour is too dark to read on it -->
+        <v-btn variant="text" @click="undoTriedFeature">{{ $t('common.undo') }}</v-btn>
+        <v-btn variant="text" @click="openTriedSettings">{{ $t('common.settings') }}</v-btn>
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          size="small"
+          :aria-label="$t('common.close')"
+          @click="dismissTriedFeature"
+        />
       </template>
     </v-snackbar>
     <input ref="file" type="file" style="display: none" @change="openFile" />

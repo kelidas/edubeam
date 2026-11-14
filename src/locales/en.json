@@ -76,7 +76,8 @@
     "redo": "Redo",
     "ok": "OK",
     "name": "Name",
-    "wholeBeam": "Whole beam"
+    "wholeBeam": "Whole beam",
+    "close": "Close"
   },
   "nodes": {
     "addNode": "Add node",
@@ -231,7 +232,23 @@
     "result_label_orientation_horizontal": "Always horizontal",
     "result_labels": "Result labels",
     "workspaces": "Workspaces",
-    "show_influence_workspace": "Show the influence lines tab"
+    "show_influence_workspace": "Show the influence lines tab",
+    "diagrams": {
+      "title": "Internal force diagrams",
+      "moment": "Bending moment",
+      "tensionSide": "Tension side",
+      "compressionSide": "Compression side",
+      "normal": "Positive normal force",
+      "shear": "Positive shear force",
+      "awayFromDashed": "Opposite side",
+      "dashedSide": "Dashed side",
+      "fill": "Fill",
+      "fillSolid": "Solid",
+      "fillHatch": "Hatched",
+      "fillNone": "None",
+      "degrees": "Degree of each segment",
+      "dashedHint": "The dashed line along each element marks its bottom fibres."
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Deformed shape",
@@ -332,7 +349,11 @@
       "title": "What's New?",
       "description": "New features, improvements, and sneak peeks of what we’re working on.",
       "contributors": "Contributors to this release: {names}",
-      "comingSoon": "Coming soon"
+      "comingSoon": "Coming soon",
+      "tryIt": "Try it",
+      "tried": {
+        "diagramStyles": "Hatched diagrams with the degree of each segment are on."
+      }
     },
     "polygonSection": {
       "title": "New polygonal cross section",
@@ -406,7 +427,11 @@
     "openLink": "Open link",
     "nativeShare": "Share via system dialog",
     "linkCopied": "Link copied to clipboard",
-    "copyFailed": "Could not copy automatically. Please use your keyboard shortcuts."
+    "copyFailed": "Could not copy automatically. Please use your keyboard shortcuts.",
+    "shortLink": "Shorter link",
+    "shortLinkHint": "About half as long. Anyone on an older version of EduBeam has to update the app before it opens.",
+    "shareLayers": "Show what I see",
+    "shareLayersHint": "The link opens with the diagrams, loads and labels you have on."
   },
   "tour": {
     "menu": {
@@ -488,7 +513,7 @@
     }
   },
   "welcome": {
-    "title": "Welcome to <span class=\"edubeam\">edubeam</span>! 🚀",
+    "title": "Welcome to <span class=\"edubeam\">EduBeam</span>! 🚀",
     "description": "Model beams, frames and trusses and see their internal forces as you draw.",
     "start": "How would you like to start?",
     "showAround": "Show me around",
@@ -556,6 +581,7 @@
     "issues": {
       "elementNodeCount": "Element {element} must reference exactly 2 nodes.",
       "elementSameNode": "Element {element} references the same node at both ends.",
+      "elementZeroLength": "Element {element} has zero length: nodes {start} and {end} are at the same point.",
       "elementMissingNode": "Element {element} references missing node {node}.",
       "elementMissingMaterial": "Element {element} references missing material {material}.",
       "elementMissingCrossSection": "Element {element} references missing cross section {crossSection}.",
@@ -612,6 +638,7 @@
     "noMaterialsDefined": "No materials defined.",
     "noCrossSectionsDefined": "No cross sections defined.",
     "importFailed": "Could not import the file. Please check the file format.",
+    "sessionLoadCasesSkipped": "This EduBeam session has several load cases, but only one can be open at a time. Opened: {loaded}. Not opened: {skipped}.",
     "prescribedDisplacementExists": "Prescribed displacement already exists for this node. Please remove it first.",
     "addMaterialFirst": "Please add a material first.",
     "addCrossSectionFirst": "Please add a cross section first.",

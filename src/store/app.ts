@@ -211,15 +211,6 @@ export const useAppStore = defineStore(
       resultFormatter.value = new Intl.NumberFormat(newLocale, { maximumSignificantDigits: 5 });
     });
 
-    const dialogs = reactive({
-      addNode: false,
-      addElement: false,
-      addNodalLoad: false,
-      addElementLoad: false,
-      addMaterial: false,
-      addCrossSection: false,
-    });
-
     const zooming = ref(false);
 
     const tab = ref(null);
@@ -315,6 +306,18 @@ export const useAppStore = defineStore(
 
     const panButton = ref(-1);
 
+    /**
+     * Share links in the compressed format, about half as long. On by default for new users, as every
+     * version since 7 October 2026 reads them; returning users keep what they have saved.
+     */
+    const shortShareLinks = ref(true);
+
+    /**
+     * Share links open with the layers the sharer has on - the diagrams, loads and labels (`?show=`).
+     * Off by default, so a link opens with the recipient's own layers, as links always have.
+     */
+    const shareLayers = ref(false);
+
     // Everything the settings dialog edits except the language, which is a person's choice rather
     // than a preference to fall back from.
     const resetSettings = () => {
@@ -344,7 +347,6 @@ export const useAppStore = defineStore(
       unitSystem,
       setLengthUnit,
       sanitizeUnits,
-      dialogs,
       zooming,
       tab,
       openedTab,
@@ -358,6 +360,8 @@ export const useAppStore = defineStore(
       resetSettings,
 
       panButton,
+      shortShareLinks,
+      shareLayers,
 
       // Convert units
       convertLength,
@@ -417,6 +421,8 @@ export const useAppStore = defineStore(
         'momentUnits',
         'axisConvention',
         'showInfluenceWorkspace',
+        'shortShareLinks',
+        'shareLayers',
       ],
       debug: true,
       afterHydrate: ({ store }) => store.sanitizeUnits(),

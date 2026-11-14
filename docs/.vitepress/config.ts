@@ -1,8 +1,30 @@
-import { defineConfig } from 'vitepress';
-import markdownItKatex from 'markdown-it-katex';
+import { defineConfig, type HeadConfig, type TransformContext } from 'vitepress';
+import { katex } from '@mdit/plugin-katex';
 import implicitFigures from 'markdown-it-implicit-figures';
 import path from 'path';
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite';
+import {
+  cs,
+  de,
+  english,
+  es,
+  fr,
+  hi,
+  id,
+  it,
+  ja,
+  ko,
+  navFor,
+  pl,
+  pt,
+  ru,
+  sidebarFor,
+  th,
+  tr,
+  uk,
+  vi,
+  zh,
+} from './navigation';
 
 const customElements = [
   'math',
@@ -92,73 +114,108 @@ const customElements = [
   'annotation-xml',
 ];
 
+const SITE_URL = 'https://www.edubeam.app';
+
+/** Public URL of a page from its (rewritten) path, as served with `cleanUrls`. */
+function pageUrl(relativePath: string): string {
+  return `${SITE_URL}/${relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')}`;
+}
+
+/**
+ * Canonical URL, hreflang alternates, Open Graph / Twitter cards and, on home pages, structured data.
+ * The sitemap already lists the alternates; repeating them in the page head covers crawlers that
+ * never read the sitemap, and link previews in LMSs and chat apps read the Open Graph tags.
+ */
+function seoHead({ pageData, siteConfig, siteData, title, description }: TransformContext): HeadConfig[] {
+  if (pageData.isNotFound) return [];
+
+  const locales = siteData.locales;
+  const localeOf = (page: string) => {
+    const dir = page.split('/')[0];
+    return dir in locales && dir !== 'root' ? dir : 'root';
+  };
+  const locale = localeOf(pageData.relativePath);
+  const key = locale === 'root' ? pageData.relativePath : pageData.relativePath.slice(locale.length + 1);
+  const lang = locales[locale].lang ?? 'en';
+  const url = pageUrl(pageData.relativePath);
+
+  const pages = new Set(siteConfig.pages.map((page) => siteConfig.rewrites.map[page] ?? page));
+  const alternates = Object.keys(locales)
+    .map((loc) => ({ loc, page: loc === 'root' ? key : `${loc}/${key}` }))
+    .filter(({ page }) => pages.has(page));
+
+  const head: HeadConfig[] = [['link', { rel: 'canonical', href: url }]];
+  if (alternates.length > 1) {
+    for (const { loc, page } of alternates) {
+      head.push(['link', { rel: 'alternate', hreflang: locales[loc].lang ?? 'en', href: pageUrl(page) }]);
+    }
+    if (alternates.some(({ loc }) => loc === 'root')) {
+      head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: pageUrl(key) }]);
+    }
+  }
+
+  head.push(
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'EduBeam' }],
+    ['meta', { property: 'og:title', content: title }],
+    ['meta', { property: 'og:description', content: description }],
+    ['meta', { property: 'og:url', content: url }],
+    ['meta', { property: 'og:locale', content: lang.replace('-', '_') }],
+    ['meta', { property: 'og:image', content: `${SITE_URL}/og-image.png` }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:site', content: '@EdubeamApp' }]
+  );
+
+  if (pageData.frontmatter.layout === 'home') {
+    const app = {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'EduBeam',
+      url: 'https://run.edubeam.app',
+      applicationCategory: 'EducationalApplication',
+      operatingSystem: 'Any (web browser)',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      inLanguage: lang,
+      description,
+    };
+    head.push(['script', { type: 'application/ld+json' }, JSON.stringify(app)]);
+  }
+
+  return head;
+}
+
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: 'EduBeam',
-  description: 'Learn, Contribute, Excel in Structural Analysis!',
-  sitemap: {
-    hostname: 'https://www.edubeam.app',
+  description: 'Free 2D structural analysis online – beams, frames and trusses solved instantly in your browser.',
+  // English lives in en/ beside the other languages but is served from the root, as it always was.
+  rewrites: {
+    'en/:rest*': ':rest*',
   },
-  //cleanUrls: true,
+  sitemap: {
+    hostname: SITE_URL,
+    // English is served from the root, so it is also the page for languages we don't have.
+    transformItems: (items) =>
+      items.map((item) => {
+        const links = item.links ?? [];
+        const english = links.find((link) => link.lang === 'en');
+        return english ? { ...item, links: [...links, { lang: 'x-default', url: english.url }] } : item;
+      }),
+  },
+  // Cloudflare Pages serves `page.html` at `/page` and redirects the `.html` form there, so every
+  // link and sitemap entry should already use the clean form. Old `.html` links keep working.
+  cleanUrls: true,
   lastUpdated: true,
   locales: {
     root: {
       label: 'English',
       lang: 'en',
       themeConfig: {
-        nav: [
-          { text: 'Home', link: '/' },
-          { text: 'FAQ', link: '/faq/' },
-          { text: 'Examples', link: '/examples/' },
-        ],
-        sidebar: [
-          {
-            text: 'Getting started',
-            items: [
-              { text: 'Introduction', link: '/guide/introduction' },
-              { text: 'Quick start (10 min)', link: '/guide/quick-start' },
-              { text: 'Examples', link: '/examples/' },
-            ],
-          },
-          {
-            text: 'Modeling',
-            items: [
-              { text: 'User interface', link: '/essentials/user-interface' },
-              { text: 'Nodes & supports', link: '/essentials/nodes-supports' },
-              { text: 'Elements, materials & sections', link: '/essentials/elements' },
-              { text: 'Loads', link: '/essentials/loads' },
-              { text: 'Units & settings', link: '/essentials/units-settings' },
-            ],
-          },
-          {
-            text: 'Results',
-            items: [
-              { text: 'Results & diagrams', link: '/essentials/results' },
-              { text: 'Checking results by hand', link: '/guide/verification' },
-            ],
-          },
-          {
-            text: 'Files & sharing',
-            items: [{ text: 'Import, export & sharing', link: '/essentials/import-export' }],
-          },
-          {
-            text: 'Reference',
-            items: [
-              { text: 'Keyboard & mouse', link: '/reference/shortcuts' },
-              { text: 'Troubleshooting', link: '/reference/troubleshooting' },
-              { text: 'FAQ', link: '/faq/' },
-            ],
-          },
-          {
-            text: 'Theory manual',
-            items: [
-              { text: 'Coordinate system & sign conventions', link: '/elements/conventions' },
-              { text: 'Beam', link: '/elements/beam' },
-              { text: 'Truss', link: '/elements/truss' },
-            ],
-            collapsed: true,
-          },
-        ],
+        nav: navFor('', 'en', english),
+        sidebar: sidebarFor('', english),
       },
     },
     de: {
@@ -166,62 +223,11 @@ export default defineConfig({
       lang: 'de',
       description: 'Baustatik online – ebene Balken, Rahmen und Fachwerke im Browser.',
       themeConfig: {
-        nav: [
-          { text: 'Startseite', link: '/de/' },
-          { text: 'FAQ', link: '/de/faq/' },
-          { text: 'Beispiele', link: '/de/examples/' },
-        ],
+        nav: navFor('/de', 'de', de),
         outline: { label: 'Auf dieser Seite' },
         docFooter: { prev: 'Vorherige Seite', next: 'Nächste Seite' },
         lastUpdated: { text: 'Zuletzt aktualisiert' },
-        sidebar: [
-          {
-            text: 'Erste Schritte',
-            items: [
-              { text: 'Einführung', link: '/de/guide/introduction' },
-              { text: 'Schnellstart (10 min)', link: '/de/guide/quick-start' },
-              { text: 'Beispiele', link: '/de/examples/' },
-            ],
-          },
-          {
-            text: 'Modellierung',
-            items: [
-              { text: 'Benutzeroberfläche', link: '/de/essentials/user-interface' },
-              { text: 'Knoten & Lager', link: '/de/essentials/nodes-supports' },
-              { text: 'Elemente, Materialien & Querschnitte', link: '/de/essentials/elements' },
-              { text: 'Lasten', link: '/de/essentials/loads' },
-              { text: 'Einheiten & Einstellungen', link: '/de/essentials/units-settings' },
-            ],
-          },
-          {
-            text: 'Ergebnisse',
-            items: [
-              { text: 'Ergebnisse & Diagramme', link: '/de/essentials/results' },
-              { text: 'Ergebnisse von Hand prüfen', link: '/de/guide/verification' },
-            ],
-          },
-          {
-            text: 'Dateien & Teilen',
-            items: [{ text: 'Import, Export & Teilen', link: '/de/essentials/import-export' }],
-          },
-          {
-            text: 'Referenz',
-            items: [
-              { text: 'Tastatur & Maus', link: '/de/reference/shortcuts' },
-              { text: 'Fehlerbehebung', link: '/de/reference/troubleshooting' },
-              { text: 'FAQ', link: '/de/faq/' },
-            ],
-          },
-          {
-            text: 'Theoriehandbuch',
-            items: [
-              { text: 'Koordinatensystem & Vorzeichenkonvention', link: '/de/elements/conventions' },
-              { text: 'Balkenelement', link: '/de/elements/beam' },
-              { text: 'Fachwerkstab', link: '/de/elements/truss' },
-            ],
-            collapsed: true,
-          },
-        ],
+        sidebar: sidebarFor('/de', de),
       },
     },
     es: {
@@ -229,62 +235,11 @@ export default defineConfig({
       lang: 'es',
       description: 'Análisis de estructuras en línea: vigas, pórticos y celosías planos en el navegador.',
       themeConfig: {
-        nav: [
-          { text: 'Inicio', link: '/es/' },
-          { text: 'FAQ', link: '/es/faq/' },
-          { text: 'Ejemplos', link: '/es/examples/' },
-        ],
+        nav: navFor('/es', 'es', es),
         outline: { label: 'En esta página' },
         docFooter: { prev: 'Página anterior', next: 'Página siguiente' },
         lastUpdated: { text: 'Última actualización' },
-        sidebar: [
-          {
-            text: 'Primeros pasos',
-            items: [
-              { text: 'Introducción', link: '/es/guide/introduction' },
-              { text: 'Inicio rápido (10 min)', link: '/es/guide/quick-start' },
-              { text: 'Ejemplos', link: '/es/examples/' },
-            ],
-          },
-          {
-            text: 'Modelado',
-            items: [
-              { text: 'Interfaz de usuario', link: '/es/essentials/user-interface' },
-              { text: 'Nodos y apoyos', link: '/es/essentials/nodes-supports' },
-              { text: 'Elementos, materiales y secciones', link: '/es/essentials/elements' },
-              { text: 'Cargas', link: '/es/essentials/loads' },
-              { text: 'Unidades y ajustes', link: '/es/essentials/units-settings' },
-            ],
-          },
-          {
-            text: 'Resultados',
-            items: [
-              { text: 'Resultados y diagramas', link: '/es/essentials/results' },
-              { text: 'Comprobar resultados a mano', link: '/es/guide/verification' },
-            ],
-          },
-          {
-            text: 'Archivos y compartir',
-            items: [{ text: 'Importar, exportar y compartir', link: '/es/essentials/import-export' }],
-          },
-          {
-            text: 'Referencia',
-            items: [
-              { text: 'Teclado y ratón', link: '/es/reference/shortcuts' },
-              { text: 'Solución de problemas', link: '/es/reference/troubleshooting' },
-              { text: 'FAQ', link: '/es/faq/' },
-            ],
-          },
-          {
-            text: 'Manual teórico',
-            items: [
-              { text: 'Sistema de coordenadas y convenio de signos', link: '/es/elements/conventions' },
-              { text: 'Elemento viga', link: '/es/elements/beam' },
-              { text: 'Barra de celosía', link: '/es/elements/truss' },
-            ],
-            collapsed: true,
-          },
-        ],
+        sidebar: sidebarFor('/es', es),
       },
     },
     pt: {
@@ -292,62 +247,11 @@ export default defineConfig({
       lang: 'pt-BR',
       description: 'Análise estrutural online: vigas, pórticos e treliças planos no navegador.',
       themeConfig: {
-        nav: [
-          { text: 'Início', link: '/pt/' },
-          { text: 'FAQ', link: '/pt/faq/' },
-          { text: 'Exemplos', link: '/pt/examples/' },
-        ],
+        nav: navFor('/pt', 'pt', pt),
         outline: { label: 'Nesta página' },
         docFooter: { prev: 'Página anterior', next: 'Próxima página' },
         lastUpdated: { text: 'Última atualização' },
-        sidebar: [
-          {
-            text: 'Primeiros passos',
-            items: [
-              { text: 'Introdução', link: '/pt/guide/introduction' },
-              { text: 'Início rápido (10 min)', link: '/pt/guide/quick-start' },
-              { text: 'Exemplos', link: '/pt/examples/' },
-            ],
-          },
-          {
-            text: 'Modelagem',
-            items: [
-              { text: 'Interface do usuário', link: '/pt/essentials/user-interface' },
-              { text: 'Nós e apoios', link: '/pt/essentials/nodes-supports' },
-              { text: 'Elementos, materiais e seções', link: '/pt/essentials/elements' },
-              { text: 'Cargas', link: '/pt/essentials/loads' },
-              { text: 'Unidades e configurações', link: '/pt/essentials/units-settings' },
-            ],
-          },
-          {
-            text: 'Resultados',
-            items: [
-              { text: 'Resultados e diagramas', link: '/pt/essentials/results' },
-              { text: 'Conferir resultados à mão', link: '/pt/guide/verification' },
-            ],
-          },
-          {
-            text: 'Arquivos e compartilhamento',
-            items: [{ text: 'Importar, exportar e compartilhar', link: '/pt/essentials/import-export' }],
-          },
-          {
-            text: 'Referência',
-            items: [
-              { text: 'Teclado e mouse', link: '/pt/reference/shortcuts' },
-              { text: 'Solução de problemas', link: '/pt/reference/troubleshooting' },
-              { text: 'FAQ', link: '/pt/faq/' },
-            ],
-          },
-          {
-            text: 'Manual teórico',
-            items: [
-              { text: 'Sistema de coordenadas e convenção de sinais', link: '/pt/elements/conventions' },
-              { text: 'Elemento de viga', link: '/pt/elements/beam' },
-              { text: 'Barra de treliça', link: '/pt/elements/truss' },
-            ],
-            collapsed: true,
-          },
-        ],
+        sidebar: sidebarFor('/pt', pt),
       },
     },
     fr: {
@@ -355,62 +259,11 @@ export default defineConfig({
       lang: 'fr',
       description: 'Calcul des structures en ligne : poutres, portiques et treillis plans dans le navigateur.',
       themeConfig: {
-        nav: [
-          { text: 'Accueil', link: '/fr/' },
-          { text: 'FAQ', link: '/fr/faq/' },
-          { text: 'Exemples', link: '/fr/examples/' },
-        ],
+        nav: navFor('/fr', 'fr', fr),
         outline: { label: 'Sur cette page' },
         docFooter: { prev: 'Page précédente', next: 'Page suivante' },
         lastUpdated: { text: 'Dernière mise à jour' },
-        sidebar: [
-          {
-            text: 'Premiers pas',
-            items: [
-              { text: 'Introduction', link: '/fr/guide/introduction' },
-              { text: 'Démarrage rapide (10 min)', link: '/fr/guide/quick-start' },
-              { text: 'Exemples', link: '/fr/examples/' },
-            ],
-          },
-          {
-            text: 'Modélisation',
-            items: [
-              { text: 'Interface utilisateur', link: '/fr/essentials/user-interface' },
-              { text: 'Nœuds et appuis', link: '/fr/essentials/nodes-supports' },
-              { text: 'Éléments, matériaux et sections', link: '/fr/essentials/elements' },
-              { text: 'Charges', link: '/fr/essentials/loads' },
-              { text: 'Unités et paramètres', link: '/fr/essentials/units-settings' },
-            ],
-          },
-          {
-            text: 'Résultats',
-            items: [
-              { text: 'Résultats et diagrammes', link: '/fr/essentials/results' },
-              { text: 'Vérifier les résultats à la main', link: '/fr/guide/verification' },
-            ],
-          },
-          {
-            text: 'Fichiers et partage',
-            items: [{ text: 'Import, export et partage', link: '/fr/essentials/import-export' }],
-          },
-          {
-            text: 'Référence',
-            items: [
-              { text: 'Clavier et souris', link: '/fr/reference/shortcuts' },
-              { text: 'Dépannage', link: '/fr/reference/troubleshooting' },
-              { text: 'FAQ', link: '/fr/faq/' },
-            ],
-          },
-          {
-            text: 'Manuel théorique',
-            items: [
-              { text: 'Repère et conventions de signe', link: '/fr/elements/conventions' },
-              { text: 'Élément poutre', link: '/fr/elements/beam' },
-              { text: 'Barre de treillis', link: '/fr/elements/truss' },
-            ],
-            collapsed: true,
-          },
-        ],
+        sidebar: sidebarFor('/fr', fr),
       },
     },
     cs: {
@@ -418,62 +271,11 @@ export default defineConfig({
       lang: 'cs',
       description: 'Stavební mechanika online – rovinné nosníky, rámy a příhradové konstrukce v prohlížeči.',
       themeConfig: {
-        nav: [
-          { text: 'Domů', link: '/cs/' },
-          { text: 'FAQ', link: '/cs/faq/' },
-          { text: 'Příklady', link: '/cs/examples/' },
-        ],
+        nav: navFor('/cs', 'cs', cs),
         outline: { label: 'Na této stránce' },
         docFooter: { prev: 'Předchozí', next: 'Další' },
         lastUpdated: { text: 'Naposledy upraveno' },
-        sidebar: [
-          {
-            text: 'Začínáme',
-            items: [
-              { text: 'Úvod', link: '/cs/guide/introduction' },
-              { text: 'Rychlý start (10 min)', link: '/cs/guide/quick-start' },
-              { text: 'Příklady', link: '/cs/examples/' },
-            ],
-          },
-          {
-            text: 'Modelování',
-            items: [
-              { text: 'Uživatelské rozhraní', link: '/cs/essentials/user-interface' },
-              { text: 'Uzly a podpory', link: '/cs/essentials/nodes-supports' },
-              { text: 'Prvky, materiály a průřezy', link: '/cs/essentials/elements' },
-              { text: 'Zatížení', link: '/cs/essentials/loads' },
-              { text: 'Jednotky a nastavení', link: '/cs/essentials/units-settings' },
-            ],
-          },
-          {
-            text: 'Výsledky',
-            items: [
-              { text: 'Výsledky a průběhy', link: '/cs/essentials/results' },
-              { text: 'Ověření výsledků ručně', link: '/cs/guide/verification' },
-            ],
-          },
-          {
-            text: 'Soubory a sdílení',
-            items: [{ text: 'Import, export a sdílení', link: '/cs/essentials/import-export' }],
-          },
-          {
-            text: 'Reference',
-            items: [
-              { text: 'Klávesnice a myš', link: '/cs/reference/shortcuts' },
-              { text: 'Řešení problémů', link: '/cs/reference/troubleshooting' },
-              { text: 'FAQ', link: '/cs/faq/' },
-            ],
-          },
-          {
-            text: 'Teoretický manuál',
-            items: [
-              { text: 'Souřadný systém a znaménková konvence', link: '/cs/elements/conventions' },
-              { text: 'Prutový prvek (nosník)', link: '/cs/elements/beam' },
-              { text: 'Příhradový prut', link: '/cs/elements/truss' },
-            ],
-            collapsed: true,
-          },
-        ],
+        sidebar: sidebarFor('/cs', cs),
       },
     },
     zh: {
@@ -481,39 +283,11 @@ export default defineConfig({
       lang: 'zh',
       description: '免费的在线平面结构分析工具——在浏览器中即时求解梁、刚架和桁架。',
       themeConfig: {
-        nav: [
-          { text: '首页', link: '/zh/' },
-          { text: 'FAQ', link: '/zh/faq/' },
-          { text: '示例', link: '/zh/examples/' },
-        ],
+        nav: navFor('/zh', 'cn', zh),
         outline: { label: '本页目录' },
         docFooter: { prev: '上一页', next: '下一页' },
         lastUpdated: { text: '最后更新' },
-        sidebar: [
-          { text: '入门', items: [
-            { text: '简介', link: '/zh/guide/introduction' },
-            { text: '快速入门（10 分钟）', link: '/zh/guide/quick-start' },
-            { text: '示例', link: '/zh/examples/' } ] },
-          { text: '建模', items: [
-            { text: '用户界面', link: '/zh/essentials/user-interface' },
-            { text: '节点与支座', link: '/zh/essentials/nodes-supports' },
-            { text: '单元、材料与截面', link: '/zh/essentials/elements' },
-            { text: '荷载', link: '/zh/essentials/loads' },
-            { text: '单位与设置', link: '/zh/essentials/units-settings' } ] },
-          { text: '结果', items: [
-            { text: '结果与内力图', link: '/zh/essentials/results' },
-            { text: '手算校核', link: '/zh/guide/verification' } ] },
-          { text: '文件与分享', items: [
-            { text: '导入、导出与分享', link: '/zh/essentials/import-export' } ] },
-          { text: '参考', items: [
-            { text: '键盘与鼠标', link: '/zh/reference/shortcuts' },
-            { text: '故障排除', link: '/zh/reference/troubleshooting' },
-            { text: 'FAQ', link: '/zh/faq/' } ] },
-          { text: '理论手册', collapsed: true, items: [
-            { text: '坐标系与符号约定', link: '/zh/elements/conventions' },
-            { text: '梁单元', link: '/zh/elements/beam' },
-            { text: '桁架单元', link: '/zh/elements/truss' } ] },
-        ],
+        sidebar: sidebarFor('/zh', zh),
       },
     },
     hi: {
@@ -521,39 +295,11 @@ export default defineConfig({
       lang: 'hi',
       description: 'ब्राउज़र में निःशुल्क 2D संरचनात्मक विश्लेषण – बीम, फ्रेम और ट्रस के लिए तुरंत FEM परिणाम',
       themeConfig: {
-        nav: [
-          { text: 'मुख्य पृष्ठ', link: '/hi/' },
-          { text: 'FAQ', link: '/hi/faq/' },
-          { text: 'उदाहरण', link: '/hi/examples/' },
-        ],
+        nav: navFor('/hi', 'hi', hi),
         outline: { label: 'इस पृष्ठ पर' },
         docFooter: { prev: 'पिछला पृष्ठ', next: 'अगला पृष्ठ' },
         lastUpdated: { text: 'अंतिम अद्यतन' },
-        sidebar: [
-          { text: 'शुरुआत', items: [
-            { text: 'परिचय', link: '/hi/guide/introduction' },
-            { text: 'त्वरित शुरुआत (10 मिनट)', link: '/hi/guide/quick-start' },
-            { text: 'उदाहरण', link: '/hi/examples/' } ] },
-          { text: 'मॉडलिंग', items: [
-            { text: 'यूज़र इंटरफ़ेस', link: '/hi/essentials/user-interface' },
-            { text: 'नोड और आधार', link: '/hi/essentials/nodes-supports' },
-            { text: 'अवयव, सामग्री और अनुप्रस्थ काट', link: '/hi/essentials/elements' },
-            { text: 'भार', link: '/hi/essentials/loads' },
-            { text: 'इकाइयाँ और सेटिंग्स', link: '/hi/essentials/units-settings' } ] },
-          { text: 'परिणाम', items: [
-            { text: 'परिणाम और आरेख', link: '/hi/essentials/results' },
-            { text: 'परिणामों की हाथ से जाँच', link: '/hi/guide/verification' } ] },
-          { text: 'फाइलें और साझाकरण', items: [
-            { text: 'आयात, निर्यात और साझाकरण', link: '/hi/essentials/import-export' } ] },
-          { text: 'संदर्भ', items: [
-            { text: 'कीबोर्ड और माउस', link: '/hi/reference/shortcuts' },
-            { text: 'समस्या निवारण', link: '/hi/reference/troubleshooting' },
-            { text: 'FAQ', link: '/hi/faq/' } ] },
-          { text: 'सिद्धांत पुस्तिका', collapsed: true, items: [
-            { text: 'निर्देशांक तंत्र और चिह्न परिपाटी', link: '/hi/elements/conventions' },
-            { text: 'बीम', link: '/hi/elements/beam' },
-            { text: 'ट्रस', link: '/hi/elements/truss' } ] },
-        ],
+        sidebar: sidebarFor('/hi', hi),
       },
     },
     pl: {
@@ -561,39 +307,11 @@ export default defineConfig({
       lang: 'pl',
       description: 'Darmowa analiza statyczna belek, ram i kratownic w przeglądarce — bez instalacji i bez konta.',
       themeConfig: {
-        nav: [
-          { text: 'Strona główna', link: '/pl/' },
-          { text: 'FAQ', link: '/pl/faq/' },
-          { text: 'Przykłady', link: '/pl/examples/' },
-        ],
+        nav: navFor('/pl', 'pl', pl),
         outline: { label: 'Na tej stronie' },
         docFooter: { prev: 'Poprzednia strona', next: 'Następna strona' },
         lastUpdated: { text: 'Ostatnia aktualizacja' },
-        sidebar: [
-          { text: 'Pierwsze kroki', items: [
-            { text: 'Wprowadzenie', link: '/pl/guide/introduction' },
-            { text: 'Szybki start (10 min)', link: '/pl/guide/quick-start' },
-            { text: 'Przykłady', link: '/pl/examples/' } ] },
-          { text: 'Modelowanie', items: [
-            { text: 'Interfejs użytkownika', link: '/pl/essentials/user-interface' },
-            { text: 'Węzły i podpory', link: '/pl/essentials/nodes-supports' },
-            { text: 'Elementy, materiały i przekroje', link: '/pl/essentials/elements' },
-            { text: 'Obciążenia', link: '/pl/essentials/loads' },
-            { text: 'Jednostki i ustawienia', link: '/pl/essentials/units-settings' } ] },
-          { text: 'Wyniki', items: [
-            { text: 'Wyniki i wykresy', link: '/pl/essentials/results' },
-            { text: 'Sprawdzanie wyników ręcznie', link: '/pl/guide/verification' } ] },
-          { text: 'Pliki i udostępnianie', items: [
-            { text: 'Import, eksport i udostępnianie', link: '/pl/essentials/import-export' } ] },
-          { text: 'Odniesienie', items: [
-            { text: 'Klawiatura i mysz', link: '/pl/reference/shortcuts' },
-            { text: 'Rozwiązywanie problemów', link: '/pl/reference/troubleshooting' },
-            { text: 'FAQ', link: '/pl/faq/' } ] },
-          { text: 'Podręcznik teoretyczny', collapsed: true, items: [
-            { text: 'Układ współrzędnych i konwencje znaków', link: '/pl/elements/conventions' },
-            { text: 'Belka', link: '/pl/elements/beam' },
-            { text: 'Kratownica', link: '/pl/elements/truss' } ] },
-        ],
+        sidebar: sidebarFor('/pl', pl),
       },
     },
     uk: {
@@ -601,39 +319,11 @@ export default defineConfig({
       lang: 'uk',
       description: 'Безкоштовний розрахунок плоских балок, рам і ферм онлайн — миттєві епюри просто у браузері.',
       themeConfig: {
-        nav: [
-          { text: 'Головна', link: '/uk/' },
-          { text: 'FAQ', link: '/uk/faq/' },
-          { text: 'Приклади', link: '/uk/examples/' },
-        ],
+        nav: navFor('/uk', 'uk', uk),
         outline: { label: 'На цій сторінці' },
         docFooter: { prev: 'Попередня сторінка', next: 'Наступна сторінка' },
         lastUpdated: { text: 'Останнє оновлення' },
-        sidebar: [
-          { text: 'Початок роботи', items: [
-            { text: 'Вступ', link: '/uk/guide/introduction' },
-            { text: 'Швидкий старт (10 хв)', link: '/uk/guide/quick-start' },
-            { text: 'Приклади', link: '/uk/examples/' } ] },
-          { text: 'Моделювання', items: [
-            { text: 'Інтерфейс користувача', link: '/uk/essentials/user-interface' },
-            { text: 'Вузли та опори', link: '/uk/essentials/nodes-supports' },
-            { text: 'Елементи, матеріали та перерізи', link: '/uk/essentials/elements' },
-            { text: 'Навантаження', link: '/uk/essentials/loads' },
-            { text: 'Одиниці та налаштування', link: '/uk/essentials/units-settings' } ] },
-          { text: 'Результати', items: [
-            { text: 'Результати та епюри', link: '/uk/essentials/results' },
-            { text: 'Перевірка результатів вручну', link: '/uk/guide/verification' } ] },
-          { text: 'Файли та обмін', items: [
-            { text: 'Імпорт, експорт та обмін', link: '/uk/essentials/import-export' } ] },
-          { text: 'Довідник', items: [
-            { text: 'Клавіатура та миша', link: '/uk/reference/shortcuts' },
-            { text: 'Усунення проблем', link: '/uk/reference/troubleshooting' },
-            { text: 'FAQ', link: '/uk/faq/' } ] },
-          { text: 'Теоретичний посібник', collapsed: true, items: [
-            { text: 'Система координат і правила знаків', link: '/uk/elements/conventions' },
-            { text: 'Балка', link: '/uk/elements/beam' },
-            { text: 'Ферма', link: '/uk/elements/truss' } ] },
-        ],
+        sidebar: sidebarFor('/uk', uk),
       },
     },
     ru: {
@@ -641,39 +331,97 @@ export default defineConfig({
       lang: 'ru',
       description: 'Бесплатный онлайн-расчёт балок, рам и ферм — эпюры внутренних усилий и прогибы прямо в браузере.',
       themeConfig: {
-        nav: [
-          { text: 'Главная', link: '/ru/' },
-          { text: 'FAQ', link: '/ru/faq/' },
-          { text: 'Примеры', link: '/ru/examples/' },
-        ],
+        nav: navFor('/ru', 'ru', ru),
         outline: { label: 'На этой странице' },
         docFooter: { prev: 'Предыдущая страница', next: 'Следующая страница' },
         lastUpdated: { text: 'Последнее обновление' },
-        sidebar: [
-          { text: 'Начало работы', items: [
-            { text: 'Введение', link: '/ru/guide/introduction' },
-            { text: 'Быстрый старт (10 минут)', link: '/ru/guide/quick-start' },
-            { text: 'Примеры', link: '/ru/examples/' } ] },
-          { text: 'Моделирование', items: [
-            { text: 'Интерфейс', link: '/ru/essentials/user-interface' },
-            { text: 'Узлы и опоры', link: '/ru/essentials/nodes-supports' },
-            { text: 'Элементы, материалы и сечения', link: '/ru/essentials/elements' },
-            { text: 'Нагрузки', link: '/ru/essentials/loads' },
-            { text: 'Единицы и настройки', link: '/ru/essentials/units-settings' } ] },
-          { text: 'Результаты', items: [
-            { text: 'Результаты и эпюры', link: '/ru/essentials/results' },
-            { text: 'Проверка результатов вручную', link: '/ru/guide/verification' } ] },
-          { text: 'Файлы и обмен', items: [
-            { text: 'Импорт, экспорт и обмен', link: '/ru/essentials/import-export' } ] },
-          { text: 'Справочник', items: [
-            { text: 'Клавиатура и мышь', link: '/ru/reference/shortcuts' },
-            { text: 'Решение проблем', link: '/ru/reference/troubleshooting' },
-            { text: 'FAQ', link: '/ru/faq/' } ] },
-          { text: 'Теоретическое руководство', collapsed: true, items: [
-            { text: 'Система координат и правила знаков', link: '/ru/elements/conventions' },
-            { text: 'Балка', link: '/ru/elements/beam' },
-            { text: 'Ферма', link: '/ru/elements/truss' } ] },
-        ],
+        sidebar: sidebarFor('/ru', ru),
+      },
+    },
+    th: {
+      label: 'ไทย',
+      lang: 'th',
+      description: 'วิเคราะห์โครงสร้างออนไลน์ฟรี – คาน โครงข้อแข็ง และโครงถักในระนาบ ได้ผลทันทีบนเบราว์เซอร์',
+      themeConfig: {
+        nav: navFor('/th', 'th', th),
+        outline: { label: 'ในหน้านี้' },
+        docFooter: { prev: 'หน้าก่อนหน้า', next: 'หน้าถัดไป' },
+        lastUpdated: { text: 'อัปเดตล่าสุด' },
+        sidebar: sidebarFor('/th', th),
+      },
+    },
+    tr: {
+      label: 'Türkçe',
+      lang: 'tr',
+      description: 'Çevrim içi yapı analizi – düzlem kirişler, çerçeveler ve kafes sistemler doğrudan tarayıcıda.',
+      themeConfig: {
+        nav: navFor('/tr', 'tr', tr),
+        outline: { label: 'Bu sayfada' },
+        docFooter: { prev: 'Önceki sayfa', next: 'Sonraki sayfa' },
+        lastUpdated: { text: 'Son güncelleme' },
+        sidebar: sidebarFor('/tr', tr),
+      },
+    },
+    vi: {
+      label: 'Tiếng Việt',
+      lang: 'vi',
+      description:
+        'Phân tích kết cấu trực tuyến miễn phí – dầm, khung và dàn phẳng, có kết quả tức thì ngay trên trình duyệt.',
+      themeConfig: {
+        nav: navFor('/vi', 'vi', vi),
+        outline: { label: 'Trên trang này' },
+        docFooter: { prev: 'Trang trước', next: 'Trang sau' },
+        lastUpdated: { text: 'Cập nhật lần cuối' },
+        sidebar: sidebarFor('/vi', vi),
+      },
+    },
+    it: {
+      label: 'Italiano',
+      lang: 'it',
+      description:
+        "Analisi strutturale 2D gratuita online – travi, telai e travature reticolari risolti all'istante nel browser.",
+      themeConfig: {
+        nav: navFor('/it', 'it', it),
+        outline: { label: 'In questa pagina' },
+        docFooter: { prev: 'Pagina precedente', next: 'Pagina successiva' },
+        lastUpdated: { text: 'Ultimo aggiornamento' },
+        sidebar: sidebarFor('/it', it),
+      },
+    },
+    id: {
+      label: 'Bahasa Indonesia',
+      lang: 'id',
+      description: 'Analisis struktur online gratis – balok, portal, dan rangka batang 2D langsung di browser.',
+      themeConfig: {
+        nav: navFor('/id', 'id', id),
+        outline: { label: 'Di halaman ini' },
+        docFooter: { prev: 'Sebelumnya', next: 'Berikutnya' },
+        lastUpdated: { text: 'Terakhir diperbarui' },
+        sidebar: sidebarFor('/id', id),
+      },
+    },
+    ja: {
+      label: '日本語',
+      lang: 'ja',
+      description: '無料のオンライン 2D 構造解析。ブラウザで梁、ラーメン、トラスをすぐに解析できます。',
+      themeConfig: {
+        nav: navFor('/ja', 'ja', ja),
+        outline: { label: 'このページの内容' },
+        docFooter: { prev: '前のページ', next: '次のページ' },
+        lastUpdated: { text: '最終更新' },
+        sidebar: sidebarFor('/ja', ja),
+      },
+    },
+    ko: {
+      label: '한국어',
+      lang: 'ko',
+      description: '무료 온라인 2D 구조 해석 – 보, 라멘, 트러스를 브라우저에서 바로 해석합니다.',
+      themeConfig: {
+        nav: navFor('/ko', 'ko', ko),
+        outline: { label: '이 페이지의 내용' },
+        docFooter: { prev: '이전 페이지', next: '다음 페이지' },
+        lastUpdated: { text: '마지막 업데이트' },
+        sidebar: sidebarFor('/ko', ko),
       },
     },
   },
@@ -751,54 +499,173 @@ export default defineConfig({
               },
             },
           },
-        },
-        pl: {
-          translations: {
-            button: {
-              buttonText: 'Szukaj w dokumentacji',
-              buttonAriaLabel: 'Szukaj w dokumentacji',
-            },
-            modal: {
-              noResultsText: 'Brak wyników dla zapytania',
-              resetButtonTitle: 'Wyczyść zapytanie',
-              footer: {
-                selectText: 'Wybierz',
-                navigateText: 'Nawiguj',
-                closeText: 'Zamknij',
+          pl: {
+            translations: {
+              button: {
+                buttonText: 'Szukaj w dokumentacji',
+                buttonAriaLabel: 'Szukaj w dokumentacji',
+              },
+              modal: {
+                noResultsText: 'Brak wyników dla zapytania',
+                resetButtonTitle: 'Wyczyść zapytanie',
+                footer: {
+                  selectText: 'Wybierz',
+                  navigateText: 'Nawiguj',
+                  closeText: 'Zamknij',
+                },
               },
             },
           },
-        },
-        uk: {
-          translations: {
-            button: {
-              buttonText: 'Пошук у документації',
-              buttonAriaLabel: 'Пошук у документації',
-            },
-            modal: {
-              noResultsText: 'Нічого не знайдено за запитом',
-              resetButtonTitle: 'Очистити запит',
-              footer: {
-                selectText: 'Обрати',
-                navigateText: 'Перейти',
-                closeText: 'Закрити',
+          uk: {
+            translations: {
+              button: {
+                buttonText: 'Пошук у документації',
+                buttonAriaLabel: 'Пошук у документації',
+              },
+              modal: {
+                noResultsText: 'Нічого не знайдено за запитом',
+                resetButtonTitle: 'Очистити запит',
+                footer: {
+                  selectText: 'Обрати',
+                  navigateText: 'Перейти',
+                  closeText: 'Закрити',
+                },
               },
             },
           },
-        },
-        ru: {
-          translations: {
-            button: {
-              buttonText: 'Поиск по документации',
-              buttonAriaLabel: 'Поиск по документации',
+          ru: {
+            translations: {
+              button: {
+                buttonText: 'Поиск по документации',
+                buttonAriaLabel: 'Поиск по документации',
+              },
+              modal: {
+                noResultsText: 'Ничего не найдено по запросу',
+                resetButtonTitle: 'Очистить запрос',
+                footer: {
+                  selectText: 'Выбрать',
+                  navigateText: 'Перейти',
+                  closeText: 'Закрыть',
+                },
+              },
             },
-            modal: {
-              noResultsText: 'Ничего не найдено по запросу',
-              resetButtonTitle: 'Очистить запрос',
-              footer: {
-                selectText: 'Выбрать',
-                navigateText: 'Перейти',
-                closeText: 'Закрыть',
+          },
+          th: {
+            translations: {
+              button: {
+                buttonText: 'ค้นหาในเอกสาร',
+                buttonAriaLabel: 'ค้นหาในเอกสาร',
+              },
+              modal: {
+                noResultsText: 'ไม่พบผลลัพธ์สำหรับ',
+                resetButtonTitle: 'ล้างคำค้นหา',
+                footer: {
+                  selectText: 'เลือก',
+                  navigateText: 'เลื่อน',
+                  closeText: 'ปิด',
+                },
+              },
+            },
+          },
+          tr: {
+            translations: {
+              button: {
+                buttonText: 'Dokümantasyonda ara',
+                buttonAriaLabel: 'Dokümantasyonda ara',
+              },
+              modal: {
+                noResultsText: 'Sonuç bulunamadı:',
+                resetButtonTitle: 'Aramayı temizle',
+                footer: {
+                  selectText: 'Seç',
+                  navigateText: 'Gezin',
+                  closeText: 'Kapat',
+                },
+              },
+            },
+          },
+          vi: {
+            translations: {
+              button: {
+                buttonText: 'Tìm trong tài liệu',
+                buttonAriaLabel: 'Tìm trong tài liệu',
+              },
+              modal: {
+                noResultsText: 'Không tìm thấy kết quả cho',
+                resetButtonTitle: 'Xóa nội dung tìm kiếm',
+                footer: {
+                  selectText: 'Chọn',
+                  navigateText: 'Di chuyển',
+                  closeText: 'Đóng',
+                },
+              },
+            },
+          },
+          it: {
+            translations: {
+              button: {
+                buttonText: 'Cerca',
+                buttonAriaLabel: 'Cerca nella documentazione',
+              },
+              modal: {
+                noResultsText: 'Nessun risultato per',
+                resetButtonTitle: 'Cancella la ricerca',
+                footer: {
+                  selectText: 'Seleziona',
+                  navigateText: 'Naviga',
+                  closeText: 'Chiudi',
+                },
+              },
+            },
+          },
+          id: {
+            translations: {
+              button: {
+                buttonText: 'Cari di dokumentasi',
+                buttonAriaLabel: 'Cari di dokumentasi',
+              },
+              modal: {
+                noResultsText: 'Tidak ada hasil untuk',
+                resetButtonTitle: 'Hapus kata pencarian',
+                footer: {
+                  selectText: 'Pilih',
+                  navigateText: 'Navigasi',
+                  closeText: 'Tutup',
+                },
+              },
+            },
+          },
+          ja: {
+            translations: {
+              button: {
+                buttonText: 'ドキュメントを検索',
+                buttonAriaLabel: 'ドキュメントを検索',
+              },
+              modal: {
+                noResultsText: '一致する結果が見つかりません',
+                resetButtonTitle: '検索条件をクリア',
+                footer: {
+                  selectText: '選択',
+                  navigateText: '移動',
+                  closeText: '閉じる',
+                },
+              },
+            },
+          },
+          ko: {
+            translations: {
+              button: {
+                buttonText: '문서 검색',
+                buttonAriaLabel: '문서 검색',
+              },
+              modal: {
+                noResultsText: '검색 결과 없음',
+                resetButtonTitle: '검색어 지우기',
+                footer: {
+                  selectText: '선택',
+                  navigateText: '이동',
+                  closeText: '닫기',
+                },
               },
             },
           },
@@ -813,15 +680,20 @@ export default defineConfig({
       { icon: 'twitter', link: 'https://twitter.com/EdubeamApp' },
     ],
   },
-  // VitePress renders hero `name` and `text` as adjacent <span>s inside one <h1> with no
-  // whitespace between them, so search engines read "EduBeamFree structural analysis online".
-  // Append a space to the name; `.VPHero .name { white-space: normal }` collapses it visually.
   transformPageData(pageData) {
     const hero = pageData.frontmatter.hero;
+    // VitePress renders hero `name` and `text` as adjacent <span>s inside one <h1> with no
+    // whitespace between them, so search engines read "EduBeamFree structural analysis online".
+    // Append a space to the name; `.VPHero .name { white-space: normal }` collapses it visually.
     if (hero?.name && hero.text && !hero.name.endsWith(' ')) {
       hero.name += ' ';
     }
+    // Home pages have no heading of their own, so their <title> would be a bare "EduBeam".
+    if (hero?.text && !pageData.title) {
+      pageData.title = hero.text;
+    }
   },
+  transformHead: seoHead,
   head: [
     ['link', { rel: 'icon', href: '/logo.png' }],
     [
@@ -839,9 +711,18 @@ export default defineConfig({
   ],
   markdown: {
     config: (md) => {
-      md.use(markdownItKatex);
+      // <Edubeam /> starts many paragraphs, and a line that starts with a component is taken for raw
+      // HTML: the paragraph lost its <p>, so it sat right under the heading. As a plain span the logo
+      // stays inline and the paragraph is a paragraph.
+      md.core.ruler.before('normalize', 'edubeam-logo', (state) => {
+        state.src = state.src.replaceAll('<Edubeam />', '<span class="edubeam">EduBeam</span>');
+      });
+      md.use(katex);
       md.use(implicitFigures, {
         figcaption: true,
+        // The plugin empties alt once the text becomes the caption; image search only reads alt.
+        keepAlt: true,
+        lazyLoading: true,
         copyAttrs: '^class$',
       });
     },

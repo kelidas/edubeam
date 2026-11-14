@@ -76,7 +76,8 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Viga completa"
+    "wholeBeam": "Viga completa",
+    "close": "Cerrar"
   },
   "nodes": {
     "addNode": "Añadir nodo",
@@ -231,7 +232,23 @@
     "result_label_orientation_horizontal": "Siempre horizontales",
     "result_labels": "Etiquetas de resultados",
     "workspaces": "Espacios de trabajo",
-    "show_influence_workspace": "Mostrar la pestaña de líneas de influencia"
+    "show_influence_workspace": "Mostrar la pestaña de líneas de influencia",
+    "diagrams": {
+      "title": "Diagramas de esfuerzos internos",
+      "moment": "Momento flector",
+      "tensionSide": "Lado traccionado",
+      "compressionSide": "Lado comprimido",
+      "normal": "Fuerza normal positiva",
+      "shear": "Fuerza cortante positiva",
+      "awayFromDashed": "Lado opuesto",
+      "dashedSide": "Lado discontinuo",
+      "fill": "Relleno",
+      "fillSolid": "Sólido",
+      "fillHatch": "Rayado",
+      "fillNone": "Ninguno",
+      "degrees": "Grado de cada tramo",
+      "dashedHint": "La línea discontinua a lo largo de cada elemento marca sus fibras inferiores."
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Forma deformada",
@@ -332,7 +349,11 @@
       "title": "¿Qué hay de nuevo?",
       "description": "Nuevas funciones, mejoras y un vistazo a lo que estamos preparando.",
       "contributors": "Han contribuido a esta versión: {names}",
-      "comingSoon": "Próximamente"
+      "comingSoon": "Próximamente",
+      "tryIt": "Probar",
+      "tried": {
+        "diagramStyles": "Los diagramas rayados con el grado de cada tramo están activados."
+      }
     },
     "polygonSection": {
       "title": "Nueva sección transversal poligonal",
@@ -406,7 +427,11 @@
     "openLink": "Abrir enlace",
     "nativeShare": "Compartir con el diálogo del sistema",
     "linkCopied": "Enlace copiado al portapapeles",
-    "copyFailed": "No se pudo copiar automáticamente. Use los atajos de teclado."
+    "copyFailed": "No se pudo copiar automáticamente. Use los atajos de teclado.",
+    "shortLink": "Enlace más corto",
+    "shortLinkHint": "Aproximadamente la mitad de largo. Quien use una versión anterior de EduBeam debe actualizar la aplicación antes de abrirlo.",
+    "shareLayers": "Mostrar lo que veo",
+    "shareLayersHint": "El enlace se abre con los diagramas, cargas y etiquetas que tiene activados."
   },
   "tour": {
     "menu": {
@@ -488,7 +513,7 @@
     }
   },
   "welcome": {
-    "title": "¡Bienvenido a <span class=\"edubeam\">edubeam</span>! 🚀",
+    "title": "¡Bienvenido a <span class=\"edubeam\">EduBeam</span>! 🚀",
     "description": "Modela vigas, pórticos y celosías y ve sus esfuerzos internos mientras dibujas.",
     "start": "¿Cómo quieres empezar?",
     "showAround": "Hacer un recorrido",
@@ -556,6 +581,7 @@
     "issues": {
       "elementNodeCount": "El elemento {element} debe hacer referencia a exactamente 2 nodos.",
       "elementSameNode": "El elemento {element} hace referencia al mismo nodo en ambos extremos.",
+      "elementZeroLength": "El elemento {element} tiene longitud cero: los nodos {start} y {end} están en el mismo punto.",
       "elementMissingNode": "El elemento {element} hace referencia al nodo inexistente {node}.",
       "elementMissingMaterial": "El elemento {element} hace referencia al material inexistente {material}.",
       "elementMissingCrossSection": "El elemento {element} hace referencia a la sección transversal inexistente {crossSection}.",
@@ -612,6 +638,7 @@
     "noMaterialsDefined": "No hay materiales definidos.",
     "noCrossSectionsDefined": "No hay secciones definidas.",
     "importFailed": "No se pudo importar el archivo. Compruebe el formato del archivo.",
+    "sessionLoadCasesSkipped": "Esta sesión de EduBeam tiene varios casos de carga, pero solo se puede abrir uno. Abierto: {loaded}. No abiertos: {skipped}.",
     "prescribedDisplacementExists": "Ya existe un desplazamiento impuesto en este nodo. Elimínelo primero.",
     "addMaterialFirst": "Añada primero un material.",
     "addCrossSectionFirst": "Añada primero una sección transversal.",

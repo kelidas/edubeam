@@ -12,6 +12,7 @@
             item-title="label"
             item-value="label"
             :label="$t('common.element')"
+            :rules="disableElementSelect ? [] : targetRules"
             hide-details="auto"
             required
             :disabled="disableElementSelect"
@@ -204,6 +205,8 @@ import { formatMeasureAsHTML } from '@/SVGUtils';
 import ElementLoadPreview from '../ElementLoadPreview.vue';
 import { deviceHasHover } from '@/utils/pointer';
 import { useElementLoadForm } from '@/components/dialogs/ElementLoadForm';
+import { drawableBeam } from '@/utils/drawableBeam';
+import { i18n } from '@/plugins/i18n';
 
 const elementId = defineModel<string>('elementId', { required: true });
 const loadType = defineModel<string>('loadType', { required: true });
@@ -211,6 +214,12 @@ const loadType = defineModel<string>('loadType', { required: true });
 defineProps<{
   disableElementSelect?: boolean;
 }>();
+
+// only an element that can be drawn carries a load: one whose node is missing has no length to place it on
+const targetRules = [
+  (v: unknown) =>
+    drawableBeam(projectStore.solver.domain, String(v)) !== undefined || i18n.global.t('validators.enterValue'),
+];
 
 const {
   appStore,

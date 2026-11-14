@@ -33,6 +33,7 @@ import SVGDimensioning from './svg/Dimensioning.vue';
 import { loadType } from '../utils/loadType';
 import { boundsFromPoints, type Padding, type ViewBox } from '@/utils/fitBounds';
 import type { DimensionRenderableNode } from '@/types/dimension';
+import { DEFAULT_DIAGRAM_STYLE, type DiagramStyle } from '@/utils/diagramStyle';
 
 const props = withDefaults(
   defineProps<{
@@ -100,6 +101,7 @@ const props = withDefaults(
     /** Deflections span orders of magnitude, so they are formatted by significant digits. */
     deformationNumberFormat?: Intl.NumberFormat;
     resultLabelMode?: 'axis' | 'horizontal';
+    diagramStyle?: DiagramStyle;
     numberFormat?: Intl.NumberFormat;
     zoomEnabled?: boolean;
     fontSize?: number;
@@ -152,6 +154,7 @@ const props = withDefaults(
     convertDisplacement: (v) => v,
     deformationNumberFormat: () => new Intl.NumberFormat(undefined, { maximumSignificantDigits: 4 }),
     resultLabelMode: 'axis',
+    diagramStyle: () => ({ ...DEFAULT_DIAGRAM_STYLE }),
     numberFormat: () => new Intl.NumberFormat(),
     zoomEnabled: false,
     fontSize: 13,
@@ -212,7 +215,9 @@ const updateResultScales = () => {
   rotationScale.value = maxRotation > 1e-30 ? 1 / maxRotation : 0;
 };
 
-watch(props.solver, update);
+// A getter, not the solver itself: the previews (examples, recent structures) hand over a plain
+// solver, which Vue cannot watch directly. Deep keeps the project's reactive solver redrawing on edits.
+watch(() => props.solver, update, { deep: true });
 watch(() => [props.nodes, props.elements], update);
 // watch(props.elements, update);
 watch(() => props.showDeformedShape, update);
@@ -474,6 +479,7 @@ defineExpose({ centerContent, fitContent, setView, update });
               :bending-moment-multiplier="bendingMomentScale * props.resultsScalePx"
               :rotation-multiplier="rotationScale * props.resultsScalePx"
               :result-label-mode="props.resultLabelMode"
+              :diagram-style="props.diagramStyle"
               :convert-force="props.convertForce"
               :convert-moment="props.convertMoment"
               :convert-length="props.convertLength"
@@ -503,6 +509,7 @@ defineExpose({ centerContent, fitContent, setView, update });
               :bending-moment-multiplier="bendingMomentScale * props.resultsScalePx"
               :rotation-multiplier="rotationScale * props.resultsScalePx"
               :result-label-mode="props.resultLabelMode"
+              :diagram-style="props.diagramStyle"
               :convert-force="props.convertForce"
               :convert-moment="props.convertMoment"
               :convert-length="props.convertLength"
@@ -686,6 +693,13 @@ defineExpose({ centerContent, fitContent, setView, update });
         fill-opacity: 0.2;
       }
     }
+    // Hatch lines across the member, drawn like the outline but lighter.
+    .normal path.hatch {
+      stroke: v-bind('colors.normalForce');
+      stroke-width: 1px;
+      stroke-opacity: 0.55;
+      fill: none;
+    }
     .shear polyline {
       stroke: v-bind('colors.shearForce');
       stroke-width: 1px;
@@ -695,6 +709,13 @@ defineExpose({ centerContent, fitContent, setView, update });
         fill-opacity: 0.2;
       }
     }
+    // Hatch lines across the member, drawn like the outline but lighter.
+    .shear path.hatch {
+      stroke: v-bind('colors.shearForce');
+      stroke-width: 1px;
+      stroke-opacity: 0.55;
+      fill: none;
+    }
     .moment polyline {
       stroke: v-bind('colors.bendingMoment');
       stroke-width: 1px;
@@ -703,6 +724,13 @@ defineExpose({ centerContent, fitContent, setView, update });
       &:hover {
         fill-opacity: 0.2;
       }
+    }
+    // Hatch lines across the member, drawn like the outline but lighter.
+    .moment path.hatch {
+      stroke: v-bind('colors.bendingMoment');
+      stroke-width: 1px;
+      stroke-opacity: 0.55;
+      fill: none;
     }
   }
 

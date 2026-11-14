@@ -76,7 +76,8 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Вся балка"
+    "wholeBeam": "Вся балка",
+    "close": "Закрыть"
   },
   "nodes": {
     "addNode": "Добавить узел",
@@ -231,7 +232,23 @@
     "result_label_orientation_horizontal": "Всегда горизонтально",
     "result_labels": "Подписи результатов",
     "workspaces": "Рабочие области",
-    "show_influence_workspace": "Показывать вкладку линий влияния"
+    "show_influence_workspace": "Показывать вкладку линий влияния",
+    "diagrams": {
+      "title": "Эпюры внутренних усилий",
+      "moment": "Изгибающий момент",
+      "tensionSide": "Со стороны растянутых волокон",
+      "compressionSide": "Со стороны сжатых волокон",
+      "normal": "Положительная продольная сила",
+      "shear": "Положительная поперечная сила",
+      "awayFromDashed": "Противоположная сторона",
+      "dashedSide": "Сторона пунктира",
+      "fill": "Заливка",
+      "fillSolid": "Сплошная",
+      "fillHatch": "Штриховка",
+      "fillNone": "Нет",
+      "degrees": "Степень эпюры на участках",
+      "dashedHint": "Пунктирная линия вдоль элемента отмечает его нижние волокна."
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Деформированная форма",
@@ -332,7 +349,11 @@
       "title": "Что нового?",
       "description": "Новые возможности, улучшения и анонсы того, над чем мы работаем.",
       "contributors": "Над этой версией работали: {names}",
-      "comingSoon": "Скоро"
+      "comingSoon": "Скоро",
+      "tryIt": "Попробовать",
+      "tried": {
+        "diagramStyles": "Штрихованные эпюры со степенью полинома на участках включены."
+      }
     },
     "polygonSection": {
       "title": "Новое многоугольное сечение",
@@ -406,7 +427,11 @@
     "openLink": "Открыть ссылку",
     "nativeShare": "Поделиться через системный диалог",
     "linkCopied": "Ссылка скопирована в буфер обмена",
-    "copyFailed": "Не удалось скопировать автоматически. Используйте сочетания клавиш."
+    "copyFailed": "Не удалось скопировать автоматически. Используйте сочетания клавиш.",
+    "shortLink": "Короткая ссылка",
+    "shortLinkHint": "Примерно вдвое короче. Тем, у кого старая версия EduBeam, нужно сначала обновить приложение, чтобы открыть её.",
+    "shareLayers": "Показывать то, что вижу я",
+    "shareLayersHint": "Ссылка откроется с теми эпюрами, нагрузками и подписями, которые у вас включены."
   },
   "tour": {
     "menu": {
@@ -488,7 +513,7 @@
     }
   },
   "welcome": {
-    "title": "Добро пожаловать в <span class=\"edubeam\">edubeam</span>! 🚀",
+    "title": "Добро пожаловать в <span class=\"edubeam\">EduBeam</span>! 🚀",
     "description": "Моделируйте балки, рамы и фермы и смотрите внутренние усилия прямо во время рисования.",
     "start": "С чего начнём?",
     "showAround": "Показать интерфейс",
@@ -556,6 +581,7 @@
     "issues": {
       "elementNodeCount": "Элемент {element} должен ссылаться ровно на 2 узла.",
       "elementSameNode": "Элемент {element} ссылается на один и тот же узел на обоих концах.",
+      "elementZeroLength": "Элемент {element} имеет нулевую длину: узлы {start} и {end} находятся в одной точке.",
       "elementMissingNode": "Элемент {element} ссылается на несуществующий узел {node}.",
       "elementMissingMaterial": "Элемент {element} ссылается на несуществующий материал {material}.",
       "elementMissingCrossSection": "Элемент {element} ссылается на несуществующее сечение {crossSection}.",
@@ -612,6 +638,7 @@
     "noMaterialsDefined": "Материалы не определены.",
     "noCrossSectionsDefined": "Сечения не определены.",
     "importFailed": "Не удалось импортировать файл. Проверьте формат файла.",
+    "sessionLoadCasesSkipped": "Этот сеанс EduBeam содержит несколько случаев нагружения, но открыть можно только один. Открыт: {loaded}. Не открыты: {skipped}.",
     "prescribedDisplacementExists": "Для этого узла уже задано перемещение. Сначала удалите его.",
     "addMaterialFirst": "Сначала добавьте материал.",
     "addCrossSectionFirst": "Сначала добавьте сечение.",

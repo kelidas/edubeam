@@ -4,6 +4,7 @@ import { useProjectStore } from '@/store/project';
 import { parseFloat2, rangeRule } from '@/utils';
 import { newPointLoadPosition } from '@/utils/newEntityDefaults';
 import { presetFamily } from '@/utils/presetFamily';
+import { drawableBeam } from '@/utils/drawableBeam';
 import {
   BeamElementLoad,
   BeamElementUniformEdgeLoad,
@@ -158,10 +159,9 @@ export function useElementLoadForm(loadTypeRef: Ref<string>, targetElementIdRef:
   const realTrapFrom = computed(() => spanValue(trapFrom.value));
   const realTrapTo = computed(() => spanValue(trapTo.value));
 
-  const target = computed(() => {
-    if (!targetElementIdRef.value) return null;
-    return projectStore.solver.domain.elements.get(targetElementIdRef.value) ?? null;
-  });
+  // only an element that can be drawn carries a load here: one whose node is missing (from an older
+  // link or file) has no length to place a load on or preview it with
+  const target = computed(() => drawableBeam(projectStore.solver.domain, targetElementIdRef.value) ?? null);
 
   /** Element length in display units. */
   const elementLength = computed(() => {
@@ -299,7 +299,7 @@ export function useElementLoadForm(loadTypeRef: Ref<string>, targetElementIdRef:
   const previewLoad = computed(() => {
     const domain = projectStore.solver.domain;
     const elementId = targetElementIdRef.value;
-    if (!elementId) return null;
+    if (!elementId || !target.value) return null;
 
     if (loadTypeRef.value === 'udl') {
       return new BeamElementUniformEdgeLoad(elementId, domain, [realFx.value, realFz.value], lcs.value);

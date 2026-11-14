@@ -3,6 +3,7 @@ import { DofID, type LoadCase, type NodalLoad, type PrescribedDisplacement } fro
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
 import { parseFloat2 } from '@/utils';
+import { inPlaneValues } from '@/utils/dofValues';
 
 export type NodalLoadKind = 'force' | 'displacement';
 
@@ -44,7 +45,8 @@ export function useNodalLoadForm(loadTypeRef: Ref<NodalLoadKind>, nodeIdRef: Ref
 
   /** Fills the inputs (display units) from an existing load (model units). */
   const setFromLoad = (load: NodalLoad | PrescribedDisplacement) => {
-    const values = 'prescribedValues' in load ? load.prescribedValues : load.values;
+    // a load from an older link may lack a component; read it as the zero the solver takes it for
+    const values = inPlaneValues('prescribedValues' in load ? load.prescribedValues : load.values);
 
     fx.value = String(toMain(values[DofID.Dx]));
     fz.value = String(appStore.vertical(toMain(values[DofID.Dz])));

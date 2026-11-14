@@ -27,6 +27,8 @@ import { deserializeShape, serializeShape } from './sectionProperties';
 import { createDimensionPoint, createDimensionPointFromNode, type DimensionPoint } from '@/types/dimension';
 import { applyNodeLcsAngle, nodeLcsAngle } from './nodalLcs';
 import { angle, axisLetters } from './axisConvention';
+import { isNumberInputCharacter, parseNumberInput } from './numberInput';
+import { nextTick } from 'vue';
 
 export type EntityWithLabel = { label: string & { [key: string]: unknown } };
 
@@ -39,8 +41,6 @@ export { parseSerializedModel };
 
 export { smoothPath } from './smoothPath';
 export { loadType } from './loadType';
-
-export { loadXmlFile } from './loadXmlFile';
 
 export { formatScientificNumber, formatCompactNumber } from './formatScientificNumber';
 
@@ -94,6 +94,7 @@ const restoreProjectSnapshot = (snapshot: ProjectSnapshot) => {
   projectStore.selection2.elementLoads = [...snapshot.selection2.elementLoads];
   projectStore.selection2.prescribedBC = [...snapshot.selection2.prescribedBC];
   projectStore.selection2.dimensions = [...snapshot.selection2.dimensions];
+  projectStore.pruneSelection2();
 
   solve();
 };
@@ -122,6 +123,8 @@ export const executeModelMutationWithUndo = (mutate: () => void) => {
     modelMutationDepth--;
   }
 
+  // Before the snapshot, so a redo never brings back a selection of something deleted.
+  useProjectStore().pruneSelection2();
   const next = captureProjectSnapshot();
   if (prev.model === null || next.model === null || prev.model === next.model) {
     solve();
@@ -174,7 +177,11 @@ export const replaceModel = (reason: RecentStructureReason, replace: () => void)
   const before = captureProjectSnapshot();
 
   try {
-    executeModelMutationWithUndo(replace);
+    // A different model: the old one's labels would select unrelated items in it, or nothing at all.
+    executeModelMutationWithUndo(() => {
+      useProjectStore().clearSelection2();
+      replace();
+    });
   } catch (e) {
     if (before.model !== null) restoreProjectSnapshot(before);
     throw e;
@@ -256,28 +263,11 @@ export const checkNumber = (e: KeyboardEvent) => {
   // separately; blocking those keys would block typing itself. Let them through unjudged.
   if (e.key === 'Unidentified' || e.key === 'Process' || e.isComposing) return;
 
-  const isNumber = !isNaN(e.key as unknown as number);
+  // Only a typed character can be wrong. Keys that type nothing - arrows, Tab, Enter, Backspace -
+  // and every shortcut, Ctrl/Cmd+Z included, are left to the field.
+  if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
 
-  const isActionKey =
-    (e.ctrlKey && e.key === 'a') ||
-    (e.ctrlKey && e.key === 'c') ||
-    (e.ctrlKey && e.key === 'v') ||
-    (e.ctrlKey && e.key === 'x') ||
-    e.key === 'Escape' ||
-    e.key === 'Delete' ||
-    e.key === 'Backspace' ||
-    e.key === 'Enter' ||
-    e.key === 'Tab' ||
-    e.key === 'ArrowRight' ||
-    e.key === 'ArrowLeft' ||
-    e.key === 'End' ||
-    e.key === 'Home' ||
-    e.key === 'e' ||
-    e.key === '-';
-
-  const isComma = e.key === ',' || e.key === '.';
-
-  if (isNumber || isActionKey || isComma) return;
+  if (isNumberInputCharacter(e.key)) return;
 
   e.stopPropagation();
   e.preventDefault();
@@ -548,29 +538,39 @@ export const readStoredAppSettings = (): Record<string, unknown> | null | undefi
   }
 };
 
-export const suggestLanguage = () => {
-  const langs = navigator.languages || [navigator.language];
+/** App locale of a browser language tag, matched on the language alone so cs-CZ opens Czech. */
+const appLocaleOf = (tag: string): string | undefined => {
+  let locale: Intl.Locale;
+  try {
+    locale = new Intl.Locale(tag).maximize();
+  } catch {
+    return undefined;
+  }
 
-  for (const lang of langs) {
-    if (availableLocales.some((l) => l.code === lang)) return lang;
+  // The app's Chinese is Simplified; zh-TW and zh-HK readers keep the English they had before.
+  if (locale.language === 'zh') return locale.script === 'Hans' ? 'cn' : undefined;
+
+  return availableLocales.some((l) => l.code === locale.language) ? locale.language : undefined;
+};
+
+export const suggestLanguage = (languages: readonly string[] = navigator.languages ?? [navigator.language]) => {
+  for (const tag of languages) {
+    const locale = appLocaleOf(tag);
+    if (locale) return locale;
   }
 
   return 'en';
 };
 
+/**
+ * A dialog field's value while it is being typed, for previews: what cannot be read yet (an empty
+ * field, a lone minus, half a sum) counts as zero. The field's rules are what stop it being saved.
+ */
 export const parseFloat2 = (s: string | number) => {
-  s = s.toString();
+  if (typeof s === 'number') return Number.isFinite(s) ? s : 0;
 
-  if (s === '') return 0;
-  if (s === '-') return 0;
-
-  s = s.replaceAll(/\s/g, '');
-
-  let tmp = parseFloat(s.replace(',', '.'));
-
-  tmp = isNaN(tmp) ? 0 : tmp;
-
-  return tmp;
+  const value = parseNumberInput(s);
+  return Number.isNaN(value) ? 0 : value;
 };
 
 export const setUnsolved = () => {
@@ -602,6 +602,15 @@ const restoreRenderedValue = (el: HTMLInputElement, modelValue: unknown) => {
 };
 
 /**
+ * After a commit, the field shows the value as the table writes it rather than what was typed: 3*2
+ * becomes 6. Vue writes the new value itself when it changed; when it did not, nothing would replace
+ * the sum, so the rendered value is put back once Vue has had its turn.
+ */
+const showCommittedValue = (el: HTMLInputElement, modelValue: unknown) => {
+  void nextTick(() => restoreRenderedValue(el, modelValue));
+};
+
+/**
  * Where a concentrated load or deformation may sit on its beam: from one node to the other, and
  * never past either.
  *
@@ -620,22 +629,21 @@ export const changeSetArrayItem = (
   el?: HTMLInputElement,
   formatter?: (v: number) => number
 ) => {
-  if (el.value === '') el.value = '0';
-
-  const val = parseFloat(el.value.replace(/\s/g, '').replace(',', '.'));
+  // Empty or unreadable puts the value back: a field cleared to retype it and left was saved as zero,
+  // which could move a node onto another one.
+  const val = parseNumberInput(el.value);
   if (!Number.isFinite(val)) return restoreRenderedValue(el, item[set][value]);
 
   executeModelMutationWithUndo(() => {
     setUnsolved();
     item[set][value] = formatter ? formatter(val) : val;
   });
+  showCommittedValue(el, item[set][value]);
 };
 
 export const changeRefNumValue = (value: string) => {
-  const val = parseFloat(value.replace(/\s/g, '').replace(',', '.'));
-  if (isNaN(val)) return 0;
-
-  return val;
+  const val = parseNumberInput(value);
+  return Number.isNaN(val) ? 0 : val;
 };
 
 /**
@@ -647,11 +655,7 @@ const ruleValueAsNumber = (v: unknown) => {
   if (typeof v === 'number') return v;
   if (typeof v !== 'string') return NaN;
 
-  const normalized = v.replace(/\s/g, '').replace(',', '.');
-  if (normalized === '') return NaN;
-
-  // Number(), not parseFloat(): trailing junk like "5abc" has to stay invalid
-  return Number(normalized);
+  return parseNumberInput(v);
 };
 
 const isEmptyRuleValue = (v: unknown) => v === '' || v === null || v === undefined;
@@ -695,15 +699,14 @@ export const rangeRule =
   };
 
 export const changeItem = (item: object, value: string, el?: HTMLInputElement, formatter?: (v: number) => number) => {
-  if (el.value === '') el.value = '0';
-
-  const val = parseFloat(el.value.replace(/\s/g, '').replace(',', '.'));
+  const val = parseNumberInput(el.value);
   if (!Number.isFinite(val)) return restoreRenderedValue(el, item[value]);
 
   executeModelMutationWithUndo(() => {
     setUnsolved();
     item[value] = formatter ? formatter(val) : val;
   });
+  showCommittedValue(el, item[value]);
 };
 
 /** Rotates a node's local system, recorded for undo - what every editable angle field commits. */
@@ -721,12 +724,11 @@ export const setNodeLcsAngle = (node: Node | undefined, degrees: number) => {
  * unreadable entry puts the shown angle back.
  */
 export const changeNodeLcsAngle = (node: Node | undefined, el: HTMLInputElement) => {
-  if (el.value === '') el.value = '0';
-
-  const degrees = parseFloat(el.value.replace(/\s/g, '').replace(',', '.'));
+  const degrees = parseNumberInput(el.value);
   if (!Number.isFinite(degrees)) return restoreRenderedValue(el, angle(nodeLcsAngle(node)));
 
   setNodeLcsAngle(node, angle(degrees));
+  showCommittedValue(el, angle(nodeLcsAngle(node)));
 };
 
 export const changeLabel = (map: string, item: EntityWithLabel, el?: HTMLInputElement) => {

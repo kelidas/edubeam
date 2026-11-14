@@ -76,7 +76,8 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Viga inteira"
+    "wholeBeam": "Viga inteira",
+    "close": "Fechar"
   },
   "nodes": {
     "addNode": "Adicionar nó",
@@ -231,7 +232,23 @@
     "result_label_orientation_horizontal": "Sempre horizontais",
     "result_labels": "Rótulos de resultados",
     "workspaces": "Espaços de trabalho",
-    "show_influence_workspace": "Mostrar o separador de linhas de influência"
+    "show_influence_workspace": "Mostrar o separador de linhas de influência",
+    "diagrams": {
+      "title": "Diagramas de esforços internos",
+      "moment": "Momento fletor",
+      "tensionSide": "Lado tracionado",
+      "compressionSide": "Lado comprimido",
+      "normal": "Esforço normal positivo",
+      "shear": "Esforço cortante positivo",
+      "awayFromDashed": "Lado oposto",
+      "dashedSide": "Lado tracejado",
+      "fill": "Preenchimento",
+      "fillSolid": "Sólido",
+      "fillHatch": "Hachurado",
+      "fillNone": "Nenhum",
+      "degrees": "Grau de cada trecho",
+      "dashedHint": "A linha tracejada ao longo de cada elemento marca suas fibras inferiores."
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Forma deformada",
@@ -332,7 +349,11 @@
       "title": "O que há de novo?",
       "description": "Novos recursos, melhorias e prévias do que estamos desenvolvendo.",
       "contributors": "Contribuíram para esta versão: {names}",
-      "comingSoon": "Em breve"
+      "comingSoon": "Em breve",
+      "tryIt": "Experimentar",
+      "tried": {
+        "diagramStyles": "Os diagramas hachurados com o grau de cada trecho estão ativados."
+      }
     },
     "polygonSection": {
       "title": "Nova seção poligonal",
@@ -406,7 +427,11 @@
     "openLink": "Abrir link",
     "nativeShare": "Compartilhar via diálogo do sistema",
     "linkCopied": "Link copiado para a área de transferência",
-    "copyFailed": "Não foi possível copiar automaticamente. Use os atalhos de teclado."
+    "copyFailed": "Não foi possível copiar automaticamente. Use os atalhos de teclado.",
+    "shortLink": "Link mais curto",
+    "shortLinkHint": "Cerca de metade do comprimento. Quem usa uma versão mais antiga do EduBeam precisa atualizar o aplicativo antes de abri-lo.",
+    "shareLayers": "Mostrar o que eu vejo",
+    "shareLayersHint": "O link abre com os diagramas, cargas e rótulos que você tem ativados."
   },
   "tour": {
     "menu": {
@@ -488,7 +513,7 @@
     }
   },
   "welcome": {
-    "title": "Bem-vindo ao <span class=\"edubeam\">edubeam</span>! 🚀",
+    "title": "Bem-vindo ao <span class=\"edubeam\">EduBeam</span>! 🚀",
     "description": "Modele vigas, pórticos e treliças e veja os esforços internos enquanto desenha.",
     "start": "Como você quer começar?",
     "showAround": "Fazer um tour",
@@ -556,6 +581,7 @@
     "issues": {
       "elementNodeCount": "O elemento {element} deve referenciar exatamente 2 nós.",
       "elementSameNode": "O elemento {element} referencia o mesmo nó nas duas extremidades.",
+      "elementZeroLength": "O elemento {element} tem comprimento nulo: os nós {start} e {end} estão no mesmo ponto.",
       "elementMissingNode": "O elemento {element} referencia o nó inexistente {node}.",
       "elementMissingMaterial": "O elemento {element} referencia o material inexistente {material}.",
       "elementMissingCrossSection": "O elemento {element} referencia a seção inexistente {crossSection}.",
@@ -612,6 +638,7 @@
     "noMaterialsDefined": "Nenhum material definido.",
     "noCrossSectionsDefined": "Nenhuma seção definida.",
     "importFailed": "Não foi possível importar o arquivo. Verifique o formato do arquivo.",
+    "sessionLoadCasesSkipped": "Esta sessão do EduBeam tem vários casos de carga, mas só é possível abrir um. Aberto: {loaded}. Não abertos: {skipped}.",
     "prescribedDisplacementExists": "Já existe um deslocamento prescrito para este nó. Remova-o primeiro.",
     "addMaterialFirst": "Adicione um material primeiro.",
     "addCrossSectionFirst": "Adicione uma seção primeiro.",
