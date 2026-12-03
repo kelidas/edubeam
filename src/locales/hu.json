@@ -921,12 +921,12 @@
     "modes": "Rezgésalakok",
     "influence": "Hatásábrák"
   },
+  "influence": {
+    "ordinates": "η ordináták",
+    "nothingImposed": "Oldjon fel valamit: adjon meg deformációt egy elemen, vagy mozdítson el egy támaszt.",
+    "oneAtATime": "Az η ordináták megrajzolásához csak egyetlen, egykomponensű elmozdulást hagyjon bekapcsolva."
+  },
   "freeBody": {
-    "elementTab": "Szabadtest",
-    "nodeTab": "A csomópont egyensúlya",
-    "load": "Teher",
-    "reaction": "Reakció",
-    "balanced": "Egyensúlyban",
-    "nodeMissing": "A(z) {label} csomópont már nem létezik."
+    "elementTab": "Elem egyensúlya"
   }
 }

@@ -133,7 +133,10 @@ const memberActions = (solver: LinearStaticSolver, node: Node): MemberAction[] =
 };
 
 const loadAction = (solver: LinearStaticSolver, node: Node): NodeAction | null => {
-  const loads = solver.loadCases[0].nodalLoadList.filter((load) => load.target === node.label);
+  const loads = solver.loadCases[0].nodalLoadList.filter(
+    // one switched off takes no part in the solution
+    (load) => load.target === node.label && load.active !== false
+  );
   if (loads.length === 0) return null;
 
   const [lx, lz] = nodeAxes(node);

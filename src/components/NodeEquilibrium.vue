@@ -19,6 +19,8 @@ import { useViewerStore } from '@/store/viewer';
 import { themedColors, useThemeName } from '@/utils/theme';
 import { shownNodeEquilibrium, type Vec } from '@/utils/nodeEquilibrium';
 import { EDITOR_SIZES } from '@/utils/plotDrawing';
+import EquilibriumSums from './EquilibriumSums.vue';
+import { substitutedValue, type ShownSum } from '@/utils/equilibriumSums';
 
 const props = defineProps<{ node: string }>();
 
@@ -836,12 +838,6 @@ const sums = computed(() => {
   ].filter((sum) => sum.symbol !== 'M' || sum.terms.length > 0);
 });
 
-/** Counter-clockwise, positive in both axis conventions: the moment sum's sign */
-const SUM_RING = (() => {
-  const r = ring([0, 0], EDITOR_SIZES.arc, Math.PI / 2, 1, 'currentColor');
-  return { path: r.path, head: r.head };
-})();
-
 /** The units of the values in the drawing, once in its corner rather than after every number */
 const drawingUnits = computed(() => {
   const valued = drawn.value.filter((a) => a.known);
@@ -857,15 +853,24 @@ const angleValues = computed(() =>
     .map((a) => ({ sub: a.angleSub ?? '', degrees: degrees(a.slope) }))
 );
 
-/** A term's value as put into the sum: a load by its size, an unknown signed, a negative one in brackets */
-const substituted = (t: Term) => {
-  const value = Math.round(inUnits(t.action.value, t.action.unit) * 100) / 100 || 0;
-  if (t.action.known || value >= 0) return shown(Math.abs(value));
-  return `(−${shown(-value)})`;
-};
-
-/** Whether the line in symbols would read the same as the one in numbers: only loads in it */
-const allKnown = (terms: readonly Term[]) => terms.every((t) => t.action.known);
+/** The sums as they are written out */
+const shownSums = computed((): ShownSum[] =>
+  sums.value.map((sum) => ({
+    symbol: sum.symbol,
+    axis: sum.axis,
+    pointing: sum.symbol === 'M' ? null : sum.pointing,
+    total: shown(sum.total),
+    unit: unitLabel(sum.unit),
+    terms: sum.terms.map((t) => ({
+      key: t.key,
+      sign: t.sign,
+      color: t.action.color,
+      symbol: t.action.known ? undefined : { letter: t.action.letter, sub: t.action.sub },
+      value: substitutedValue(inUnits(t.action.value, t.action.unit), shown, t.action.known),
+      factor: t.factor ? { fn: t.factor.fn, angleSub: t.action.angleSub, value: t.factor.degrees } : undefined,
+    })),
+  }))
+);
 </script>
 
 <template>
@@ -964,70 +969,7 @@ const allKnown = (terms: readonly Term[]) => terms.every((t) => t.action.known);
           ><span class="symbol">α</span><sub>{{ a.sub }}</sub> = {{ a.degrees }}</span
         >
       </div>
-      <div class="sums px-4 pb-4">
-        <template v-for="sum in sums" :key="sum.symbol + sum.axis">
-          <div class="lhs">
-            <!-- The way the sum counts positive: two ways are possible, so it is drawn -->
-            <svg class="direction" :viewBox="sum.symbol === 'M' ? '-23 -23 46 46' : '-9 -9 18 18'" aria-hidden="true">
-              <template v-if="sum.symbol === 'M'">
-                <path :d="SUM_RING.path" fill="none" stroke="currentColor" stroke-width="3" />
-                <polygon :points="SUM_RING.head" fill="currentColor" />
-              </template>
-              <g v-else :transform="`rotate(${sum.pointing})`">
-                <line x1="-8" y1="0" x2="3" y2="0" stroke="currentColor" stroke-width="1.5" />
-                <polygon points="8,0 2,-3.5 2,3.5" fill="currentColor" />
-              </g>
-            </svg>
-            <span
-              ><span class="symbol">Σ{{ sum.symbol }}</span
-              ><sub>{{ sum.axis }}</sub></span
-            >
-          </div>
-          <div class="rhs">
-            <template v-if="sum.terms.length">
-              <!-- In symbols -->
-              <div v-if="!allKnown(sum.terms)" class="line">
-                <span class="eq">=</span>
-                <span
-                  v-for="(t, i) in sum.terms"
-                  :key="t.key"
-                  class="term"
-                  :style="{ color: t.action.color }"
-                  @pointerenter="(e: PointerEvent) => e.pointerType === 'mouse' && (hovered = t.key)"
-                  @pointerleave="(e: PointerEvent) => e.pointerType === 'mouse' && (hovered = null)"
-                  @pointerup="(e: PointerEvent) => e.pointerType !== 'mouse' && toggleHovered(t.key)"
-                >
-                  <span v-if="i > 0 || t.sign < 0" class="op">{{ t.sign < 0 ? '−' : '+' }}</span>
-                  <template v-if="t.action.known">{{ shown(inUnits(t.action.value, t.action.unit)) }}</template>
-                  <template v-else
-                    ><span class="symbol">{{ t.action.letter }}</span
-                    ><sub>{{ t.action.sub }}</sub></template
-                  ><span v-if="t.factor" class="factor"
-                    >·{{ t.factor.fn }}
-                    <template v-if="t.action.angleSub"
-                      ><span class="symbol">α</span><sub>{{ t.action.angleSub }}</sub></template
-                    ><template v-else>{{ t.factor.degrees }}</template></span
-                  >
-                </span>
-              </div>
-              <!-- In numbers -->
-              <div class="line">
-                <span class="eq">=</span>
-                <span v-for="(t, i) in sum.terms" :key="t.key" class="term">
-                  <span v-if="i > 0 || t.sign < 0" class="op">{{ t.sign < 0 ? '−' : '+' }}</span>
-                  {{ substituted(t)
-                  }}<span v-if="t.factor" class="factor">·{{ t.factor.fn }} {{ t.factor.degrees }}</span>
-                </span>
-              </div>
-            </template>
-            <div class="line">
-              <span class="eq">=</span>
-              <span class="font-weight-medium">{{ shown(sum.total) }}</span>
-              <span class="unit">{{ unitLabel(sum.unit) }}</span>
-            </div>
-          </div>
-        </template>
-      </div>
+      <EquilibriumSums v-model:hovered="hovered" class="px-4 pb-4" :sums="shownSums" />
     </template>
   </div>
 </template>
@@ -1117,49 +1059,6 @@ const allKnown = (terms: readonly Term[]) => terms.every((t) => t.action.known);
   flex-wrap: wrap;
   column-gap: 1.25em;
   font-size: 0.875rem;
-}
-.sums {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 0.5em;
-  row-gap: 0.6em;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.6;
-}
-.lhs {
-  display: flex;
-  align-self: start;
-  align-items: center;
-  gap: 0.3em;
-  white-space: nowrap;
-}
-.direction {
-  width: 1.5em;
-  height: 1.5em;
-  overflow: visible;
-}
-.line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.35em;
-}
-.eq {
-  margin-right: 0.15em;
-}
-.term {
-  white-space: nowrap;
-}
-.op {
-  margin-right: 0.25em;
-}
-.factor {
-  margin-left: 0.1em;
-  opacity: 0.8;
-}
-.unit {
-  opacity: 0.6;
 }
 sub {
   font-size: 0.7em;

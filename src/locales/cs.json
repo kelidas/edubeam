@@ -921,13 +921,12 @@
     "modes": "Vlastní tvary",
     "influence": "Příčinkové čáry"
   },
-  "influence": {"ordinates": "Pořadnice η", "nothingImposed": "Uvolněte vazbu: zadejte přetvoření na prvku nebo posun podpory.", "oneAtATime": "Aby se kreslily pořadnice η, zapněte jen jedno přetvoření s jednou složkou."},
+  "influence": {
+    "ordinates": "Pořadnice η",
+    "nothingImposed": "Uvolněte vazbu: zadejte přetvoření na prvku nebo posun podpory.",
+    "oneAtATime": "Aby se kreslily pořadnice η, zapněte jen jedno přetvoření s jednou složkou."
+  },
   "freeBody": {
-    "elementTab": "Uvolněný prut",
-    "nodeTab": "Rovnováha styčníku",
-    "load": "Zatížení",
-    "reaction": "Reakce",
-    "balanced": "V rovnováze",
-    "nodeMissing": "Uzel {label} už neexistuje."
+    "elementTab": "Rovnováha prvku"
   }
 }

@@ -7,6 +7,7 @@ import * as directives from 'vuetify/directives';
 import { DofID } from '@edubeam/fem';
 import { i18n } from '@/plugins/i18n';
 import { useProjectStore } from '@/store/project';
+import { equilibriumMode } from '@/utils/nodeEquilibrium';
 import ElementMatrices from '@/components/ElementMatrices.vue';
 
 /** A portal frame: two clamps, a load on the left knee and a uniform load on the beam. */
@@ -39,27 +40,6 @@ const tab = (wrapper: ReturnType<typeof mount>, title: string) =>
 describe('the free body tabs of the matrices widget', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
-  it('opens on a node and adds up what acts on it, a load included', () => {
-    build();
-    const wrapper = mount(ElementMatrices, { props: { node: '2' }, global });
-
-    const names = wrapper.findAll('tbody tr').map((r) => r.find('th').text());
-    expect(names).toEqual([
-      `${i18n.global.t('common.element')} a`,
-      `${i18n.global.t('common.element')} b`,
-      i18n.global.t('freeBody.load'),
-      'Σ',
-    ]);
-    expect(wrapper.text()).toContain(i18n.global.t('freeBody.balanced'));
-  });
-
-  it('lists the reaction at a clamp', () => {
-    build();
-    const wrapper = mount(ElementMatrices, { props: { node: '1' }, global });
-
-    expect(wrapper.findAll('tbody tr th').map((th) => th.text())).toContain(i18n.global.t('freeBody.reaction'));
-  });
-
   it('draws an element with its load, its hinge and the forces at its ends', async () => {
     build();
     const wrapper = mount(ElementMatrices, { props: { label: 'b' }, global });
@@ -77,16 +57,29 @@ describe('the free body tabs of the matrices widget', () => {
     expect(svg.findAll('.force polygon').length).toBeGreaterThan(0);
   });
 
-  it('says there is nothing to draw before a solve, and when the node is gone', async () => {
-    const store = build(false);
-    const wrapper = mount(ElementMatrices, { props: { node: '2' }, global });
+  it('writes the sums out, and names its arrows or gives them values', async () => {
+    build();
+    const wrapper = mount(ElementMatrices, { props: { label: 'b' }, global });
+    await tab(wrapper, i18n.global.t('freeBody.elementTab')).trigger('click');
+
+    expect(wrapper.findAll('.sums .lhs').map((l) => l.text())).toEqual(['ΣFx', 'ΣFz', 'ΣM2']);
+    // everything adds up to nothing
+    expect(wrapper.findAll('.sums .font-weight-medium').map((t) => t.text())).toEqual(['0.00', '0.00', '0.00']);
+    const arrows = () => wrapper.findAll('.force > g text').map((t) => t.text());
+    // the released end has no moment
+    expect(arrows()).toEqual(['X2', 'Z2', 'X3', 'Z3', 'M2']);
+
+    equilibriumMode.value = 'values';
+    await wrapper.vm.$nextTick();
+    expect(arrows().every((t) => /^\d/.test(t))).toBe(true);
+    equilibriumMode.value = 'symbols';
+  });
+
+  it('says there is nothing to draw before a solve', async () => {
+    build(false);
+    const wrapper = mount(ElementMatrices, { props: { label: 'b' }, global });
+    await tab(wrapper, i18n.global.t('freeBody.elementTab')).trigger('click');
 
     expect(wrapper.text()).toContain(i18n.global.t('common.notSolved'));
-
-    store.solver.solve();
-    store.solver.domain.nodes.delete('2');
-    await wrapper.vm.$nextTick();
-
-    expect(wrapper.text()).toContain(i18n.global.t('freeBody.nodeMissing', { label: '2' }));
   });
 });

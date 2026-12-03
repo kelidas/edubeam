@@ -921,12 +921,12 @@
     "modes": "Modlar",
     "influence": "Tesir çizgileri"
   },
+  "influence": {
+    "ordinates": "η ordinatları",
+    "nothingImposed": "Bir bağı serbest bırakın: elemana şekil değiştirme verin ya da bir mesneti hareket ettirin.",
+    "oneAtATime": "η ordinatlarını çizmek için tek bileşenli yalnızca bir hareketi açık bırakın."
+  },
   "freeBody": {
-    "elementTab": "Serbest cisim",
-    "nodeTab": "Düğüm dengesi",
-    "load": "Yük",
-    "reaction": "Mesnet tepkisi",
-    "balanced": "Dengede",
-    "nodeMissing": "{label} düğümü artık yok."
+    "elementTab": "Eleman dengesi"
   }
 }

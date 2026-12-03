@@ -6,7 +6,6 @@ import { useAppStore } from '../store/app';
 import { formatResultAsText } from '../utils/numberDisplay';
 import type { FreeBodySystem } from '../utils/freeBody';
 import ElementFreeBody from './ElementFreeBody.vue';
-import NodeFreeBody from './NodeFreeBody.vue';
 import {
   assembleFrom,
   directNodalLoadVector,
@@ -36,22 +35,15 @@ const appStore = useAppStore();
 const props = defineProps<{
   /** Without one the widget is about the structure alone, and opens on that tab. */
   label?: string;
-  /** Opened on a node, it is about that node's equilibrium, and opens on that. */
-  node?: string;
 }>();
 
-const tab = ref(props.node ? 'node' : props.label ? 'kloc' : 'structureK');
+const tab = ref(props.label ? 'kloc' : 'structureK');
 
-/**
- * Which axes the free body tabs split forces into. An element is read in its own axes first, a node
- * in the global ones its equilibrium is checked in.
- */
-const bodySystem = ref<FreeBodySystem>(props.node ? 'global' : 'local');
+/** Which axes the free body's forces are along: the element's own first. */
+const bodySystem = ref<FreeBodySystem>('local');
 
-/** The free body tabs draw rather than tabulate. */
-const drawing = computed(() => tab.value === 'body' || tab.value === 'node');
-
-const nodeExists = computed(() => !!props.node && projectStore.solver.domain.nodes.has(props.node));
+/** The free body tab draws rather than tabulates. */
+const drawing = computed(() => tab.value === 'body');
 
 /**
  * Condensation is the interesting part of a released element, so it is a switch rather than a
@@ -299,9 +291,8 @@ const copy = () => {
           <v-tab value="forces" class="text-none px-3">{{ $t('common.endForces') }}</v-tab>
           <v-tab value="body" class="text-none px-3">{{ $t('freeBody.elementTab') }}</v-tab>
         </template>
-        <v-tab v-if="props.node" value="node" class="text-none px-3">{{ $t('freeBody.nodeTab') }}</v-tab>
         <!-- the structure's own matrices have a window of their own, opened from the drawing -->
-        <template v-if="!props.label && !props.node">
+        <template v-if="!props.label">
           <v-tab value="structureK" class="text-none px-3">{{ $t('common.structureK') }}</v-tab>
           <v-tab value="structureF" class="text-none px-3">{{ $t('common.structureF') }}</v-tab>
         </template>
@@ -368,7 +359,7 @@ const copy = () => {
             different matrix, and this widget is for reading the method rather than a result.
           -->
           <span class="text-medium-emphasis ml-auto" :title="$t('common.solverAxesHint')">x →, z ↓</span>
-          <span class="text-medium-emphasis">SI</span>
+          <span v-if="!drawing" class="text-medium-emphasis">SI</span>
           <v-btn
             icon="mdi-content-copy"
             size="small"
@@ -387,18 +378,6 @@ const copy = () => {
             :element="element"
             :load-case="loadCase"
             :system="bodySystem"
-            :show="show"
-          />
-          <div v-else-if="tab === 'node' && !nodeExists" class="text-caption">
-            {{ $t('freeBody.nodeMissing', { label: props.node }) }}
-          </div>
-          <NodeFreeBody
-            v-else-if="tab === 'node' && props.node"
-            :solver="projectStore.solver"
-            :node="props.node"
-            :load-case="loadCase"
-            :system="bodySystem"
-            :show="show"
           />
         </template>
 

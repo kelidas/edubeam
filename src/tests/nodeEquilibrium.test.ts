@@ -34,6 +34,14 @@ describe("a node's equilibrium", () => {
     return solver;
   };
 
+  it('leaves out a load that is switched off', () => {
+    const solver = cantilever();
+    solver.loadCases[0].createNodalLoad('B', { [DofID.Dz]: 7e3 }).active = false;
+    solver.solve();
+    expect(shownNodeEquilibrium(solver, 'B').load.components).toEqual([{ direction: [0, 1], value: 10e3 }]);
+    expectAllBalanced(solver);
+  });
+
   it('at a free tip: the member holds the load up', () => {
     const tip = shownNodeEquilibrium(cantilever(), 'B');
     const [member] = tip.members;

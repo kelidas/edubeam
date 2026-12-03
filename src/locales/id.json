@@ -921,12 +921,12 @@
     "modes": "Mode",
     "influence": "Garis pengaruh"
   },
+  "influence": {
+    "ordinates": "Ordinat η",
+    "nothingImposed": "Lepaskan sesuatu: berikan deformasi pada elemen atau geser tumpuan.",
+    "oneAtATime": "Untuk menggambar ordinat η, aktifkan hanya satu perpindahan dengan satu komponen."
+  },
   "freeBody": {
-    "elementTab": "Benda bebas",
-    "nodeTab": "Keseimbangan joint",
-    "load": "Beban",
-    "reaction": "Reaksi",
-    "balanced": "Seimbang",
-    "nodeMissing": "Joint {label} sudah tidak ada."
+    "elementTab": "Keseimbangan elemen"
   }
 }

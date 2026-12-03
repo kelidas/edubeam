@@ -921,12 +921,12 @@
     "modes": "Modi",
     "influence": "Linee di influenza"
   },
+  "influence": {
+    "ordinates": "Ordinate η",
+    "nothingImposed": "Svincola qualcosa: imponi una deformazione a un elemento o sposta un appoggio.",
+    "oneAtATime": "Per disegnare le ordinate η, lascia attivo un solo movimento, con una sola componente."
+  },
   "freeBody": {
-    "elementTab": "Corpo libero",
-    "nodeTab": "Equilibrio del nodo",
-    "load": "Carico",
-    "reaction": "Reazione",
-    "balanced": "In equilibrio",
-    "nodeMissing": "Il nodo {label} non esiste più."
+    "elementTab": "Equilibrio dell'elemento"
   }
 }

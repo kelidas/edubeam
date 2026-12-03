@@ -5658,11 +5658,11 @@ defineExpose({ centerContent, fitContent });
      * because it belongs to the load rather than to the structure.
      */
     .release {
-      stroke: v-bind('viewerStore.colors.loads');
+      stroke: v-bind('colors.loads');
       vector-effect: non-scaling-stroke;
 
       &.backing {
-        fill: white;
+        fill: var(--eb-paper, white);
         stroke: none;
       }
 
@@ -5673,7 +5673,7 @@ defineExpose({ centerContent, fitContent });
 
       &.roller,
       &.hinge {
-        fill: white;
+        fill: var(--eb-paper, white);
       }
 
       &.roller {

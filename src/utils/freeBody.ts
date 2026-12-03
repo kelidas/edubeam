@@ -3,16 +3,13 @@ import {
   BeamConcentratedLoad,
   BeamElementTrapezoidalEdgeLoad,
   BeamElementUniformEdgeLoad,
-  DofID,
   type LoadCase,
-  type Solver,
 } from '@edubeam/fem';
-import { actingInGlobalAxes } from './nodalLcs';
 import { endForcesLocal } from './elementMatrices';
 
 /**
  * A free body: an element cut out of the structure with what holds it at its ends and what is put
- * on it, or a node with what every element meeting there and its support do to it.
+ * on it.
  *
  * Forces are in SI and in the solver's own axes - x to the right, z down - and a moment is positive
  * counter-clockwise on screen, which is how the drawing turns one. The end forces are the ones the
@@ -25,16 +22,6 @@ export interface PointForce {
   fz: number;
   m: number;
 }
-
-/** A matrix from mathjs as plain rows. */
-const rows = (value: unknown): number[][] => {
-  const v = value as { toArray?: () => unknown };
-  const array = typeof v?.toArray === 'function' ? v.toArray() : value;
-
-  return Array.isArray(array) ? array.map((row) => (Array.isArray(row) ? row.map(Number) : [Number(row)])) : [];
-};
-
-const flat = (value: unknown): number[] => rows(value).flat();
 
 /** A load switched off takes no part in the solution, so it takes no part here either. */
 const isActive = (load: object) => Reflect.get(load, 'active') !== false;
@@ -128,76 +115,4 @@ export const elementLoadShapes = (element: Beam2D, loadCase: LoadCase, system: F
 
     return [];
   });
-};
-
-export interface NodeContribution extends PointForce {
-  kind: 'element' | 'load' | 'reaction';
-  /** The element's label, for an element. */
-  label?: string;
-}
-
-const byDof = (dofs: DofID[], values: number[]): PointForce => {
-  const at = (dof: DofID) => {
-    const i = dofs.indexOf(dof);
-    return i < 0 ? 0 : (values[i] ?? 0);
-  };
-
-  return { fx: at(DofID.Dx), fz: at(DofID.Dz), m: at(DofID.Ry) };
-};
-
-/**
- * Every force on one node, in the global system: what each element meeting there pushes back with,
- * the nodal loads put on it, and what its support holds it with. On a solved structure they add up
- * to nothing, which is the point of showing them.
- *
- * The node pushes on an element with that element's end force, so the element pushes back with the
- * opposite.
- */
-export const nodeEquilibrium = (solver: Solver, nodeLabel: string, loadCase: LoadCase) => {
-  const node = solver.domain.nodes.get(nodeLabel);
-  const contributions: NodeContribution[] = [];
-
-  if (!node) return { contributions, sum: { fx: 0, fz: 0, m: 0 } };
-
-  for (const element of solver.domain.elements.values()) {
-    if (!(element instanceof Beam2D)) continue;
-
-    const end = element.nodes.findIndex((label) => String(label) === nodeLabel);
-    if (end < 0) continue;
-
-    const onElement = elementEndForces(element, loadCase, 'global')[end];
-    contributions.push({
-      kind: 'element',
-      label: String(element.label),
-      fx: -onElement.fx,
-      fz: -onElement.fz,
-      m: -onElement.m,
-    });
-  }
-
-  const dofs = solver.getNodeDofIDs(nodeLabel);
-
-  for (const load of loadCase.nodalLoadList) {
-    if (String(load.target) !== nodeLabel || !isActive(load)) continue;
-
-    // in the global axes, even on a rotated support, unless it is given in the support's own
-    const { x, z } = actingInGlobalAxes(node, load.values, load.lcs === true);
-    const global: Partial<Record<DofID, number>> = { ...load.values, [DofID.Dx]: x, [DofID.Dz]: z };
-    const values = dofs.map((dof) => global[dof as DofID] ?? 0);
-
-    contributions.push({ kind: 'load', ...byDof(dofs, values) });
-  }
-
-  if (node.bcs.size > 0) {
-    const reactions = node.getReactions(loadCase, true);
-    contributions.push({ kind: 'reaction', ...byDof(reactions.dofs, flat(reactions.values)) });
-  }
-
-  const sum = contributions.reduce((total, c) => ({ fx: total.fx + c.fx, fz: total.fz + c.fz, m: total.m + c.m }), {
-    fx: 0,
-    fz: 0,
-    m: 0,
-  });
-
-  return { contributions, sum };
 };

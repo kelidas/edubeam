@@ -921,12 +921,12 @@
     "modes": "モード",
     "influence": "影響線"
   },
+  "influence": {
+    "ordinates": "縦距 η",
+    "nothingImposed": "拘束を解放します：要素に変形を与えるか、支点を移動してください。",
+    "oneAtATime": "縦距 η を描くには、1 成分だけの変位を 1 つだけ有効にしてください。"
+  },
   "freeBody": {
-    "elementTab": "自由体",
-    "nodeTab": "節点のつり合い",
-    "load": "荷重",
-    "reaction": "反力",
-    "balanced": "つり合っています",
-    "nodeMissing": "節点 {label} はもう存在しません。"
+    "elementTab": "要素の釣り合い"
   }
 }

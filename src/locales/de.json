@@ -921,12 +921,12 @@
     "modes": "Eigenformen",
     "influence": "Einflusslinien"
   },
+  "influence": {
+    "ordinates": "Ordinaten η",
+    "nothingImposed": "Etwas lösen: eine Verformung am Stab aufbringen oder ein Auflager verschieben.",
+    "oneAtATime": "Um die Ordinaten η zu zeichnen, nur eine Bewegung mit einer Komponente aktiv lassen."
+  },
   "freeBody": {
-    "elementTab": "Freigeschnittener Stab",
-    "nodeTab": "Knotengleichgewicht",
-    "load": "Last",
-    "reaction": "Auflagerkraft",
-    "balanced": "Im Gleichgewicht",
-    "nodeMissing": "Knoten {label} existiert nicht mehr."
+    "elementTab": "Stabgleichgewicht"
   }
 }

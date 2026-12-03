@@ -921,12 +921,12 @@
     "modes": "振型",
     "influence": "影响线"
   },
+  "influence": {
+    "ordinates": "纵标 η",
+    "nothingImposed": "释放一个约束：在单元上施加变形或使支座位移。",
+    "oneAtATime": "要绘制纵标 η，请只启用一个位移，且只有一个分量。"
+  },
   "freeBody": {
-    "elementTab": "隔离体",
-    "nodeTab": "节点平衡",
-    "load": "荷载",
-    "reaction": "反力",
-    "balanced": "平衡",
-    "nodeMissing": "节点 {label} 已不存在。"
+    "elementTab": "单元平衡"
   }
 }

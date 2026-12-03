@@ -811,7 +811,7 @@ const copy = () => {
                 :cx="mark.x"
                 :cy="mark.y"
                 :r="3 * em"
-                fill="#ffffff"
+                fill="rgb(var(--v-theme-surface))"
                 stroke="#ef6c00"
                 stroke-width="1.5"
               />
@@ -819,23 +819,23 @@ const copy = () => {
 
             <!-- the element itself, drawn straight whatever its angle, with a named node at each end
                  and at every joint of a run -->
-            <line :x1="atX(0)" :y1="axis.y" :x2="atX(length)" :y2="axis.y" stroke="#000000" stroke-width="1.5" />
+            <line :x1="atX(0)" :y1="axis.y" :x2="atX(length)" :y2="axis.y" stroke="currentColor" stroke-width="1.5" />
             <g v-for="node in ends" :key="node.label">
               <rect
                 :x="atX(node.x) - 3 * em"
                 :y="axis.y - 3 * em"
                 :width="6 * em"
                 :height="6 * em"
-                fill="#ffffff"
-                stroke="#000000"
+                fill="rgb(var(--v-theme-surface))"
+                stroke="currentColor"
               />
               <circle
                 class="node"
                 :cx="atX(node.x)"
                 :cy="axis.y - 14 * em"
                 :r="ringAround(node.label)"
-                fill="#ffffff"
-                stroke="#000000"
+                fill="rgb(var(--v-theme-surface))"
+                stroke="currentColor"
               />
               <text
                 class="node"
@@ -844,7 +844,7 @@ const copy = () => {
                 text-anchor="middle"
                 dy="0.35em"
                 :font-size="LABEL_SIZE"
-                fill="#000000"
+                fill="currentColor"
               >
                 {{ node.label }}
               </text>
@@ -920,7 +920,7 @@ const copy = () => {
 :deep(table td + td),
 :deep(table th + td),
 :deep(thead th + th) {
-  border-left: 1px solid #dddddd;
+  border-left: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 /*
@@ -963,6 +963,6 @@ const copy = () => {
 
 .asked td,
 .asked th {
-  background: #e3f2fd !important;
+  background: rgba(25, 118, 210, 0.14) !important;
 }
 </style>

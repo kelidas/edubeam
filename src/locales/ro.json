@@ -921,12 +921,12 @@
     "modes": "Moduri",
     "influence": "Linii de influență"
   },
+  "influence": {
+    "ordinates": "Ordonate η",
+    "nothingImposed": "Eliberați o legătură: impuneți o deformație pe un element sau deplasați un reazem.",
+    "oneAtATime": "Pentru a desena ordonatele η, lăsați activă o singură deplasare, cu o singură componentă."
+  },
   "freeBody": {
-    "elementTab": "Corp liber",
-    "nodeTab": "Echilibrul nodului",
-    "load": "Încărcare",
-    "reaction": "Reacțiune",
-    "balanced": "În echilibru",
-    "nodeMissing": "Nodul {label} nu mai există."
+    "elementTab": "Echilibrul elementului"
   }
 }

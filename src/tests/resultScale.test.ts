@@ -35,6 +35,10 @@ describe('what each analysis draws', () => {
 
     expect(viewerStore.drawBendingMoment).toBe(false);
     expect(viewerStore.drawReactions).toBe(false);
+    expect(viewerStore.drawInfluenceLine).toBe(true);
+    // the deflected shape is there to switch on
+    expect(viewerStore.drawInfluenceShape).toBe(false);
+    viewerStore.showInfluenceShape = true;
     expect(viewerStore.drawInfluenceShape).toBe(true);
 
     viewerStore.analysis = 'static';

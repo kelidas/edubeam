@@ -921,12 +921,12 @@
     "modes": "Vlastné tvary",
     "influence": "Príčinkové čiary"
   },
+  "influence": {
+    "ordinates": "Poradnice η",
+    "nothingImposed": "Uvoľnite väzbu: zadajte pretvorenie na prvku alebo posun podpory.",
+    "oneAtATime": "Aby sa kreslili poradnice η, zapnite len jedno pretvorenie s jednou zložkou."
+  },
   "freeBody": {
-    "elementTab": "Uvoľnený prút",
-    "nodeTab": "Rovnováha uzla",
-    "load": "Zaťaženie",
-    "reaction": "Reakcia",
-    "balanced": "V rovnováhe",
-    "nodeMissing": "Uzol {label} už neexistuje."
+    "elementTab": "Rovnováha prvku"
   }
 }

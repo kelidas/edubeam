@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { Beam2D, LoadCase } from '@edubeam/fem';
+import { useAppStore } from '../store/app';
+import { useProjectStore } from '../store/project';
 import { useViewerStore } from '../store/viewer';
+import { elementEquilibrium } from '../utils/elementEquilibrium';
+import { substitutedValue, type ShownSum, type ShownTerm } from '../utils/equilibriumSums';
+import { equilibriumMode as mode } from '../utils/nodeEquilibrium';
+import { resultScales, withoutRoundOff } from '../utils/exportResults';
+import { EDITOR_SIZES } from '../utils/plotDrawing';
+import { themedColors, useThemeName } from '../utils/theme';
+import EquilibriumSums from './EquilibriumSums.vue';
 import {
   elementAxes,
   elementEndForces,
@@ -11,7 +20,6 @@ import {
 } from '../utils/freeBody';
 import {
   forceArrow,
-  forceLength,
   freeDirection,
   labelBeyond,
   momentArc,
@@ -24,17 +32,42 @@ import {
 
 /**
  * An element cut out of the structure: drawn as the model has it, with its loads, and with what its
- * two nodes do to it - the end forces tab's total vector - as arrows at its ends.
+ * two nodes do to it - the end forces tab's total vector - as arrows at its ends. Below, its three
+ * sums written out, in the form the node's equilibrium has.
+ *
+ * The end forces are the tab's: positive along the axes and counter-clockwise at both ends, rather
+ * than N, V and M, and in the solver's axes as everything in this widget.
  */
 const props = defineProps<{
   element: Beam2D;
   loadCase: LoadCase;
   system: FreeBodySystem;
-  /** How a number is written: the widget's own way, so the drawing reads like its tables. */
-  show: (value: number) => string;
 }>();
 
+const appStore = useAppStore();
+const projectStore = useProjectStore();
 const viewerStore = useViewerStore();
+const themeName = useThemeName();
+const colors = computed(() => themedColors(viewerStore.colors, themeName.value));
+/** An end's two forces and its moment, in the colours the node's equilibrium gives its own. */
+const endColors = computed(() => [colors.value.normalForce, colors.value.shearForce, colors.value.bendingMoment]);
+const hovered = ref<string | null>(null);
+const faded = (key: string) => hovered.value !== null && hovered.value !== key;
+
+/** Two decimals, as on the drawing; a value that rounds to nothing is a plain 0, never -0 */
+const shown = (value: number) => appStore.numberFormatter.format(Math.round(value * 100) / 100 || 0);
+const show = (value: number, unit: 'force' | 'moment' | 'intensity') =>
+  shown(
+    unit === 'force'
+      ? appStore.convertForce(value)
+      : unit === 'moment'
+        ? appStore.convertMoment(value)
+        : appStore.convertForceDistance(value)
+  );
+const units = computed(() => {
+  const distributed = shapes.value.some((shape) => shape.kind === 'distributed');
+  return [appStore.units.Force, appStore.units.Moment, ...(distributed ? [appStore.units.ForceDistance] : [])];
+});
 
 /** Half the drawn element, in drawing units: drawn the same size whatever its length. */
 const HALF = 130;
@@ -42,8 +75,11 @@ const ARC = 24;
 /** The tallest a distributed load is drawn, and the shortest of its arrows that still shows. */
 const BAND = 46;
 const BAND_MIN = 10;
-const FONT = 18;
-const LABEL_FONT = 15;
+const FONT = 14;
+const SUB_FONT = 10;
+const LABEL_FONT = 14;
+/** Every arrow of an unknown, and of a load, as long as the node's equilibrium draws its own. */
+const ARROW = EDITOR_SIZES.pointArrow + 8;
 
 const axes = computed(() => elementAxes(props.element));
 const along = computed<Vec>(() => ({ x: axes.value.along.x, y: axes.value.along.z }));
@@ -76,18 +112,19 @@ const directions = computed<[Vec, Vec]>(() =>
       ]
 );
 
-const forces = computed(() => elementEndForces(props.element, props.loadCase, props.system));
+/** Rounding left by the solve is nothing, measured against the whole structure's largest values. */
+const scales = computed(() => resultScales(projectStore.solver));
+const forces = computed(() =>
+  elementEndForces(props.element, props.loadCase, props.system).map((f) => ({
+    fx: withoutRoundOff(f.fx, scales.value.force),
+    fz: withoutRoundOff(f.fz, scales.value.force),
+    m: withoutRoundOff(f.m, scales.value.moment),
+  }))
+);
+/** The node's name, marking what acts at that end: X₁, Z₁, M₁. */
+const subs = computed(() => props.element.nodes.map(String));
 const shapes = computed(() => elementLoadShapes(props.element, props.loadCase, props.system));
 const hinges = computed(() => elementHinges(props.element));
-
-/** Forces at the ends and point loads are drawn to one scale, so their sizes can be compared. */
-const largestForce = computed(() =>
-  Math.max(
-    0,
-    ...forces.value.flatMap((f) => [Math.abs(f.fx), Math.abs(f.fz)]),
-    ...shapes.value.flatMap((s) => (s.kind === 'point' ? [Math.abs(s.fx), Math.abs(s.fz)] : []))
-  )
-);
 
 const largestIntensity = computed(() =>
   Math.max(
@@ -98,46 +135,57 @@ const largestIntensity = computed(() =>
   )
 );
 
-/** Below this a number is the rounding of a solve, not a force: the zero the solver did not land on. */
-const noise = computed(
-  () => 1e-9 * Math.max(0, ...forces.value.flatMap((f) => [Math.abs(f.fx), Math.abs(f.fz), Math.abs(f.m)]))
-);
-
 interface Text {
   key: string;
   label: Label;
   text: string;
 }
 
+/**
+ * In symbols everything unknown is drawn the way it counts positive; in values the way it acts, with
+ * its size. A released end carries no moment to draw.
+ */
+const turned = (value: number) => (mode.value === 'values' && value < 0 ? -1 : 1);
+const named = (letter: string, end: number, value: number, unit: 'force' | 'moment') =>
+  mode.value === 'symbols'
+    ? { letter, sub: subs.value[end], text: `${letter}${subs.value[end]}` }
+    : { letter: '', sub: '', text: show(Math.abs(value), unit) };
+
 const endArrows = computed(() =>
   ends.value.flatMap((point, end) =>
-    [forces.value[end].fx, forces.value[end].fz].flatMap((value, i) => {
-      const size = Math.abs(value);
-      const arrowLength = forceLength(size, largestForce.value);
-      if (arrowLength === 0 || size <= noise.value) return [];
-
-      const direction = { x: directions.value[i].x * Math.sign(value), y: directions.value[i].y * Math.sign(value) };
+    (['fx', 'fz'] as const).map((axis, i) => {
+      const value = forces.value[end][axis];
+      const sign = turned(value);
+      const direction = { x: directions.value[i].x * sign, y: directions.value[i].y * sign };
       // one pointing back at the element is drawn arriving, so it stays off the element
       const arriving = direction.x * outward(end).x + direction.y * outward(end).y < -1e-9;
+      // a moment's arc round the end keeps the forces outside it
+      const off = hinges.value[end] ? 0 : ARC + 4;
+      const away = arriving ? { x: -direction.x, y: -direction.y } : direction;
+      const from = { x: point.x + away.x * off, y: point.y + away.y * off };
 
-      return [
-        { key: `e${end}${i}`, end, ...forceArrow(point, direction, arrowLength, arriving), text: props.show(size) },
-      ];
+      return {
+        key: `${axis}${end}`,
+        end,
+        away,
+        color: endColors.value[i],
+        ...forceArrow(from, direction, ARROW, arriving),
+        ...named(i === 0 ? 'X' : 'Z', end, value, 'force'),
+      };
     })
   )
 );
 
 const endArcs = computed(() =>
   ends.value.flatMap((point, end) => {
+    if (hinges.value[end]) return [];
     const m = forces.value[end].m;
-    if (Math.abs(m) <= noise.value) return [];
 
     // the number goes where neither the element nor an arrow at this end already is
     const taken = [
       { x: -outward(end).x, y: -outward(end).y },
-      ...endArrows.value
-        .filter((a) => a.end === end)
-        .map((a) => unit({ x: a.label.x - point.x, y: a.label.y - point.y })),
+      ...endArrows.value.filter((a) => a.end === end).map((a) => a.away),
+      unit({ x: -1, y: -1 }),
     ];
 
     return [
@@ -145,8 +193,9 @@ const endArcs = computed(() =>
         key: `m${end}`,
         center: point,
         radius: ARC,
-        ...momentArc(point, ARC, m > 0, freeDirection(taken)),
-        text: props.show(Math.abs(m)),
+        color: endColors.value[2],
+        ...momentArc(point, ARC, turned(m) > 0, freeDirection(taken)),
+        ...named('M', end, m, 'moment'),
       },
     ];
   })
@@ -194,10 +243,10 @@ const bands = computed(() =>
         const middle = { x: from.x + 0.7 * (to.x - from.x), y: from.y + 0.7 * (to.y - from.y) };
         const away = unit(side);
         const texts: Text[] = uniform
-          ? [{ key: 'q', label: labelBeyond(middle, away, 8), text: props.show(Math.abs(qa)) }]
+          ? [{ key: 'q', label: labelBeyond(middle, away, 8), text: show(Math.abs(qa), 'intensity') }]
           : [
-              { key: 'qa', label: labelBeyond(from, away, 8), text: props.show(Math.abs(qa)) },
-              { key: 'qb', label: labelBeyond(to, away, 8), text: props.show(Math.abs(qb)) },
+              { key: 'qa', label: labelBeyond(from, away, 8), text: show(Math.abs(qa), 'intensity') },
+              { key: 'qb', label: labelBeyond(to, away, 8), text: show(Math.abs(qb), 'intensity') },
             ];
 
         return [{ key: `d${s}${i}`, line: { from, to }, arrows: [], heads, outline: '', fill: '', texts }];
@@ -232,10 +281,20 @@ const bands = computed(() =>
       const middleTail = tails[third];
       const middleAt = pointAt(shape.from + ((shape.to - shape.from) * third) / (tails.length - 1));
       const texts: Text[] = uniform
-        ? [{ key: 'q', label: labelBeyond(middleTail, away(middleTail, middleAt), 6), text: props.show(Math.abs(qa)) }]
+        ? [
+            {
+              key: 'q',
+              label: labelBeyond(middleTail, away(middleTail, middleAt), 6),
+              text: show(Math.abs(qa), 'intensity'),
+            },
+          ]
         : [
-            { key: 'qa', label: labelBeyond(tails[0], away(tails[0], a), 6), text: props.show(Math.abs(qa)) },
-            { key: 'qb', label: labelBeyond(tails.at(-1)!, away(tails.at(-1)!, b), 6), text: props.show(Math.abs(qb)) },
+            { key: 'qa', label: labelBeyond(tails[0], away(tails[0], a), 6), text: show(Math.abs(qa), 'intensity') },
+            {
+              key: 'qb',
+              label: labelBeyond(tails.at(-1)!, away(tails.at(-1)!, b), 6),
+              text: show(Math.abs(qb), 'intensity'),
+            },
           ];
 
       return [{ key: `d${s}${i}`, line: null, arrows, heads: [], outline, fill, texts }];
@@ -249,12 +308,11 @@ const pointLoads = computed(() =>
 
     const at = pointAt(shape.at);
     const arrows = [shape.fx, shape.fz].flatMap((value, i) => {
-      const arrowLength = forceLength(Math.abs(value), largestForce.value);
-      if (arrowLength === 0) return [];
+      if (Math.abs(value) <= 1e-9 * Math.max(Math.abs(shape.fx), Math.abs(shape.fz))) return [];
 
       const direction = { x: directions.value[i].x * Math.sign(value), y: directions.value[i].y * Math.sign(value) };
 
-      return [{ key: `p${s}${i}`, ...forceArrow(at, direction, arrowLength, true), text: props.show(Math.abs(value)) }];
+      return [{ key: `p${s}${i}`, ...forceArrow(at, direction, ARROW, true), text: show(Math.abs(value), 'force') }];
     });
     const arcs =
       Math.abs(shape.m) > 0
@@ -264,7 +322,7 @@ const pointLoads = computed(() =>
               center: at,
               radius: 16,
               ...momentArc(at, 16, shape.m > 0, { x: -normal.value.x, y: -normal.value.y }),
-              text: props.show(Math.abs(shape.m)),
+              text: show(Math.abs(shape.m), 'moment'),
             },
           ]
         : [];
@@ -309,6 +367,98 @@ const hingeMarks = computed(() =>
   })
 );
 
+/**
+ * The sums, term by term. An arm is written in the length the moment unit is made of, so the numbers
+ * multiply out to the result whatever length unit the model is read in.
+ */
+const sums = computed((): ShownSum[] => {
+  const eq = elementEquilibrium(props.element, props.loadCase, props.system);
+  const lengthOf = appStore.convertMoment(1) / appStore.convertForce(1);
+  const [first] = subs.value;
+  const { force: fs, moment: ms } = scales.value;
+
+  const unknown = (key: string, letter: string, end: number, value: number, i: number, unit: 'force' | 'moment') => ({
+    key,
+    color: endColors.value[i],
+    symbol: { letter, sub: subs.value[end] },
+    value: substitutedValue(unit === 'force' ? appStore.convertForce(value) : appStore.convertMoment(value), shown),
+  });
+  const known = (key: string, value: number, unit: 'force' | 'moment') => ({
+    key,
+    color: colors.value.loads,
+    value: show(Math.abs(value), unit),
+  });
+  const armed = (arm: number) => ({ factor: { value: shown(Math.abs(arm) * lengthOf) } });
+  const signOf = (value: number): 1 | -1 => (value < 0 ? -1 : 1);
+
+  const along = (axis: 'fx' | 'fz', i: number): ShownTerm[] => [
+    ...[0, 1].map((end) => ({
+      sign: 1 as const,
+      ...unknown(`${axis}${end}`, i === 0 ? 'X' : 'Z', end, forces.value[end][axis], i, 'force'),
+    })),
+    ...eq.loads
+      .filter((load) => withoutRoundOff(load[axis], fs) !== 0)
+      .map((load) => ({ sign: signOf(load[axis]), ...known(load.key, load[axis], 'force') })),
+  ];
+
+  // the same expression as the sum's: a force's first component by its second arm, less the other
+  const nothing = 1e-9 * Math.hypot(eq.arm.x, eq.arm.z);
+  const about: ShownTerm[] = [
+    ...[0, 1].flatMap((end) =>
+      hinges.value[end] ? [] : [{ sign: 1 as const, ...unknown(`m${end}`, 'M', end, forces.value[end].m, 2, 'moment') }]
+    ),
+    ...(Math.abs(eq.arm.z) > nothing
+      ? [{ sign: signOf(eq.arm.z), ...unknown('fx1', 'X', 1, forces.value[1].fx, 0, 'force'), ...armed(eq.arm.z) }]
+      : []),
+    ...(Math.abs(eq.arm.x) > nothing
+      ? [{ sign: signOf(-eq.arm.x), ...unknown('fz1', 'Z', 1, forces.value[1].fz, 1, 'force'), ...armed(eq.arm.x) }]
+      : []),
+    ...eq.loads.flatMap((load): ShownTerm[] => [
+      ...(withoutRoundOff(load.m, ms) !== 0
+        ? [{ sign: signOf(load.m), ...known(`${load.key}m`, load.m, 'moment') }]
+        : []),
+      ...(withoutRoundOff(load.fx, fs) !== 0 && Math.abs(load.z) > nothing
+        ? [{ sign: signOf(load.fx * load.z), ...known(`${load.key}x`, load.fx, 'force'), ...armed(load.z) }]
+        : []),
+      ...(withoutRoundOff(load.fz, fs) !== 0 && Math.abs(load.x) > nothing
+        ? [{ sign: signOf(-load.fz * load.x), ...known(`${load.key}z`, load.fz, 'force'), ...armed(load.x) }]
+        : []),
+    ]),
+  ];
+
+  // a local axis points along the element as it is drawn
+  const pointing = (d: Vec) => (Math.atan2(d.y, d.x) * 180) / Math.PI;
+  const total = (value: number, scale: number, convert: (v: number) => number) =>
+    shown(convert(withoutRoundOff(value, scale)));
+
+  return [
+    {
+      symbol: 'F',
+      axis: 'x',
+      pointing: pointing(directions.value[0]),
+      terms: along('fx', 0),
+      total: total(eq.sum.fx, fs, appStore.convertForce),
+      unit: appStore.units.Force,
+    },
+    {
+      symbol: 'F',
+      axis: 'z',
+      pointing: pointing(directions.value[1]),
+      terms: along('fz', 1),
+      total: total(eq.sum.fz, fs, appStore.convertForce),
+      unit: appStore.units.Force,
+    },
+    {
+      symbol: 'M',
+      axis: first,
+      pointing: null,
+      terms: about,
+      total: total(eq.sum.m, ms, appStore.convertMoment),
+      unit: appStore.units.Moment,
+    },
+  ];
+});
+
 const viewBox = computed(() =>
   viewBoxAround([
     ...ends.value,
@@ -333,65 +483,120 @@ const viewBox = computed(() =>
 </script>
 
 <template>
-  <svg class="free-body" :viewBox="viewBox" preserveAspectRatio="xMidYMid meet" :style="{ fontSize: `${FONT}px` }">
-    <g class="load" :style="{ color: viewerStore.colors.loads }">
-      <g v-for="b in bands" :key="b.key">
-        <polygon v-if="b.fill" :points="b.fill" class="band" />
-        <polyline v-if="b.outline" :points="b.outline" fill="none" />
-        <line v-if="b.line" :x1="b.line.from.x" :y1="b.line.from.y" :x2="b.line.to.x" :y2="b.line.to.y" />
-        <polygon v-for="(h, i) in b.heads" :key="`h${i}`" :points="h" />
-        <g v-for="(a, i) in b.arrows" :key="i">
-          <line :x1="a.from.x" :y1="a.from.y" :x2="a.to.x" :y2="a.to.y" />
-          <polygon :points="a.head" />
+  <div class="element-equilibrium">
+    <v-btn-toggle v-model="mode" class="mode" mandatory density="compact" variant="outlined" divided color="primary">
+      <v-btn value="symbols" size="small" class="text-none">{{ $t('nodes.equilibriumSymbols') }}</v-btn>
+      <v-btn value="values" size="small" class="text-none">{{ $t('nodes.equilibriumValues') }}</v-btn>
+    </v-btn-toggle>
+    <div class="drawing-units">[{{ units.join(', ') }}]</div>
+    <svg
+      class="free-body"
+      :viewBox="viewBox"
+      preserveAspectRatio="xMidYMid meet"
+      :style="{ fontSize: `${FONT}px`, maxHeight: '320px' }"
+    >
+      <g class="load" :style="{ color: colors.loads }">
+        <g v-for="b in bands" :key="b.key">
+          <polygon v-if="b.fill" :points="b.fill" class="band" />
+          <polyline v-if="b.outline" :points="b.outline" fill="none" />
+          <line v-if="b.line" :x1="b.line.from.x" :y1="b.line.from.y" :x2="b.line.to.x" :y2="b.line.to.y" />
+          <polygon v-for="(h, i) in b.heads" :key="`h${i}`" :points="h" />
+          <g v-for="(a, i) in b.arrows" :key="i">
+            <line :x1="a.from.x" :y1="a.from.y" :x2="a.to.x" :y2="a.to.y" />
+            <polygon :points="a.head" />
+          </g>
+          <text v-for="t in b.texts" :key="t.key" :x="t.label.x" :y="t.label.y" :text-anchor="t.label.anchor">
+            {{ t.text }}
+          </text>
         </g>
-        <text v-for="t in b.texts" :key="t.key" :x="t.label.x" :y="t.label.y" :text-anchor="t.label.anchor">
-          {{ t.text }}
-        </text>
+        <g v-for="p in pointLoads" :key="p.key">
+          <g v-for="a in p.arrows" :key="a.key">
+            <line :x1="a.from.x" :y1="a.from.y" :x2="a.to.x" :y2="a.to.y" />
+            <polygon :points="a.head" />
+            <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">{{ a.text }}</text>
+          </g>
+          <g v-for="a in p.arcs" :key="a.key">
+            <path :d="a.path" fill="none" />
+            <polygon :points="a.head" />
+            <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">{{ a.text }}</text>
+          </g>
+        </g>
       </g>
-      <g v-for="p in pointLoads" :key="p.key">
-        <g v-for="a in p.arrows" :key="a.key">
-          <line :x1="a.from.x" :y1="a.from.y" :x2="a.to.x" :y2="a.to.y" />
-          <polygon :points="a.head" />
-          <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">{{ a.text }}</text>
-        </g>
-        <g v-for="a in p.arcs" :key="a.key">
-          <path :d="a.path" fill="none" />
-          <polygon :points="a.head" />
-          <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">{{ a.text }}</text>
-        </g>
-      </g>
-    </g>
 
-    <!-- drawn as the canvas draws an element: the line, its bottom fibres, its nodes and hinges -->
-    <line :x1="ends[0].x" :y1="ends[0].y" :x2="ends[1].x" :y2="ends[1].y" class="member" />
-    <line v-bind="fibres" class="fibres" stroke-dasharray="5 4" />
-    <rect v-for="(p, i) in ends" :key="`n${i}`" :x="p.x - 3" :y="p.y - 3" width="6" height="6" class="node" />
-    <circle v-for="h in hingeMarks" :key="`h${h.end}`" :cx="h.x" :cy="h.y" r="6" class="hinge" />
-    <g v-for="n in nodeLabels" :key="n.label" class="node-label">
-      <circle :cx="n.x" :cy="n.y" :r="n.r" />
-      <text :x="n.x" :y="n.y" text-anchor="middle" dy="0.35em" :font-size="LABEL_FONT">{{ n.label }}</text>
-    </g>
+      <!-- drawn as the canvas draws an element: the line, its bottom fibres, its nodes and hinges -->
+      <line :x1="ends[0].x" :y1="ends[0].y" :x2="ends[1].x" :y2="ends[1].y" class="member" />
+      <line v-bind="fibres" class="fibres" stroke-dasharray="5 4" />
+      <rect v-for="(p, i) in ends" :key="`n${i}`" :x="p.x - 3" :y="p.y - 3" width="6" height="6" class="node" />
+      <circle v-for="h in hingeMarks" :key="`h${h.end}`" :cx="h.x" :cy="h.y" r="6" class="hinge" />
+      <g v-for="n in nodeLabels" :key="n.label" class="node-label">
+        <circle :cx="n.x" :cy="n.y" :r="n.r" />
+        <text :x="n.x" :y="n.y" text-anchor="middle" dy="0.35em" :font-size="LABEL_FONT">{{ n.label }}</text>
+      </g>
 
-    <g class="force">
-      <g v-for="a in endArrows" :key="a.key">
-        <line :x1="a.from.x" :y1="a.from.y" :x2="a.to.x" :y2="a.to.y" />
-        <polygon :points="a.head" />
-        <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">{{ a.text }}</text>
+      <g class="force">
+        <g
+          v-for="a in [...endArrows, ...endArcs]"
+          :key="a.key"
+          :style="{ color: a.color }"
+          :class="{ faded: faded(a.key) }"
+        >
+          <path v-if="'path' in a" :d="a.path" fill="none" />
+          <line v-else :x1="a.from.x" :y1="a.from.y" :x2="a.to.x" :y2="a.to.y" />
+          <polygon :points="a.head" />
+          <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">
+            <template v-if="a.letter">
+              <tspan class="symbol">{{ a.letter }}</tspan>
+              <tspan :font-size="SUB_FONT" dy="3">{{ a.sub }}</tspan>
+            </template>
+            <template v-else>{{ a.text }}</template>
+          </text>
+        </g>
       </g>
-      <g v-for="a in endArcs" :key="a.key">
-        <path :d="a.path" fill="none" />
-        <polygon :points="a.head" />
-        <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">{{ a.text }}</text>
-      </g>
-    </g>
-  </svg>
+    </svg>
+    <EquilibriumSums v-model:hovered="hovered" :sums="sums" />
+  </div>
 </template>
 
 <style scoped>
+.element-equilibrium {
+  position: relative;
+}
+
+/* As the node's equilibrium: small, in the drawing's top corner, so it takes no row of its own */
+.mode {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  height: 28px !important;
+}
+
+.mode :deep(.v-btn) {
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  padding: 0 10px;
+}
+
+.drawing-units {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  font-size: 0.8125rem;
+  opacity: 0.6;
+}
+
 .free-body {
+  display: block;
   width: 100%;
-  min-height: 260px;
-  flex-grow: 1;
+  margin: 32px auto 12px;
+}
+
+.symbol {
+  font-style: italic;
+}
+
+.faded {
+  opacity: 0.35;
 }
 
 .member {
@@ -401,8 +606,9 @@ const viewBox = computed(() =>
 }
 
 .fibres {
-  stroke: #666;
+  stroke: currentColor;
   stroke-width: 1;
+  opacity: 0.55;
 }
 
 .node {
@@ -424,11 +630,6 @@ const viewBox = computed(() =>
 
 .node-label text {
   fill: rgb(var(--v-theme-on-surface));
-}
-
-/* the element's own end forces take the theme's colour; its loads the drawing's colour for loads */
-.force {
-  color: rgb(var(--v-theme-primary));
 }
 
 .load line,

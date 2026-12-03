@@ -921,13 +921,12 @@
     "modes": "Modes",
     "influence": "Influence lines"
   },
-  "influence": {"ordinates": "Ordinates η", "nothingImposed": "Release something: impose a deformation on an element or move a support.", "oneAtATime": "To draw the ordinates η, keep just one movement on, with one component."},
+  "influence": {
+    "ordinates": "Ordinates η",
+    "nothingImposed": "Release something: impose a deformation on an element or move a support.",
+    "oneAtATime": "To draw the ordinates η, keep just one movement on, with one component."
+  },
   "freeBody": {
-    "elementTab": "Free body",
-    "nodeTab": "Node equilibrium",
-    "load": "Load",
-    "reaction": "Reaction",
-    "balanced": "In equilibrium",
-    "nodeMissing": "Node {label} no longer exists."
+    "elementTab": "Element equilibrium"
   }
 }

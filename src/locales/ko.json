@@ -921,12 +921,12 @@
     "modes": "모드",
     "influence": "영향선"
   },
+  "influence": {
+    "ordinates": "종거 η",
+    "nothingImposed": "구속을 해제하세요: 요소에 변형을 주거나 지점을 이동하세요.",
+    "oneAtATime": "종거 η를 그리려면 한 성분만 있는 변위를 하나만 켜 두세요."
+  },
   "freeBody": {
-    "elementTab": "자유물체",
-    "nodeTab": "절점 평형",
-    "load": "하중",
-    "reaction": "반력",
-    "balanced": "평형 상태",
-    "nodeMissing": "절점 {label}이(가) 더 이상 없습니다."
+    "elementTab": "요소 평형"
   }
 }
