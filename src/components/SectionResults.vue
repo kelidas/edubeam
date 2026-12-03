@@ -395,7 +395,7 @@ const rooms = computed(() => {
     Math.max(
       -1,
       ...sections.value
-        .filter((s) => Math.sign(s[drawn.value] * downward.value) === sign)
+        .filter((s) => Math.sign(clean(s[drawn.value], drawn.value) * downward.value) === sign)
         .map((s) => widthOf(showBriefly(quantityOf(drawn.value).convert(s[drawn.value]), drawn.value), LABEL_SIZE))
     );
   const side = (sign: 1 | -1) => {
@@ -604,8 +604,8 @@ const clashes = (a: DiagramLabel, b: DiagramLabel) => {
   return overlap(one.across, other.across, em) && overlap(one.along, other.along, 2 * em);
 };
 
-/** Away from the axis, the way a value is drawn: 1 for one drawn below it, -1 for one above. */
-const outward = (value: number) => (value * downward.value >= 0 ? 1 : -1);
+/** Away from the axis, the way a value is drawn: 1 for one drawn below it, or a zero, -1 for one above. */
+const outward = (value: number) => (clean(value, drawn.value) * downward.value >= 0 ? 1 : -1);
 const anchorFor = (value: number) => (outward(value) === 1 ? 'end' : 'start');
 
 const labels = computed<DiagramLabel[]>(() => {
