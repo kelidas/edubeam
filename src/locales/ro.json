@@ -62,7 +62,7 @@
     "fNodeHint": "O încărcare introdusă direct pe acest grad de libertate.",
     "fElemHint": "Forțele nodale echivalente ale unei încărcări pe element.",
     "fTotalHint": "F nod + F element, înainte de a ține cont de reazeme.",
-    "couplingHint": "K[liber,impus] ori r[impus]: ce aduce tasarea unui reazem înapoi în blocul liber. b = F minus aceasta.",
+    "couplingHint": "−K[liber,impus] ori r[impus]: ce aduce tasarea unui reazem înapoi în blocul liber. b = F + (−K·rₚ).",
     "bHint": "Termenul liber al blocului liber: f minus contribuția blocului impus.",
     "rHint": "Deplasările calculate: ecuațiile libere și cele impuse.",
     "solverAxesHint": "Matricele sunt ale rezolvitorului, în axele lui: x spre dreapta și z în jos, oricare ar fi sistemul folosit în restul aplicației.",

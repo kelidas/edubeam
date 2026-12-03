@@ -26,6 +26,10 @@ const card = ref<{ $el: HTMLElement } | null>(null);
 const top = ref(props.widget.props.y);
 const spaceHeight = ref(Number.POSITIVE_INFINITY);
 const cardHeight = ref(200);
+const left = ref(props.widget.props.x);
+const spaceWidth = ref(Number.POSITIVE_INFINITY);
+const cardWidth = ref(400);
+const maxWidth = computed(() => Math.max(240, spaceWidth.value - 2 * MARGIN));
 const maxHeight = computed(() => Math.max(120, spaceHeight.value - 2 * MARGIN));
 
 /**
@@ -33,9 +37,18 @@ const maxHeight = computed(() => Math.max(120, spaceHeight.value - 2 * MARGIN));
  * that fills what it is given - a table, a drawing that grows - asks for one.
  */
 const sized = ref<number | undefined>(props.widget.props.h);
-const onResize = (_x: number, y: number, _w: number, h: number) => {
+/** The same of its width; one that does not fit its content is 400 px unless it asks for another */
+const sizedWidth = ref<number | undefined>(props.widget.props.w ?? (props.widget.props.fit ? undefined : 400));
+const onResize = (x: number, y: number, w: number, h: number) => {
+  left.value = x;
   top.value = y;
-  sized.value = h;
+  // Dragged by a side, it keeps following its content the other way
+  if (sizedWidth.value || Math.abs(w - cardWidth.value) > 1) sizedWidth.value = w;
+  if (sized.value || Math.abs(h - cardHeight.value) > 1) sized.value = h;
+};
+const onDrag = (x: number, y: number) => {
+  left.value = x;
+  top.value = y;
 };
 
 const measureSpace = () => {
@@ -44,10 +57,13 @@ const measureSpace = () => {
   const box = space.getBoundingClientRect();
   // The space can reach below the window; the room is to whichever bottom comes first
   spaceHeight.value = Math.min(box.bottom, window.innerHeight) - box.top;
+  spaceWidth.value = box.width;
 };
 
-/** Up, if a card this tall would reach past the bottom where it is */
-const keepInside = (height: number) => {
+/** Up or left, if a card this big would reach past the bottom or the right edge where it is */
+const keepInside = (height: number, width: number) => {
+  const rightmost = spaceWidth.value - width - MARGIN;
+  if (!sizedWidth.value && left.value > rightmost) left.value = Math.max(MARGIN, rightmost);
   const lowest = spaceHeight.value - height - MARGIN;
   if (top.value > lowest) top.value = Math.max(MARGIN, lowest);
 };
@@ -64,8 +80,12 @@ onMounted(() => {
     if (sized.value) sized.value = Math.min(sized.value, maxHeight.value);
     const height = sized.value ?? el.offsetHeight;
     // Moved first, sized after: the frame caps a new height at the room below its top as it stands
-    keepInside(height);
-    void nextTick(() => (cardHeight.value = height));
+    const width = sizedWidth.value ?? el.offsetWidth;
+    keepInside(height, width);
+    void nextTick(() => {
+      cardHeight.value = height;
+      cardWidth.value = width;
+    });
   });
   if (space) observer.observe(space);
   if (el) observer.observe(el);
@@ -85,22 +105,30 @@ onBeforeUnmount(() => {
   -->
   <vue-draggable-resizable
     ref="frame"
-    :w="props.widget.props.w ?? 400"
+    :w="sizedWidth ?? cardWidth"
     :min-width="240"
     :min-height="160"
-    :x="props.widget.props.x"
+    :x="left"
     :y="top"
     :h="sized ?? cardHeight"
     :parent="true"
     :active="true"
     :prevent-deactivation="true"
     drag-handle=".drag-handle"
-    @dragging="(_x: number, y: number) => (top = y)"
-    @drag-stop="(_x: number, y: number) => (top = y)"
+    @dragging="onDrag"
+    @drag-stop="onDrag"
     @resizing="onResize"
     @resize-stop="onResize"
   >
-    <v-card ref="card" class="widget-card" :style="{ maxHeight: `${maxHeight}px`, height: sized ? '100%' : undefined }">
+    <v-card
+      ref="card"
+      class="widget-card"
+      :style="{
+        maxHeight: `${maxHeight}px`,
+        height: sized ? '100%' : undefined,
+        ...(sizedWidth ? {} : { width: 'max-content', minWidth: '240px', maxWidth: `${maxWidth}px` }),
+      }"
+    >
       <div class="d-flex drag-handle flex-grow-0">
         <div class="d-flex align-center flex-grow-1">
           <div v-if="props.widget.props.label" style="width: 64px; height: 48px">

@@ -501,7 +501,12 @@
                 icon="mdi-matrix"
                 :title="$t('common.elementMatrices')"
                 :aria-label="$t('common.elementMatrices')"
-                @click="layoutStore.openWidget($t('common.elementMatrices'), ElementMatrices, { label: item.label })"
+                @click="
+                  layoutStore.openWidget($t('common.elementMatrices'), ElementMatrices, {
+                    label: item.label,
+                    fit: true,
+                  })
+                "
               ></v-btn>
               <v-btn
                 density="compact"

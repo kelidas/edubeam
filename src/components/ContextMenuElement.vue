@@ -200,8 +200,7 @@ watch([n1, n2], () => {
       @click="
         layoutStore.openWidget($t('common.elementMatrices'), ElementMatrices, {
           label: projectStore.selection.label,
-          w: 480,
-          h: 520,
+          fit: true,
         });
         projectStore.selection.type = null;
       "

@@ -177,14 +177,14 @@ describe('the Structure F tab', () => {
     }
   });
 
-  it('offers F node, F elem, F, K·rₚ, b and r as a short header plus a tooltip, not a paragraph', async () => {
+  it('offers F node, F elem, F, −K·rₚ, b and r as a short header plus a tooltip, not a paragraph', async () => {
     buildLoaded();
     const wrapper = open({});
 
     await openTab(wrapper, 'Structure F');
     const headers = wrapper.findAll('thead th').filter((th, i) => i > 0);
 
-    expect(colHeaders(wrapper)).toEqual(['', 'F node', 'F elem', 'F', 'K·rₚ', 'b', 'r']);
+    expect(colHeaders(wrapper)).toEqual(['', 'F node', 'F elem', 'F', '−K·rₚ', 'b', 'r']);
     // the explanation lives in each header's own tooltip, not in a sentence above the table
     headers.forEach((th) => expect(th.attributes('title')).toBeTruthy());
     expect(wrapper.text()).not.toContain('direct nodal load');

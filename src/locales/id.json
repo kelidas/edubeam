@@ -62,7 +62,7 @@
     "fNodeHint": "Beban yang dimasukkan langsung pada derajat kebebasan ini.",
     "fElemHint": "Gaya joint ekuivalen (secara kerja) dari beban pada elemen.",
     "fTotalHint": "F joint + F elemen, sebelum tumpuan diperhitungkan.",
-    "couplingHint": "K[bebas,ditentukan] dikali r[ditentukan]: pengaruh penurunan tumpuan kembali ke blok bebas. b = F dikurangi ini.",
+    "couplingHint": "−K[bebas,ditentukan] dikali r[ditentukan]: pengaruh penurunan tumpuan kembali ke blok bebas. b = F + (−K·rₚ).",
     "bHint": "Ruas kanan blok bebas: f dikurangi kontribusi blok yang ditentukan.",
     "rHint": "Perpindahan hasil penyelesaian: persamaan bebas maupun yang ditentukan.",
     "solverAxesHint": "Matriks ini milik solver sendiri, dalam sumbunya: x ke kanan dan z ke bawah, apa pun sistem yang dipakai di bagian lain aplikasi.",

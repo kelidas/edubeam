@@ -136,7 +136,7 @@ const VECTOR_COLUMNS = [
   ['F node', 'common.fNodeHint'],
   ['F elem', 'common.fElemHint'],
   ['F', 'common.fTotalHint'],
-  ['K·rₚ', 'common.couplingHint'],
+  ['−K·rₚ', 'common.couplingHint'],
   ['b', 'common.bHint'],
   ['r', 'common.rHint'],
 ] as const;
@@ -229,7 +229,8 @@ const view = computed(() => {
       fNode[i]?.[0] ?? NaN,
       fElem[i]?.[0] ?? NaN,
       f[i]?.[0] ?? NaN,
-      i < coupling.length ? coupling[i][0] : NaN,
+      // moved to the right hand side as b has it, so that b is the sum of the two columns
+      i < coupling.length ? -coupling[i][0] : NaN,
       i < b.length ? b[i][0] : NaN,
       r[i]?.[0] ?? NaN,
     ];
@@ -298,7 +299,11 @@ const copy = () => {
         </template>
       </v-tabs>
 
-      <div class="flex-grow-1 pa-2" :class="{ 'd-flex flex-column': drawing }" style="min-height: 0; overflow: auto">
+      <div
+        class="flex-grow-1 pa-2"
+        :class="{ 'd-flex flex-column drawing': drawing }"
+        style="min-height: 0; overflow: auto"
+      >
         <div class="d-flex align-center ga-3 mb-2 text-caption">
           <v-checkbox-btn
             v-if="tab === 'kloc'"
@@ -415,6 +420,10 @@ const copy = () => {
 </template>
 
 <style scoped>
+/* A drawing has no size of its own for the window to take */
+.drawing {
+  min-width: 440px;
+}
 table td + td,
 table th + td,
 thead th + th {

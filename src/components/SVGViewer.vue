@@ -4434,7 +4434,7 @@ defineExpose({ centerContent, fitContent });
       <!-- The structure matrix belongs to the structure, so it does not wait for an element. -->
       <context-menu-item
         :label="$t('common.structureMatrix')"
-        @click="layoutStore.openWidget($t('common.structureMatrix'), ElementMatrices, {})"
+        @click="layoutStore.openWidget($t('common.structureMatrix'), ElementMatrices, { fit: true })"
       >
         <template #icon>
           <v-icon size="x-small">mdi-table-large</v-icon>

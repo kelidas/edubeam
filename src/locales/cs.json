@@ -56,7 +56,7 @@
     "fNodeHint": "Zatížení zadané přímo na tento stupeň volnosti.",
     "fElemHint": "Vlastní náhradní uzlové síly prvkového zatížení.",
     "fTotalHint": "F uzel + F prvek, před odečtením podepření.",
-    "couplingHint": "K[volné,vázané] krát r[vázané]: co posun podpory vnáší zpět do volného bloku. b = F minus toto.",
+    "couplingHint": "−K[volné,předepsané] krát r[předepsané]: co posun podpory vnáší zpět do volného bloku. b = F + (−K·rₚ).",
     "bHint": "Vůči čemu se řeší volný blok: f zmenšené o příspěvek vázaného bloku.",
     "rHint": "Vyřešená deformace: volné i vázané rovnice stejně.",
     "solverAxesHint": "Matice jsou matice řešiče v jeho osách: x doprava a z dolů, bez ohledu na to, v jaké soustavě se čte zbytek aplikace.",

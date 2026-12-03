@@ -62,7 +62,7 @@
     "fNodeHint": "Un carico applicato direttamente a questo grado di libertà.",
     "fElemHint": "Le forze nodali equivalenti (nel lavoro) di un carico sull'elemento.",
     "fTotalHint": "F nodo + F elem, prima di considerare qualsiasi vincolo.",
-    "couplingHint": "K[libero,prescritto] per r[prescritto]: ciò che un cedimento riporta nel blocco libero. b = F meno questo.",
+    "couplingHint": "−K[libero,prescritto] per r[prescritto]: ciò che un cedimento riporta nel blocco libero. b = F + (−K·rₚ).",
     "bHint": "Il termine noto del blocco libero: f meno il contributo del blocco prescritto.",
     "rHint": "Lo spostamento risolto: equazioni libere e prescritte allo stesso modo.",
     "solverAxesHint": "Le matrici sono quelle del solutore, nei suoi assi: x verso destra e z verso il basso, qualunque sia il sistema con cui si legge il resto dell'app.",

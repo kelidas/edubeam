@@ -62,7 +62,7 @@
     "fNodeHint": "Közvetlenül ezen a szabadságfokon megadott teher.",
     "fElemHint": "Egy elemteher egyenértékű csomóponti erői.",
     "fTotalHint": "F csomópont + F elem, a megtámasztás figyelembevétele előtt.",
-    "couplingHint": "K[szabad,előírt] szorozva r[előírt]: amit egy támaszmozgás a szabad blokkba visz vissza. b = F mínusz ez.",
+    "couplingHint": "−K[szabad,előírt] szorozva r[előírt]: amit egy támaszmozgás a szabad blokkba visz vissza. b = F + (−K·rₚ).",
     "bHint": "A szabad blokk jobb oldala: f mínusz az előírt blokk járuléka.",
     "rHint": "A kiszámított elmozdulások: a szabad és az előírt egyenletek egyaránt.",
     "solverAxesHint": "A mátrixok a megoldóé, annak tengelyeiben: x jobbra, z lefelé, bármelyik rendszert használja is az alkalmazás többi része.",

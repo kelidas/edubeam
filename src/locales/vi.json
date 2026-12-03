@@ -62,7 +62,7 @@
     "fNodeHint": "Tải trọng nhập trực tiếp tại bậc tự do này.",
     "fElemHint": "Lực nút tương đương (theo công) của tải trọng trên phần tử.",
     "fTotalHint": "F nút + F phần tử, trước khi xét đến liên kết.",
-    "couplingHint": "K[tự do,cho trước] nhân r[cho trước]: phần chuyển vị gối truyền ngược vào khối tự do. b = F trừ phần này.",
+    "couplingHint": "−K[tự do,cho trước] nhân r[cho trước]: phần chuyển vị gối truyền ngược vào khối tự do. b = F + (−K·rₚ).",
     "bHint": "Vế phải của khối tự do: f trừ phần đóng góp của khối cho trước.",
     "rHint": "Chuyển vị đã giải: cả phương trình tự do lẫn phương trình cho trước.",
     "solverAxesHint": "Các ma trận là của bộ giải, theo trục của nó: x hướng sang phải và z hướng xuống, bất kể phần còn lại của ứng dụng dùng hệ nào.",

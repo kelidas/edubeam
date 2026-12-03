@@ -62,7 +62,7 @@
     "fNodeHint": "Zaťaženie zadané priamo na tento stupeň voľnosti.",
     "fElemHint": "Vlastné náhradné uzlové sily prvkového zaťaženia.",
     "fTotalHint": "F uzol + F prvok, pred odčítaním podopretia.",
-    "couplingHint": "K[voľné,viazané] krát r[viazané]: čo posun podpory vnáša späť do voľného bloku. b = F mínus toto.",
+    "couplingHint": "−K[voľné,viazané] krát r[viazané]: čo posun podpory vnáša späť do voľného bloku. b = F + (−K·rₚ).",
     "bHint": "Voči čomu sa rieši voľný blok: f zmenšené o príspevok viazaného bloku.",
     "rHint": "Vyriešené premiestnenia: voľné aj viazané rovnice.",
     "solverAxesHint": "Matice sú matice riešiča v jeho osiach: x doprava a z nadol, bez ohľadu na to, v akej sústave sa číta zvyšok aplikácie.",

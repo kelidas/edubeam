@@ -62,7 +62,7 @@
     "fNodeHint": "A load entered directly on this degree of freedom.",
     "fElemHint": "An element load's own work-equivalent nodal forces.",
     "fTotalHint": "F node + F elem, before any support is accounted for.",
-    "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
+    "couplingHint": "−K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F + (−K·rₚ).",
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "solverAxesHint": "The matrices are the solver's own, in its axes: x to the right and z downwards, whichever system the rest of the app is read in.",

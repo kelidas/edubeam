@@ -10,6 +10,8 @@ export interface WidgetProps {
   /** The size it opens at; without one it is as tall as its content */
   w?: number;
   h?: number;
+  /** As wide as its content too, following it until it is resized */
+  fit?: boolean;
 }
 
 export interface Widget {
