@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Nút điều khiển hiển thị",
-      "description": "Các nút điều khiển hiển thị dùng để căn giữa kết cấu hoặc thu vừa màn hình, và để chọn những gì được hiển thị."
+      "description": "Các nút điều khiển hiển thị dùng để căn giữa kết cấu hoặc thu vừa màn hình, và để chọn những gì được hiển thị. Phân tích: Tĩnh tuyến tính, Dao động riêng, Đường ảnh hưởng."
     },
     "viewerSettings": {
       "title": "Tùy chỉnh hiển thị",
@@ -516,10 +516,6 @@
     "nextButton": "Tiếp",
     "finishButton": "Hoàn tất",
     "close": "Đóng hướng dẫn",
-    "influence": {
-      "title": "Đường ảnh hưởng",
-      "description": "Một không gian làm việc riêng, nơi đường ảnh hưởng được vẽ bằng phương pháp động học: giải phóng liên kết tại mặt cắt bằng một biến dạng đơn vị, và đường đàn hồi thu được chính là đường ảnh hưởng (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Kết cấu",
       "description": "Không gian làm việc để xây dựng kết cấu: nút, phần tử, liên kết và tải trọng, cùng các kết quả - lực dọc, lực cắt, mô men uốn và đường đàn hồi."

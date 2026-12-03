@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Viewer buttons",
-      "description": "The viewer controls are the way to center or fit the structure to screen, and to select what to display."
+      "description": "On the left, choose the analysis: linear static, modal, or influence lines. The other buttons center or fit the structure to screen, and select what to display."
     },
     "viewerSettings": {
       "title": "Customize Display Options",
@@ -516,10 +516,6 @@
     "nextButton": "Next",
     "finishButton": "Finish",
     "close": "Close tour",
-    "influence": {
-      "title": "Influence lines",
-      "description": "A workspace of its own, where influence lines are drawn by the kinematic method: release the section with a unit deformation and the deflected shape that follows is the influence line (Muller-Breslau)."
-    },
     "viewer": {
       "title": "Structure",
       "description": "The workspace the structure is built in: nodes, elements, supports and loads, and the results that follow from them - normal force, shear force, bending moment and the deflected shape."

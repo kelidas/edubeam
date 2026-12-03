@@ -83,14 +83,6 @@ const steps = computed(() => [
       description: t('tour.viewer.description'),
     },
   },
-  // the analyses, influence lines among them
-  {
-    attachTo: { element: '#analysisSelect' },
-    content: {
-      title: t('tour.influence.title'),
-      description: t('tour.influence.description'),
-    },
-  },
   {
     attachTo: { element: '#undoRedo' },
     content: { title: t('tour.undoRedo.title'), description: t('tour.undoRedo.description') },

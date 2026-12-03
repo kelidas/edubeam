@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Pulsanti della vista",
-      "description": "Con i comandi della vista puoi centrare la struttura o adattarla allo schermo e scegliere cosa visualizzare."
+      "description": "Con i comandi della vista puoi centrare la struttura o adattarla allo schermo e scegliere cosa visualizzare. Analisi: Statica lineare, Modale, Linee di influenza."
     },
     "viewerSettings": {
       "title": "Personalizza la visualizzazione",
@@ -516,10 +516,6 @@
     "nextButton": "Avanti",
     "finishButton": "Fine",
     "close": "Chiudi il tour",
-    "influence": {
-      "title": "Linee di influenza",
-      "description": "Un'area di lavoro dedicata, dove le linee di influenza si tracciano con il metodo cinematico: si svincola la sezione con una deformazione unitaria e la deformata che ne risulta è la linea di influenza (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Struttura",
       "description": "L'area di lavoro in cui si costruisce la struttura: nodi, elementi, vincoli e carichi, e i risultati che ne derivano - sforzo normale, taglio, momento flettente e deformata."

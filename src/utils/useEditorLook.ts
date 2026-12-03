@@ -69,26 +69,30 @@ export const useEditorLayers = (): ComputedRef<ReadonlySet<PlotLayer>> => {
   );
 };
 
-/** The editor's diagram scales, px per SI unit: each diagram's largest value at the results scale */
-export const useEditorDiagramScales = (): ComputedRef<Readonly<Record<ReadoutQuantity, number>>> => {
+/**
+ * The editor's diagram scales, px per SI unit: each diagram's largest value at the results scale, times
+ * what the canvas is set to for it - which a sheet, laid out for itself, is not `adjusted` by.
+ */
+export const useEditorDiagramScales = (adjusted = true): ComputedRef<Readonly<Record<ReadoutQuantity, number>>> => {
   const viewerStore = useViewerStore();
   const projectStore = useProjectStore();
+  const by = (key: keyof typeof viewerStore.resultScale) => (adjusted ? viewerStore.resultScale[key] : 1);
   return computed(() => ({
-    N: viewerStore.resultsScalePx_ * projectStore.normalForceScale * viewerStore.resultScale.normalForce,
-    V: viewerStore.resultsScalePx_ * projectStore.shearForceScale * viewerStore.resultScale.shearForce,
-    M: viewerStore.resultsScalePx_ * projectStore.bendingMomentScale * viewerStore.resultScale.bendingMoment,
-    w: viewerStore.resultsScalePx_ * projectStore.defoScale * viewerStore.resultScale.deformedShape,
+    N: viewerStore.resultsScalePx_ * projectStore.normalForceScale * by('normalForce'),
+    V: viewerStore.resultsScalePx_ * projectStore.shearForceScale * by('shearForce'),
+    M: viewerStore.resultsScalePx_ * projectStore.bendingMomentScale * by('bendingMoment'),
+    w: viewerStore.resultsScalePx_ * projectStore.defoScale * by('deformedShape'),
   }));
 };
 
-/** The influence lines for plot to draw, or null where there are none on show */
-export const useInfluenceScene = (): ComputedRef<InfluenceScene | null> => {
+/** The influence lines for plot to draw, or null where there are none on show; not `adjusted`, for a sheet */
+export const useInfluenceScene = (adjusted = true): ComputedRef<InfluenceScene | null> => {
   const appStore = useAppStore();
   const viewerStore = useViewerStore();
   const projectStore = useProjectStore();
   return computed(() => {
-    if (!viewerStore.drawInfluenceLine) return null;
-    const px = viewerStore.resultsScalePx_ * viewerStore.resultScale.influenceLine;
+    if (adjusted ? !viewerStore.drawInfluenceLine : viewerStore.analysis !== 'influence') return null;
+    const px = viewerStore.resultsScalePx_ * (adjusted ? viewerStore.resultScale.influenceLine : 1);
     const { length, plain } = projectStore.influenceLineScales;
     return {
       elements: projectStore.beams,

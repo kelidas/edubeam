@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Tlačidlá zobrazenia",
-      "description": "Ovládacie prvky zobrazenia slúžia na vycentrovanie alebo prispôsobenie konštrukcie obrazovke a na výber toho, čo sa má zobrazovať."
+      "description": "Ovládacie prvky zobrazenia slúžia na vycentrovanie alebo prispôsobenie konštrukcie obrazovke a na výber toho, čo sa má zobrazovať. Analýza: Lineárna statika, Modálna analýza, Príčinkové čiary."
     },
     "viewerSettings": {
       "title": "Prispôsobiť možnosti zobrazenia",
@@ -516,10 +516,6 @@
     "nextButton": "Ďalší",
     "finishButton": "Dokončiť prehliadku",
     "close": "Zavrieť prehliadku",
-    "influence": {
-      "title": "Príčinkové čiary",
-      "description": "Samostatné pracovné prostredie, kde sa príčinkové čiary kreslia kinematickou metódou: v reze sa uvoľní väzba jednotkovou deformáciou a výsledná deformovaná konštrukcia je hľadaná príčinková čiara (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Konštrukcia",
       "description": "Pracovné prostredie, v ktorom sa konštrukcia zadáva: uzly, prvky, podpery a zaťaženia, a k nim výsledky - normálová sila, posúvajúca sila, ohybový moment a deformovaný tvar."

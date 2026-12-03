@@ -14,11 +14,12 @@ export type Analysis = 'static' | 'modal' | 'influence';
 const ANALYSES: ReadonlySet<unknown> = new Set<Analysis>(['static', 'modal', 'influence']);
 
 /** A figure of the Report tab: the structure with its loads, its reactions, a diagram, its deformed shape */
-export type ReportFigure = 'loads' | 'reactions' | 'N' | 'V' | 'M' | 'w';
+export type ReportFigure = 'loads' | 'eta' | 'reactions' | 'N' | 'V' | 'M' | 'w';
 /** A paper the Report tab is laid out on */
 export type ReportPaper = 'a4' | 'a3' | 'letter' | 'legal';
 const DEFAULT_REPORT_FIGURES: readonly ReportFigure[] = ['loads', 'N', 'V', 'M', 'w'];
 const REPORT_FIGURES: ReadonlySet<unknown> = new Set<ReportFigure>(['loads', 'reactions', 'N', 'V', 'M', 'w']);
+const INFLUENCE_FIGURES: ReadonlySet<unknown> = new Set<ReportFigure>(['loads', 'eta', 'w']);
 const REPORT_PAPERS: ReadonlySet<unknown> = new Set<ReportPaper>(['a4', 'a3', 'letter', 'legal']);
 
 /**
@@ -105,6 +106,8 @@ export const useViewerStore = defineStore(
     const reportLayout = ref<'column' | 'row'>('column');
     /** and which figures it shows */
     const reportFigures = ref<ReportFigure[]>([...DEFAULT_REPORT_FIGURES]);
+    /** and of the influence lines, which have figures of their own */
+    const reportInfluenceFigures = ref<ReportFigure[]>(['loads', 'eta']);
     /** and the guide lines across them, through member ends, load points and moment extremes */
     const reportGuides = ref(true);
     /** and the paper it is laid out on, as it prints: ISO where the units are metric, US Letter else */
@@ -179,6 +182,10 @@ export const useViewerStore = defineStore(
       if (typeof showModeShape.value !== 'boolean') showModeShape.value = true;
       if (typeof showReadout.value !== 'boolean') showReadout.value = true;
       if (reportLayout.value !== 'column' && reportLayout.value !== 'row') reportLayout.value = 'column';
+      const lines: unknown = reportInfluenceFigures.value;
+      reportInfluenceFigures.value = Array.isArray(lines)
+        ? lines.filter((f): f is ReportFigure => INFLUENCE_FIGURES.has(f))
+        : ['loads', 'eta'];
       const figures: unknown = reportFigures.value;
       reportFigures.value = Array.isArray(figures)
         ? figures.filter((f): f is ReportFigure => REPORT_FIGURES.has(f))
@@ -233,6 +240,7 @@ export const useViewerStore = defineStore(
       showReadout.value = true;
       reportLayout.value = 'column';
       reportFigures.value = [...DEFAULT_REPORT_FIGURES];
+      reportInfluenceFigures.value = ['loads', 'eta'];
       reportGuides.value = true;
 
       settingsOpen.value = !compactScreen();
@@ -301,6 +309,7 @@ export const useViewerStore = defineStore(
       showReadout,
       reportLayout,
       reportFigures,
+      reportInfluenceFigures,
       reportGuides,
       reportPaper,
       reportOrientation,

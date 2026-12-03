@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Butoanele vederii",
-      "description": "Cu aceste butoane centrezi structura sau o încadrezi în ecran și alegi ce se afișează."
+      "description": "Cu aceste butoane centrezi structura sau o încadrezi în ecran și alegi ce se afișează. Analiză: Static liniar, Modală, Linii de influență."
     },
     "viewerSettings": {
       "title": "Opțiuni de afișare",
@@ -516,10 +516,6 @@
     "nextButton": "Înainte",
     "finishButton": "Gata",
     "close": "Închide turul",
-    "influence": {
-      "title": "Linii de influență",
-      "description": "Un spațiu de lucru propriu, în care liniile de influență se trasează prin metoda cinematică: secțiunea se eliberează cu o deformație unitate, iar forma deformată rezultată este linia de influență (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Structură",
       "description": "Spațiul de lucru în care se construiește structura: noduri, elemente, reazeme și încărcări, împreună cu rezultatele lor - forța axială, forța tăietoare, momentul încovoietor și forma deformată."

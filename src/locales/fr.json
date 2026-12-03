@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Boutons de visualisation",
-      "description": "Les commandes d'affichage servent à centrer la structure, à l'ajuster à l'écran et à choisir les éléments à afficher."
+      "description": "Les commandes d'affichage servent à centrer la structure, à l'ajuster à l'écran et à choisir les éléments à afficher. Analyse: Statique linéaire, Modale, Lignes d'influence."
     },
     "viewerSettings": {
       "title": "Personnaliser l'affichage",
@@ -516,10 +516,6 @@
     "nextButton": "Suivant",
     "finishButton": "Terminer",
     "close": "Fermer la visite",
-    "influence": {
-      "title": "Lignes d'influence",
-      "description": "Un espace de travail à part, où les lignes d'influence sont tracées par la méthode cinématique : la section est libérée par une déformation unitaire et la déformée qui en résulte est la ligne d'influence (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Structure",
       "description": "L'espace de travail où la structure se construit : nœuds, éléments, appuis et charges, et les résultats qui en découlent - effort normal, effort tranchant, moment fléchissant et déformée."

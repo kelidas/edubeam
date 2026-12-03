@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Görüntüleyici düğmeleri",
-      "description": "Bu düğmelerle yapıyı ortalayabilir, ekrana sığdırabilir ve nelerin gösterileceğini seçebilirsiniz."
+      "description": "Bu düğmelerle yapıyı ortalayabilir, ekrana sığdırabilir ve nelerin gösterileceğini seçebilirsiniz. Analiz: Doğrusal statik, Modal, Tesir çizgileri."
     },
     "viewerSettings": {
       "title": "Görünüm seçeneklerini özelleştirin",
@@ -516,10 +516,6 @@
     "nextButton": "Sonraki",
     "finishButton": "Bitir",
     "close": "Turu kapat",
-    "influence": {
-      "title": "Tesir çizgileri",
-      "description": "Tesir çizgilerinin kinematik yöntemle çizildiği ayrı bir çalışma alanı: kesitteki bağ birim deformasyonla serbest bırakılır ve ortaya çıkan şekil değiştirmiş eksen tesir çizgisidir (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Yapı",
       "description": "Yapının kurulduğu çalışma alanı: düğümler, elemanlar, mesnetler ve yükler ile bunlardan gelen sonuçlar - normal kuvvet, kesme kuvveti, eğilme momenti ve şekil değiştirmiş eksen."

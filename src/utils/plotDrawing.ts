@@ -106,6 +106,8 @@ interface LoadAside {
 /** The editor's model, with what plot has no place for in its own */
 export interface EditorModel extends PlotModel {
   readonly asides?: readonly LoadAside[];
+  /** Items of its own that the layers on show call for: what is in them is the caller's to say. */
+  readonly extra?: (options: StructureSceneOptions) => readonly SceneItem[];
 }
 
 /** The opacity of a load that is switched off, as the editor's own drawing has it */
@@ -225,7 +227,7 @@ const withPartialPieces = (model: PlotModel, solver: { domain: LoadCase['domain'
 
 /** What plot builds of the model, and the loads beside it */
 export const buildEditorScene = (model: EditorModel, options: StructureSceneOptions): SceneItem[] => {
-  const items = buildStructureScene(model, options);
+  const items = [...buildStructureScene(model, options), ...(model.extra?.(options) ?? [])];
   if (!model.asides || !options.layers.has('loads')) return items;
 
   const loads = { ...options, layers: new Set<PlotLayer>(['loads']) };
@@ -492,7 +494,7 @@ export interface EditorFigure {
  * picture that switches between diagrams keeps its scale.
  */
 export const editorFigure = (
-  model: PlotModel,
+  model: EditorModel,
   look: EditorLook,
   shown: ReadonlySet<PlotLayer>,
   box: FigureBox,
@@ -527,7 +529,7 @@ export interface FitOptions {
  * the extra points alone would fill it.
  */
 export const editorFit = (
-  model: PlotModel,
+  model: EditorModel,
   look: EditorLook,
   layers: ReadonlySet<PlotLayer>,
   box: FigureBox,
@@ -662,7 +664,7 @@ export const dimensionAnchors = (
  * node, no hit areas. Labels that would leave the `viewport` are left out.
  */
 export const editorScene = (
-  model: PlotModel,
+  model: EditorModel,
   look: EditorLook,
   shown: ReadonlySet<PlotLayer>,
   transform: Transform,
@@ -805,10 +807,12 @@ export const extremeDimensions = (
 export const chainDimensions = (
   model: PlotModel,
   fit: Fit,
-  look: EditorLook
+  look: EditorLook,
+  /** Other places along x to measure to, m */
+  also: readonly number[] = []
 ): { readonly markup: string; readonly height: number } => {
   const nodes = nodeMap(model);
-  const xs = model.nodes.map((n) => n.x);
+  const xs = [...model.nodes.map((n) => n.x), ...also];
   for (const load of model.loads) {
     if (load.kind !== 'pointForce' && load.kind !== 'pointMoment') continue;
     const member = model.members.find((m) => m.id === load.member);
@@ -889,19 +893,28 @@ export const copiedPart = (
  * `box.width` is each figure's; its height follows the structure, up to `box.maxHeight`.
  */
 export const editorSheet = (
-  model: PlotModel,
+  model: EditorModel,
   look: EditorLook,
   figures: readonly ReadonlySet<PlotLayer>[],
   box: { readonly width: number; readonly maxHeight: number; readonly padding: number },
   diagramScale?: DiagramScales
 ): EditorFigure[] => {
   const all = new Set<PlotLayer>(figures.flatMap((layers) => [...layers]));
-  const laid = layoutStructure(model, editorSceneOptions(look, all, 1, diagramScale), {
-    width: box.width,
+  // Laid out by plot, which sees its own part of the model alone: the loads beside it stand in for
+  // themselves on their whole members, as tall as they are, and round what is added there is room for it
+  const own: PlotModel = {
+    ...model,
+    loads: [...model.loads, ...(model.asides ?? []).flatMap((aside) => aside.model.loads)],
+  };
+  const room = model.extra ? look.resultsScalePx + 2 * look.fontSize : 0;
+  const wide = layoutStructure(own, editorSceneOptions(look, all, 1, diagramScale), {
+    // above and below alone: to the sides the structure may go as far as without it
+    width: box.width + 2 * room,
     maxHeight: box.maxHeight,
-    padding: box.padding,
+    padding: box.padding + room,
     fontSize: look.fontSize,
   }).fit;
+  const laid = { ...wide, width: box.width, tx: wide.tx - room };
   // A model with no extent lays out at no size (or at no finite one): fitted as the editor fits it
   const fit =
     Number.isFinite(laid.s) && Number.isFinite(laid.height) && laid.height > 0

@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Botões de visualização",
-      "description": "Os controles do visualizador servem para centralizar ou ajustar a estrutura à tela e selecionar o que será exibido."
+      "description": "Os controles do visualizador servem para centralizar ou ajustar a estrutura à tela e selecionar o que será exibido. Análise: Estática linear, Modal, Linhas de influência."
     },
     "viewerSettings": {
       "title": "Personalizar opções de exibição",
@@ -516,10 +516,6 @@
     "nextButton": "Próximo",
     "finishButton": "Concluir",
     "close": "Fechar tour",
-    "influence": {
-      "title": "Linhas de influência",
-      "description": "Um espaço de trabalho próprio, onde as linhas de influência são traçadas pelo método cinemático: liberta-se a secção com uma deformação unitária e a deformada resultante é a linha de influência (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Estrutura",
       "description": "O espaço de trabalho onde a estrutura é construída: nós, elementos, apoios e cargas, e os resultados que daí decorrem - esforço normal, esforço transverso, momento fletor e a deformada."

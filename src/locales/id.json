@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Tombol tampilan",
-      "description": "Dengan tombol tampilan Anda dapat memusatkan struktur atau menyesuaikannya dengan layar, dan memilih apa yang ditampilkan."
+      "description": "Dengan tombol tampilan Anda dapat memusatkan struktur atau menyesuaikannya dengan layar, dan memilih apa yang ditampilkan. Analisis: Statik linear, Modal, Garis pengaruh."
     },
     "viewerSettings": {
       "title": "Atur opsi tampilan",
@@ -516,10 +516,6 @@
     "nextButton": "Berikutnya",
     "finishButton": "Selesai",
     "close": "Tutup tur",
-    "influence": {
-      "title": "Garis pengaruh",
-      "description": "Ruang kerja tersendiri, tempat garis pengaruh digambar dengan metode kinematis: lepaskan potongan dengan deformasi satuan, dan bentuk lendutan yang terjadi adalah garis pengaruhnya (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Struktur",
       "description": "Ruang kerja tempat struktur dibangun: joint, elemen, tumpuan dan beban, beserta hasilnya - gaya normal, gaya geser, momen lentur dan bentuk lendutan."

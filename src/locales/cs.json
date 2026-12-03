@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Tlačítka zobrazení",
-      "description": "Ovládací prvky zobrazení slouží k vycentrování nebo přizpůsobení konstrukce obrazovce a k výběru toho, co se má zobrazovat."
+      "description": "Vlevo se volí analýza: lineární statika, modální analýza, nebo příčinkové čáry. Další tlačítka konstrukci vycentrují nebo přizpůsobí obrazovce a vyberou, co se má zobrazovat."
     },
     "viewerSettings": {
       "title": "Přizpůsobit možnosti zobrazení",
@@ -516,10 +516,6 @@
     "nextButton": "Další",
     "finishButton": "Dokončit prohlídku",
     "close": "Zavřít prohlídku",
-    "influence": {
-      "title": "Příčinkové čáry",
-      "description": "Samostatné pracovní prostředí, kde se příčinkové čáry kreslí kinematickou metodou: v řezu se uvolní vazba jednotkovou deformací a výsledná deformovaná konstrukce je hledaná příčinková čára (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Konstrukce",
       "description": "Pracovní prostředí, ve kterém se konstrukce zadává: uzly, prvky, podpory a zatížení, a k nim výsledky - normálová síla, posouvající síla, ohybový moment a deformovaný tvar."

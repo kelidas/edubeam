@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "A nézet gombjai",
-      "description": "Ezekkel a gombokkal igazíthatod középre vagy a képernyőhöz a szerkezetet, és választhatod ki, mi jelenjen meg."
+      "description": "Ezekkel a gombokkal igazíthatod középre vagy a képernyőhöz a szerkezetet, és választhatod ki, mi jelenjen meg. Számítás: Lineáris statika, Modális, Hatásábrák."
     },
     "viewerSettings": {
       "title": "Megjelenítési beállítások",
@@ -516,10 +516,6 @@
     "nextButton": "Következő",
     "finishButton": "Befejezés",
     "close": "Bemutató bezárása",
-    "influence": {
-      "title": "Hatásábrák",
-      "description": "Külön munkaterület, ahol a hatásábrák kinematikai módszerrel készülnek: a keresztmetszetet egységnyi alakváltozással szabadítjuk fel, és az így kapott alak a hatásábra (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Szerkezet",
       "description": "A munkaterület, ahol a szerkezet készül: csomópontok, elemek, támaszok és terhek, valamint az eredmények - normálerő, nyíróerő, hajlítónyomaték és alakváltozás."

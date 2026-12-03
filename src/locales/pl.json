@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Przyciski widoku",
-      "description": "Przyciski widoku służą do wyśrodkowania lub dopasowania konstrukcji do ekranu oraz wyboru wyświetlanych danych."
+      "description": "Przyciski widoku służą do wyśrodkowania lub dopasowania konstrukcji do ekranu oraz wyboru wyświetlanych danych. Analiza: Statyka liniowa, Modalna, Linie wpływu."
     },
     "viewerSettings": {
       "title": "Dostosuj opcje wyświetlania",
@@ -516,10 +516,6 @@
     "nextButton": "Dalej",
     "finishButton": "Zakończ",
     "close": "Zamknij przewodnik",
-    "influence": {
-      "title": "Linie wpływu",
-      "description": "Osobne środowisko pracy, w którym linie wpływu rysuje się metodą kinematyczną: w przekroju zwalnia się więź jednostkowym przemieszczeniem, a powstała linia ugięcia jest linią wpływu (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Konstrukcja",
       "description": "Środowisko pracy, w którym buduje się konstrukcję: węzły, elementy, podpory i obciążenia oraz wynikające z nich rezultaty - siła normalna, siła tnąca, moment zginający i linia ugięcia."

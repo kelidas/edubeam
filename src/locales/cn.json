@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "视图按钮",
-      "description": "使用视图控制可将结构居中或适配屏幕，并选择需要显示的内容。"
+      "description": "使用视图控制可将结构居中或适配屏幕，并选择需要显示的内容。 分析: 线性静力, 模态, 影响线."
     },
     "viewerSettings": {
       "title": "自定义显示选项",
@@ -516,10 +516,6 @@
     "nextButton": "下一步",
     "finishButton": "完成",
     "close": "关闭导览",
-    "influence": {
-      "title": "影响线",
-      "description": "独立的工作区，用运动法绘制影响线：在截面处施加单位变形解除约束，由此得到的变形图即为影响线（Müller-Breslau）。"
-    },
     "viewer": {
       "title": "结构",
       "description": "建立结构的工作区：节点、单元、支座和荷载，以及由此得到的结果——轴力、剪力、弯矩和变形图。"

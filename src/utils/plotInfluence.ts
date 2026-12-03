@@ -6,7 +6,7 @@
  * The dislocations are not plot's to draw, nor the deflected shape, whose step it would round into a
  * curve - the editor draws both over it.
  */
-import type { Beam2D, LoadCase } from '@edubeam/fem';
+import { DofID, type Beam2D, type LoadCase } from '@edubeam/fem';
 import {
   buildStructureScene,
   cleanPiecewise,
@@ -29,7 +29,8 @@ import {
   type Influence,
   type InfluenceQuantity,
 } from './influenceLine';
-import { editorSceneOptions, type EditorLook } from './plotDrawing';
+import { editorSceneOptions, type EditorLook, type EditorModel } from './plotDrawing';
+import { dislocationItems, steppedShape } from './plotDislocations';
 
 const ZERO: Piecewise = [];
 
@@ -190,6 +191,38 @@ export const influenceReadings = (
 
   return { model: { ...base, results: { members, reactions: [] } }, lines };
 };
+
+/**
+ * An influence case as a sheet draws it: `loads` its movements, the diagram layers its lines, `w` its
+ * deflected shape.
+ */
+export const influenceSheet = (
+  base: PlotModel,
+  look: EditorLook,
+  scene: InfluenceScene,
+  shapePxPerMetre: number,
+  write: Parameters<typeof dislocationItems>[1]
+): EditorModel => ({
+  ...base,
+  loads: scene.loadCase.prescribedBC.flatMap((bc) =>
+    bc.active === false
+      ? []
+      : [
+          {
+            kind: 'prescribed' as const,
+            node: String(bc.target),
+            dx: bc.prescribedValues[DofID.Dx],
+            dz: bc.prescribedValues[DofID.Dz],
+            ry: bc.prescribedValues[DofID.Ry],
+          },
+        ]
+  ),
+  extra: ({ layers, scale }) => [
+    ...(layers.has('loads') ? dislocationItems(scene.loadCase, write) : []),
+    ...(layers.has('M') ? influenceItems(base, look, scale, scene) : []),
+    ...(layers.has('w') && scene.loadCase.solved ? steppedShape(scene.elements, scene.loadCase, shapePxPerMetre) : []),
+  ],
+});
 
 /** The layers those items are in, which the labels are placed by */
 export const influenceLayers = (influence: Influence): PlotLayer[] => [

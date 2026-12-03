@@ -494,7 +494,7 @@
     },
     "viewerControls": {
       "title": "Viewer-Schaltflächen",
-      "description": "Mit den Viewer-Steuerelementen können Sie die Struktur zentrieren, an den Bildschirm anpassen und auswählen, was angezeigt wird."
+      "description": "Mit den Viewer-Steuerelementen können Sie die Struktur zentrieren, an den Bildschirm anpassen und auswählen, was angezeigt wird. Berechnung: Linear statisch, Modalanalyse, Einflusslinien."
     },
     "viewerSettings": {
       "title": "Anzeigeoptionen anpassen",
@@ -516,10 +516,6 @@
     "nextButton": "Weiter",
     "finishButton": "Fertig",
     "close": "Rundgang schließen",
-    "influence": {
-      "title": "Einflusslinien",
-      "description": "Ein eigener Arbeitsbereich, in dem Einflusslinien nach der kinematischen Methode gezeichnet werden: Im Schnitt wird die Bindung durch eine Einheitsverformung gelöst, und die entstehende Biegelinie ist die Einflusslinie (Müller-Breslau)."
-    },
     "viewer": {
       "title": "Tragwerk",
       "description": "Der Arbeitsbereich, in dem das Tragwerk aufgebaut wird: Knoten, Stäbe, Auflager und Lasten und die daraus folgenden Ergebnisse - Normalkraft, Querkraft, Biegemoment und Biegelinie."

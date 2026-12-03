@@ -22,8 +22,12 @@ import {
   plotReadsLoads,
   readEditorModel,
   sheetGuides,
+  type EditorModel,
 } from '@/utils/plotDrawing';
-import { useEditorDiagramScales, useEditorLook } from '@/utils/useEditorLook';
+import { influenceSheet } from '@/utils/plotInfluence';
+import { dislocationPlaces } from '@/utils/plotDislocations';
+import { isLengthOrdinate } from '@/utils/influenceLine';
+import { useEditorDiagramScales, useEditorLook, useInfluenceScene } from '@/utils/useEditorLook';
 import { useI18n } from 'vue-i18n';
 import { fontFaceCss } from '@/utils/exportImage';
 import ChipCheck from './ChipCheck.vue';
@@ -32,38 +36,68 @@ const appStore = useAppStore();
 const projectStore = useProjectStore();
 const viewerStore = useViewerStore();
 const look = useEditorLook();
-const diagramScales = useEditorDiagramScales();
+// The sheet's own: not what the canvas' diagrams are stretched by
+const diagramScales = useEditorDiagramScales(false);
+const influenceScene = useInfluenceScene(false);
 const { t } = useI18n();
 
 /** Laid out only while the tab is open: kept alive behind the others, it need not follow every edit */
 const open = computed(() => appStore.openedTab?.props.id === 'report');
 
 /* ── The model, read again after every solve ─────────────────────────────────────────────── */
-const model = shallowRef<PlotModel | null>(null);
+const read = shallowRef<PlotModel | null>(null);
 /** The model has a load the report's drawing does not know */
 const unreadable = ref(false);
 /** What stands where there is no figure */
-const noFigure = computed(() => t(unreadable.value ? 'report.cannotDraw' : 'report.no_results'));
+const noFigure = computed(() => {
+  if (influence.value && projectStore.influence.problem !== null)
+    return t(projectStore.influence.problem === 'none' ? 'influence.nothingImposed' : 'influence.oneAtATime');
+  return t(unreadable.value ? 'report.cannotDraw' : 'report.no_results');
+});
+const influence = computed(() => viewerStore.analysis === 'influence');
 watch(
-  [() => projectStore.solveDiagnostics, open],
+  [() => projectStore.solveDiagnostics, () => viewerStore.analysis, open],
   () => {
     if (!open.value) return;
     try {
-      const modal = viewerStore.analysis === 'modal';
-      // of the influence lines too, the report is the static one
-      unreadable.value = !modal && !plotReadsLoads(projectStore.solver.loadCases[0]);
-      model.value = unreadable.value ? null : readEditorModel(projectStore.solver, modal ? 'modal' : 'static');
+      const { analysis } = viewerStore;
+      unreadable.value = analysis === 'static' && !plotReadsLoads(projectStore.solver.loadCases[0]);
+      read.value = unreadable.value ? null : readEditorModel(projectStore.solver, analysis);
     } catch (error) {
       console.warn('[report] cannot read the model', error);
-      model.value = null;
+      read.value = null;
     }
   },
   { immediate: true }
 );
 
+/** With the influence lines, where that is what is reported; `loads` are then the movements imposed */
+const model = computed((): EditorModel | null => {
+  const scene = influenceScene.value;
+  if (!read.value || !scene) return read.value;
+
+  return influenceSheet(
+    read.value,
+    look.value,
+    scene,
+    viewerStore.resultsScalePx_ * projectStore.defoScale,
+    (value, kind) => appStore.numberFormatter.format(kind === 'length' ? appStore.convertLength(value) : value)
+  );
+});
+
 /* ── The figures ─────────────────────────────────────────────────────────────────────────── */
-const FIGURES: readonly ReportFigure[] = ['loads', 'reactions', 'N', 'V', 'M', 'w'];
-const RESULTS: ReadonlySet<ReportFigure> = new Set(['reactions', 'N', 'V', 'M', 'w']);
+const FIGURES = computed((): readonly ReportFigure[] =>
+  influence.value ? ['loads', 'eta', 'w'] : ['loads', 'reactions', 'N', 'V', 'M', 'w']
+);
+/** The figures picked, of the analysis on show */
+const picked = computed({
+  get: () => (influence.value ? viewerStore.reportInfluenceFigures : viewerStore.reportFigures),
+  set: (figures) => {
+    if (influence.value) viewerStore.reportInfluenceFigures = figures;
+    else viewerStore.reportFigures = figures;
+  },
+});
+const RESULTS: ReadonlySet<ReportFigure> = new Set(['reactions', 'N', 'V', 'M', 'w', 'eta']);
 
 /** Each figure's layers: the structure as the editor shows it, and what the figure is about */
 const layersOf = (figure: ReportFigure): ReadonlySet<PlotLayer> => {
@@ -75,7 +109,8 @@ const layersOf = (figure: ReportFigure): ReadonlySet<PlotLayer> => {
   if (figure === 'loads') {
     on.push('loads');
     if (viewerStore.showElementLabels) on.push('memberLabels');
-  } else on.push(figure);
+  } else if (figure === 'eta') on.push('N', 'V', 'M');
+  else on.push(figure);
   return new Set(on);
 };
 
@@ -87,6 +122,11 @@ const titleOf = (figure: ReportFigure): { label: string; sub?: string; unit?: st
       return { label: t('sideSettings.loads') };
     case 'reactions':
       return { label: t('sideSettings.showReactions'), unit: `${u.Force}, ${u.Moment}` };
+    case 'eta': {
+      const lengths = [...projectStore.influence.lines.values()].map((line) => isLengthOrdinate(line.quantity));
+      // of both kinds at once, neither unit is everyone's
+      return { label: 'η (x)', unit: lengths.length > 0 && lengths.every((l) => l) ? u.Length : undefined };
+    }
     case 'N':
       return { label: 'N', unit: u.Force };
     case 'V':
@@ -103,6 +143,7 @@ const colorOf = (figure: ReportFigure): string => {
   const c = viewerStore.colors;
   return {
     loads: c.loads,
+    eta: c.bendingMoment,
     reactions: c.reactions,
     N: c.normalForce,
     V: c.shearForce,
@@ -111,7 +152,7 @@ const colorOf = (figure: ReportFigure): string => {
   }[figure];
 };
 
-const shown = computed(() => FIGURES.filter((f) => viewerStore.reportFigures.includes(f)));
+const shown = computed(() => FIGURES.value.filter((f) => picked.value.includes(f)));
 
 /* ── The paper: what is on screen is what prints ─────────────────────────────────────────── */
 /** Paper sizes, portrait, mm: the ISO ones and the American */
@@ -153,7 +194,7 @@ const STRIP_ROW = 18;
 const SHRINK = 0.6;
 
 /** What a figure keeps under it for its dimensions, px: the loads' chain, the moment's extremes */
-const stripOf = (m: PlotModel, figure: ReportFigure): number => {
+const stripOf = (m: EditorModel, figure: ReportFigure): number => {
   if (figure === 'loads') return TITLE_BAND + 2 * STRIP_ROW;
   if (figure !== 'V' && figure !== 'M') return TITLE_BAND;
   const extreme = m.members.some((member) =>
@@ -224,9 +265,11 @@ interface DrawnFigure {
 const EMPTY_HEIGHT = 80;
 
 /** The figures on show, each `width` px wide and at most `maxHeight` tall, all in one frame */
-const drawFigures = (m: PlotModel, width: number, maxHeight: number): DrawnFigure[] => {
-  const solved = m.results !== undefined;
-  const wanted = shown.value.filter((f) => solved || !RESULTS.has(f));
+const drawFigures = (m: EditorModel, width: number, maxHeight: number): DrawnFigure[] => {
+  const solved = influence.value ? projectStore.loadCase.solved : m.results !== undefined;
+  const wanted = shown.value.filter(
+    (f) => (solved || !RESULTS.has(f)) && (f !== 'eta' || projectStore.influence.lines.size > 0)
+  );
   const drawn = editorSheet(
     m,
     look.value,
@@ -240,7 +283,12 @@ const drawFigures = (m: PlotModel, width: number, maxHeight: number): DrawnFigur
       // strip of their own, so they take nothing from the frame every figure shares
       const extremes =
         f === 'loads'
-          ? chainDimensions(m, drawn[i].fit, look.value)
+          ? chainDimensions(
+              m,
+              drawn[i].fit,
+              look.value,
+              influence.value ? dislocationPlaces(projectStore.loadCase) : []
+            )
           : f === 'V' || f === 'M'
             ? extremeDimensions(m, drawn[i].fit, look.value)
             : null;
@@ -473,16 +521,16 @@ figure svg { display: block; }
         <v-btn value="row" prepend-icon="mdi-view-column-outline">{{ $t('report.row') }}</v-btn>
       </v-btn-toggle>
       <!-- As the export dialog's layers: a chip in the figure's colour, filled while it is on -->
-      <v-chip-group v-if="!modal" v-model="viewerStore.reportFigures" multiple class="report-chips">
+      <v-chip-group v-if="!modal" v-model="picked" multiple class="report-chips">
         <v-chip
           v-for="f in FIGURES"
           :key="f"
           :value="f"
           size="small"
           :color="colorOf(f)"
-          :variant="viewerStore.reportFigures.includes(f) ? 'flat' : 'tonal'"
+          :variant="picked.includes(f) ? 'flat' : 'tonal'"
         >
-          <ChipCheck :on="viewerStore.reportFigures.includes(f)" />
+          <ChipCheck :on="picked.includes(f)" />
           {{ titleOf(f).label }}<sub v-if="titleOf(f).sub">{{ titleOf(f).sub }}</sub>
         </v-chip>
       </v-chip-group>
