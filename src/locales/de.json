@@ -681,6 +681,7 @@
     "concentrated_deformation": "Einzelverformung"
   },
   "dimensioning": {
+    "dimensions": "Bemaßungen",
     "add_dimension": "Bemaßung hinzufügen",
     "add_along_element": "Element {label} bemaßen"
   },

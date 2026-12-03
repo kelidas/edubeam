@@ -291,7 +291,7 @@ const drawFigures = (m: EditorModel, width: number, maxHeight: number): DrawnFig
       // strip of their own, so they take nothing from the frame every figure shares
       const extremes =
         f === 'loads'
-          ? chainDimensions(m, drawn[i].fit, look.value, alsoMeasured())
+          ? chainDimensions(m, drawn[i].fit, look.value, alsoMeasured(), drawn[i].scene.bounds.maxX + drawn[i].fit.tx)
           : f === 'V' || f === 'M'
             ? extremeDimensions(m, drawn[i].fit, look.value)
             : null;

@@ -41,6 +41,7 @@ export const useViewerStore = defineStore(
     const showSupports = ref(true);
     const showNodeLabels = ref(true);
     const showElementLabels = ref(true);
+    const showDimensions = ref(true);
 
     const showLoads = ref(true);
 
@@ -204,6 +205,7 @@ export const useViewerStore = defineStore(
       showSupports.value = true;
       showNodeLabels.value = true;
       showElementLabels.value = true;
+      showDimensions.value = true;
 
       showLoads.value = true;
 
@@ -277,6 +279,7 @@ export const useViewerStore = defineStore(
       showNodeLabels,
       showLoads,
       showElementLabels,
+      showDimensions,
       showSupports,
       showNormalForce,
       showShearForce,

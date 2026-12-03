@@ -460,7 +460,8 @@ export const useProjectStore = defineStore(
       selection2.nodalMasses = indices(lc.nodalMassList);
       selection2.elementMasses = indices(lc.elementMassList);
 
-      for (const dim of dimensions.value) {
+      // Only what can be seen: hidden, a dimension must not be deleted with the rest
+      for (const dim of useViewerStore().showDimensions ? dimensions.value : []) {
         selection2.dimensions.push(ensureDimensionId(dim));
       }
     };

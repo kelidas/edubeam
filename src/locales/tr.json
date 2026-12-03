@@ -681,6 +681,7 @@
     "concentrated_deformation": "Tekil deformasyon"
   },
   "dimensioning": {
+    "dimensions": "Ölçüler",
     "add_dimension": "Ölçü ekle",
     "add_along_element": "{label} elemanını ölçülendir"
   },

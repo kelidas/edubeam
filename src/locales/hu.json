@@ -681,6 +681,7 @@
     "concentrated_deformation": "Koncentrált alakváltozás"
   },
   "dimensioning": {
+    "dimensions": "Méretvonalak",
     "add_dimension": "Méretvonal hozzáadása",
     "add_along_element": "Elem méretezése: {label}"
   },

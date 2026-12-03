@@ -681,6 +681,7 @@
     "concentrated_deformation": "การเสียรูปเข้มข้น"
   },
   "dimensioning": {
+    "dimensions": "เส้นบอกขนาด",
     "add_dimension": "เพิ่มเส้นบอกขนาด",
     "add_along_element": "บอกขนาดเอลิเมนต์ {label}"
   },

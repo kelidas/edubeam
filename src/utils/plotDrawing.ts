@@ -485,8 +485,8 @@ export interface FigureBox {
 
 export interface EditorFigure {
   readonly fit: Fit;
-  /** What is painted, alike paths merged, the node squares among them */
-  readonly scene: Pick<ResolvedScene, 'paths' | 'circles' | 'texts'>;
+  /** What is painted, alike paths merged, the node squares among them; its bounds with no translation */
+  readonly scene: Pick<ResolvedScene, 'paths' | 'circles' | 'texts' | 'bounds'>;
 }
 
 /**
@@ -683,6 +683,7 @@ export const editorScene = (
     // file is written layer by layer, and the squares' layer comes after the members' hinges
     circles: resolved.circles.map((c) => (c.group === 'members' ? { ...c, group: 'nodes' } : c)),
     texts: resolved.texts,
+    bounds: resolved.bounds,
   };
 };
 
@@ -838,14 +839,16 @@ export const heightDimensionsRoom = (model: PlotModel, also: readonly Point[] = 
 /**
  * The given structure's sizes, as on an exercise sheet: along x a chain through every node and every
  * point load, and the overall length under it, below the figure, which is grown by `height` px; and
- * the same of its heights, in the strip at the figure's right kept for them (see heightDimensionsRoom).
+ * the same of its heights, right of what is painted, for which there is a strip (see heightDimensionsRoom).
  */
 export const chainDimensions = (
   model: PlotModel,
   fit: Fit,
   look: EditorLook,
   /** Other places to measure to */
-  also: readonly Point[] = []
+  also: readonly Point[] = [],
+  /** How far right the figure is painted, px */
+  right = Infinity
 ): { readonly markup: string; readonly height: number } => {
   const points = dimensionedPoints(model, also);
   const across = chainOf(inOrder(points.map((p) => p.x)));
@@ -855,10 +858,11 @@ export const chainDimensions = (
   const below = across.flatMap((links, row) =>
     links.map(([a, b]) => dimensionMarkup(px(a), px(b), fit.height + EXTREME_ROW_PX * (row + 1) - 6, b - a, look))
   );
+  // A line of text clear of what is painted, or at the figure's edge where that is nearer
+  const edge = fit.width - EXTREME_ROW_PX * (up.length - 1) - 4;
+  const first = Math.min(edge, right + EXTREME_ROW_PX + 4);
   const beside = up.flatMap((links, row) =>
-    links.map(([a, b]) =>
-      dimensionMarkup(py(a), py(b), fit.width - EXTREME_ROW_PX * (up.length - row - 1) - 4, b - a, look, true)
-    )
+    links.map(([a, b]) => dimensionMarkup(py(a), py(b), first + EXTREME_ROW_PX * row, b - a, look, true))
   );
   return { markup: [...below, ...beside].join(''), height: across.length * EXTREME_ROW_PX };
 };

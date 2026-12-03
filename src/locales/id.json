@@ -681,6 +681,7 @@
     "concentrated_deformation": "Deformasi terpusat"
   },
   "dimensioning": {
+    "dimensions": "Dimensi",
     "add_dimension": "Tambah dimensi",
     "add_along_element": "Dimensi elemen {label}"
   },

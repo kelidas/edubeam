@@ -681,6 +681,7 @@
     "concentrated_deformation": "集中変形"
   },
   "dimensioning": {
+    "dimensions": "寸法",
     "add_dimension": "寸法線を追加",
     "add_along_element": "要素 {label} に寸法線を追加"
   },

@@ -681,6 +681,7 @@
     "concentrated_deformation": "Biến dạng tập trung"
   },
   "dimensioning": {
+    "dimensions": "Kích thước",
     "add_dimension": "Thêm kích thước",
     "add_along_element": "Ghi kích thước phần tử {label}"
   },

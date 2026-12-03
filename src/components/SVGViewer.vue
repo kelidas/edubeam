@@ -770,7 +770,7 @@ const editorDiagramScales = useEditorDiagramScales();
  */
 const plotDimensionAnchors = (fontSize: number) =>
   dimensionAnchors(
-    normalizedDimensions.value.flatMap((dim) => {
+    shownDimensions.value.flatMap((dim) => {
       const points = getDimensionRenderableNodes(dim);
       return points ? [{ points, distance: dim.distance }] : [];
     }),
@@ -1002,6 +1002,8 @@ const pickTool = (tool: Tool) => {
   startNode.value = null;
   // Box select is put down with any tool taken up: back to Select, one finger pans again
   boxSelecting.value = false;
+  // A dimension drawn is one to see
+  if (tool === 'dimension') viewerStore.showDimensions = true;
   chooseTool(tool);
 };
 
@@ -3253,7 +3255,18 @@ watch(
   { immediate: true }
 );
 
-const normalizedDimensions = computed(() => projectStore.dimensions as DimensionEntry[]);
+const shownDimensions = computed(() =>
+  viewerStore.showDimensions ? (projectStore.dimensions as DimensionEntry[]) : []
+);
+// Hidden, one must not be deleted or moved with what is selected beside it
+watch(
+  () => viewerStore.showDimensions,
+  (on) => {
+    if (on) return;
+    projectStore.selection2.dimensions = [];
+    if (projectStore.selection.type === 'dimension') projectStore.clearSelection();
+  }
+);
 
 const getDimensionResolvedPoints = (dim: DimensionEntry): [DimensionPoint, DimensionPoint] | null =>
   resolveDimensionPoints(dim, projectStore.solver.domain.nodes);
@@ -3509,7 +3522,7 @@ const onMouseUp = (e: PointerEvent) => {
       }
     }
 
-    for (const dim of normalizedDimensions.value) {
+    for (const dim of shownDimensions.value) {
       const segment = getDimensionSegment(dim);
       if (!segment) continue;
 
@@ -3656,6 +3669,7 @@ const addDimensionAlongElement = () => {
   const nodes = element.nodes.map((label) => projectStore.solver.domain.nodes.get(String(label)));
   if (!nodes[0] || !nodes[1]) return;
 
+  viewerStore.showDimensions = true;
   executeModelMutationWithUndo(() => {
     projectStore.dimensions.push({
       id: createDimensionId(),
@@ -4413,7 +4427,7 @@ defineExpose({ centerContent, fitContent });
           <span class="ml-auto text-right" style="font-size: 10px">{{ $t('viewer.holdCtrl') }}</span>
         </template>
       </context-menu-item>
-      <context-menu-item @click="appStore.mouseMode = MouseMode.ADD_DIMLINE">
+      <context-menu-item @click="pickTool('dimension')">
         <template #icon>
           <v-icon size="x-small">mdi-arrow-expand-horizontal</v-icon>
         </template>
@@ -5291,7 +5305,7 @@ defineExpose({ centerContent, fitContent });
           />
           <g>
             <SVGDimensioning
-              v-for="dim in normalizedDimensions"
+              v-for="dim in shownDimensions"
               :key="getDimensionId(dim)"
               :points="getDimensionRenderableNodes(dim)!"
               :distance="dim.distance"
@@ -5563,6 +5577,14 @@ defineExpose({ centerContent, fitContent });
           <v-checkbox
             v-model="useViewerStore().showElementLabels"
             :label="$t('sideSettings.elementLabels')"
+            hide-details
+            density="compact"
+            class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"
+          />
+          <v-checkbox
+            v-model="viewerStore.showDimensions"
+            :label="$t('dimensioning.dimensions')"
+            :disabled="projectStore.dimensions.length === 0"
             hide-details
             density="compact"
             class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"

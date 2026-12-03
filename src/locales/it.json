@@ -681,6 +681,7 @@
     "concentrated_deformation": "Deformazione concentrata"
   },
   "dimensioning": {
+    "dimensions": "Quote",
     "add_dimension": "Aggiungi quota",
     "add_along_element": "Quota l'elemento {label}"
   },

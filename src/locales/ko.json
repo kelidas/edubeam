@@ -681,6 +681,7 @@
     "concentrated_deformation": "집중 변형"
   },
   "dimensioning": {
+    "dimensions": "치수",
     "add_dimension": "치수 추가",
     "add_along_element": "요소 {label}에 치수 추가"
   },

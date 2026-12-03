@@ -681,6 +681,7 @@
     "concentrated_deformation": "Зосереджена деформація"
   },
   "dimensioning": {
+    "dimensions": "Розміри",
     "add_dimension": "Додати розмір",
     "add_along_element": "Проставити розмір елемента {label}"
   },

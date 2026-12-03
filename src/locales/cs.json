@@ -681,6 +681,7 @@
     "concentrated_deformation": "Osamělé přetvoření"
   },
   "dimensioning": {
+    "dimensions": "Kóty",
     "add_dimension": "Přidat kótu",
     "add_along_element": "Okótovat prvek {label}"
   },

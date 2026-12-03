@@ -681,6 +681,7 @@
     "concentrated_deformation": "संकेंद्रित विरूपण"
   },
   "dimensioning": {
+    "dimensions": "विमाएँ",
     "add_dimension": "विमा रेखा जोड़ें",
     "add_along_element": "अवयव {label} पर विमा रेखा"
   },

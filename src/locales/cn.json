@@ -681,6 +681,7 @@
     "concentrated_deformation": "集中变形"
   },
   "dimensioning": {
+    "dimensions": "尺寸",
     "add_dimension": "添加标注",
     "add_along_element": "标注单元 {label}"
   },

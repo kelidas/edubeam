@@ -681,6 +681,7 @@
     "concentrated_deformation": "Déformation ponctuelle"
   },
   "dimensioning": {
+    "dimensions": "Cotes",
     "add_dimension": "Ajouter une cote",
     "add_along_element": "Coter l'élément {label}"
   },

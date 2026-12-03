@@ -681,6 +681,7 @@
     "concentrated_deformation": "Deformação concentrada"
   },
   "dimensioning": {
+    "dimensions": "Cotas",
     "add_dimension": "Adicionar cota",
     "add_along_element": "Cotar o elemento {label}"
   },

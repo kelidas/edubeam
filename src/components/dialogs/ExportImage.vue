@@ -302,6 +302,7 @@ const layers = reactive({
   showLoads: viewerStore.showLoads,
   showNodeLabels: viewerStore.showNodeLabels,
   showElementLabels: viewerStore.showElementLabels,
+  showDimensions: viewerStore.showDimensions,
   // In the modal analysis the shape is the mode's, with its own switch
   showDeformedShape:
     viewerStore.analysis === 'modal'
@@ -415,6 +416,9 @@ const drawingChips = computed<{ key: LayerKey; label: string }[]>(() => [
   { key: 'showLoads', label: dynamic.value ? t('analysis.masses') : t('sideSettings.loads') },
   { key: 'showNodeLabels', label: t('sideSettings.nodeLabels') },
   { key: 'showElementLabels', label: t('sideSettings.elementLabels') },
+  ...(projectStore.dimensions.length > 0
+    ? [{ key: 'showDimensions' as const, label: t('dimensioning.dimensions') }]
+    : []),
 ]);
 
 /**
@@ -532,7 +536,7 @@ const viewerProps = computed(() => ({
   nodalLoads: layers.showLoads ? shownCase.value.nodalLoadList : [],
   elementLoads: layers.showLoads ? shownCase.value.elementLoadList : [],
   prescribedDisplacements: layers.showLoads ? shownCase.value.prescribedBC : [],
-  dimlines: dimensionLines.value,
+  dimlines: layers.showDimensions ? dimensionLines.value : [],
   showLoads: layers.showLoads,
   showSupports: layers.showSupports,
   showNodeLabels: layers.showNodeLabels,
@@ -1095,6 +1099,7 @@ const everything = computed(() => {
     showSupports: true,
     showNodeLabels: true,
     showElementLabels: true,
+    dimlines: dimensionLines.value,
     showDeformedShape: true,
     showInfluenceLine: true,
     showNormalForce: results,

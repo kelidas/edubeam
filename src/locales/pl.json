@@ -681,6 +681,7 @@
     "concentrated_deformation": "Odkształcenie skupione"
   },
   "dimensioning": {
+    "dimensions": "Wymiary",
     "add_dimension": "Dodaj wymiar",
     "add_along_element": "Wymiaruj element {label}"
   },

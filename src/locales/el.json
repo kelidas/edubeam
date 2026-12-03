@@ -681,6 +681,7 @@
     "concentrated_deformation": "Συγκεντρωμένη παραμόρφωση"
   },
   "dimensioning": {
+    "dimensions": "Διαστάσεις",
     "add_dimension": "Προσθήκη διάστασης",
     "add_along_element": "Διάσταση στοιχείου {label}"
   },
