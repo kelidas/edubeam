@@ -108,9 +108,10 @@ export default defineConfig({
     extensions: ['.js', '.json', '.jsx', '.mjs', '.ts', '.tsx', '.vue'],
   },
 
-  // Prebundled, the renderer would carry a solver of its own wherever the solver is a symlink to a
-  // checkout, and no element of the model would be an `instanceof` its classes.
-  optimizeDeps: { exclude: ['@edubeam/plot', '@edubeam/fem'] },
+  // Prebundled together, so that the renderer reads the same solver as the app and the solver its own
+  // mathjs - where the solver is a symlink to a checkout too, which Vite would leave out. A rebuilt
+  // checkout is picked up by `vite dev --force`.
+  optimizeDeps: { include: ['@edubeam/fem', '@edubeam/plot'] },
 
   server: {
     port: 3000,
