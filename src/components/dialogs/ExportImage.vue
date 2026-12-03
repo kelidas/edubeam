@@ -37,7 +37,7 @@
               size="small"
               :color="chip.color"
               :variant="layers[chip.key] ? 'flat' : 'tonal'"
-              :disabled="chip.results && dynamic"
+              :disabled="chip.results && (dynamic || influence)"
             >
               <ChipCheck :on="layers[chip.key]" />
               <!-- eslint-disable-next-line vue/no-v-html -->
@@ -303,7 +303,13 @@ const layers = reactive({
   showNodeLabels: viewerStore.showNodeLabels,
   showElementLabels: viewerStore.showElementLabels,
   // In the modal analysis the shape is the mode's, with its own switch
-  showDeformedShape: viewerStore.analysis === 'modal' ? viewerStore.showModeShape : viewerStore.showDeformedShape,
+  showDeformedShape:
+    viewerStore.analysis === 'modal'
+      ? viewerStore.showModeShape
+      : viewerStore.analysis === 'influence'
+        ? viewerStore.showInfluenceShape
+        : viewerStore.showDeformedShape,
+  showInfluenceLine: viewerStore.showInfluenceLine,
   showNormalForce: viewerStore.showNormalForce,
   showShearForce: viewerStore.showShearForce,
   showBendingMoment: viewerStore.showBendingMoment,
@@ -312,6 +318,9 @@ const layers = reactive({
 
 /** The modal analysis draws its masses and the mode on show, and no internal forces or reactions. */
 const dynamic = computed(() => viewerStore.analysis === 'modal');
+/** The influence lines draw their own loads and ordinates, and no internal forces or reactions either. */
+const influence = computed(() => viewerStore.analysis === 'influence');
+const shownCase = computed(() => projectStore.loadCase);
 
 /**
  * Height of the result diagrams in this export, in pixels.
@@ -375,6 +384,16 @@ const resultChips = computed<{ key: LayerKey; label: string; color: string; resu
     color: viewerStore.colors.deformedShape,
     results: false,
   },
+  ...(influence.value
+    ? [
+        {
+          key: 'showInfluenceLine' as const,
+          label: 'η&nbsp;(x)',
+          color: viewerStore.colors.bendingMoment,
+          results: false,
+        },
+      ]
+    : []),
   { key: 'showNormalForce', label: 'N&nbsp;(x)', color: viewerStore.colors.normalForce, results: true },
   {
     key: 'showShearForce',
@@ -510,19 +529,20 @@ const viewerProps = computed(() => ({
   solver: projectStore.solver,
   nodes: projectStore.nodes,
   elements: projectStore.beams,
-  nodalLoads: layers.showLoads ? projectStore.solver.loadCases[0].nodalLoadList : [],
-  elementLoads: layers.showLoads ? projectStore.solver.loadCases[0].elementLoadList : [],
-  prescribedDisplacements: layers.showLoads ? projectStore.solver.loadCases[0].prescribedBC : [],
+  nodalLoads: layers.showLoads ? shownCase.value.nodalLoadList : [],
+  elementLoads: layers.showLoads ? shownCase.value.elementLoadList : [],
+  prescribedDisplacements: layers.showLoads ? shownCase.value.prescribedBC : [],
   dimlines: dimensionLines.value,
   showLoads: layers.showLoads,
   showSupports: layers.showSupports,
   showNodeLabels: layers.showNodeLabels,
   showElementLabels: layers.showElementLabels,
   showDeformedShape: layers.showDeformedShape,
-  showNormalForce: layers.showNormalForce,
-  showShearForce: layers.showShearForce,
-  showMoments: layers.showBendingMoment,
-  showReactions: layers.showReactions,
+  showInfluenceLine: layers.showInfluenceLine,
+  showNormalForce: layers.showNormalForce && !influence.value,
+  showShearForce: layers.showShearForce && !influence.value,
+  showMoments: layers.showBendingMoment && !influence.value,
+  showReactions: layers.showReactions && !influence.value,
   colors: viewerStore.colors,
   supportSize: viewerStore.supportSize,
   fontSize: viewerStore.fontSize,
@@ -1063,8 +1083,8 @@ const renderer = createExportRenderer(SVGElementViewer);
  * empty, which is the price of the frame not moving.
  */
 const everything = computed(() => {
-  const loadCase = projectStore.solver.loadCases[0];
-  const results = !dynamic.value;
+  const loadCase = shownCase.value;
+  const results = !dynamic.value && !influence.value;
 
   return {
     ...viewerProps.value,
@@ -1076,6 +1096,7 @@ const everything = computed(() => {
     showNodeLabels: true,
     showElementLabels: true,
     showDeformedShape: true,
+    showInfluenceLine: true,
     showNormalForce: results,
     showShearForce: results,
     showMoments: results,

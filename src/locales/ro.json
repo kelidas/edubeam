@@ -891,7 +891,7 @@
   "report": {
     "column": "Coloană",
     "row": "Rând",
-    "cannotDraw": "Raportul nu poate desena o deformație impusă, o încărcare pe o parte a elementului sau o încărcare dezactivată. Rezultatele sunt în desen.",
+    "cannotDraw": "Raportul nu poate desena o deformație impusă. Rezultatele sunt în desen.",
     "no_results": "Apare după calculul structurii",
     "guides": "Linii ajutătoare",
     "print": "Tipărește",

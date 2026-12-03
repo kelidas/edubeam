@@ -891,7 +891,7 @@
   "report": {
     "column": "Em coluna",
     "row": "Em linha",
-    "cannotDraw": "O relatório não consegue desenhar uma deformação imposta, uma carga em parte de um elemento nem uma carga desativada. Os resultados estão no desenho.",
+    "cannotDraw": "O relatório não consegue desenhar uma deformação imposta. Os resultados estão no desenho.",
     "no_results": "Exibido depois de resolvida a estrutura",
     "guides": "Linhas de guia",
     "print": "Imprimir",

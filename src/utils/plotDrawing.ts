@@ -14,12 +14,17 @@ import {
   BeamElementUniformEdgeLoad,
   BeamTemperatureLoad,
   DofID,
+  Beam2D,
   type BeamElementLoad,
   type LoadCase,
   type Node,
 } from '@edubeam/fem';
 import {
   alternativeResultGroups,
+  cleanPiecewise,
+  fitPiece,
+  maxAbs,
+  type MemberResults,
   buildStructureScene,
   fitScene,
   layoutStructure,
@@ -51,6 +56,7 @@ import {
   type Units,
 } from '@edubeam/plot';
 import type { DiagramStyle } from '@/utils/diagramStyle';
+import { elementBreaks } from '@/utils/elementSampling';
 import { formatResultAsText } from '@/utils/numberDisplay';
 
 /**
@@ -80,24 +86,157 @@ type PlotSolver = Parameters<typeof modelFromSolver>[0];
 const MASS_KINDS: ReadonlySet<string> = new Set(['nodalMass', 'memberMass']);
 
 /**
- * Whether plot draws these loads for what they are. It knows no imposed deformation and draws the
- * step it makes as a curve, takes a load over part of a member for one over all of it, and draws a
- * load that is switched off; the editor's own drawing has all three, and takes over.
+ * Whether plot can draw this case: it knows no imposed deformation, neither its symbol nor the step
+ * it makes in the deflected shape, and the editor's own drawing takes over.
  */
 export const plotReadsLoads = (lc: LoadCase): boolean =>
-  [...lc.nodalLoadList, ...lc.elementLoadList, ...lc.prescribedBC].every((load) => load.active) &&
-  lc.elementLoadList.every(
-    (load) =>
-      !(load instanceof BeamConcentratedDeformation) &&
-      !(load instanceof BeamElementTrapezoidalEdgeLoad && load.partial())
+  lc.elementLoadList.every((load) => !(load instanceof BeamConcentratedDeformation));
+
+/**
+ * Loads drawn beside the model's own: plot knows none over part of a member, and none switched off.
+ * Each is the load of a model of its own, so that plot draws it as any other: one over part of a
+ * member, on a member that is that part.
+ */
+interface LoadAside {
+  readonly model: PlotModel;
+  /** Switched off: drawn faintly, as it counts for nothing. */
+  readonly off: boolean;
+}
+
+/** The editor's model, with what plot has no place for in its own */
+export interface EditorModel extends PlotModel {
+  readonly asides?: readonly LoadAside[];
+}
+
+/** The opacity of a load that is switched off, as the editor's own drawing has it */
+const OFF_OPACITY = 0.3;
+
+const loadOf = (lc: LoadCase, source: string | undefined) => {
+  const [kind, index] = (source ?? '').split(':');
+  const list = kind === 'nodalLoad' ? lc.nodalLoadList : kind === 'elementLoad' ? lc.elementLoadList : lc.prescribedBC;
+  return list[Number(index)];
+};
+
+/** The stretch of its member a load covers as a model of its own, its other end first if it was given so */
+const overPart = (model: PlotModel, load: PlotLoad, part: BeamElementTrapezoidalEdgeLoad): PlotModel | null => {
+  const member = load.kind === 'distributed' ? model.members.find((m) => m.id === load.member) : undefined;
+  if (!member || load.kind !== 'distributed') return null;
+
+  const frame = memberFrame(model, member, nodeMap(model));
+  const [a, b] = [part.from ?? 0, part.to ?? frame.length].map((x) => Math.min(Math.max(x, 0), frame.length));
+  const [from, to] = a <= b ? [a, b] : [b, a];
+  const [start, end] = a <= b ? [load.start, load.end] : [load.end, load.start];
+  if (!(to - from > 1e-9)) return null;
+
+  const node = (id: string, x: number): PlotNode => ({
+    id,
+    x: frame.x + frame.tx * x,
+    z: frame.z + frame.tz * x,
+    fixity: { dx: false, dz: false, ry: false },
+    angle: 0,
+  });
+  return {
+    nodes: [node('from', from), node('to', to)],
+    members: [{ id: member.id, start: 'from', end: 'to', hinges: [false, false] }],
+    loads: [{ ...load, start, end }],
+  };
+};
+
+/** The loads sorted into the model's own and those drawn beside it */
+const withAsides = (model: PlotModel, lc: LoadCase): EditorModel => {
+  const own: PlotLoad[] = [];
+  const asides: LoadAside[] = [];
+
+  for (const load of model.loads) {
+    const real = loadOf(lc, load.source);
+    const off = real?.active === false;
+
+    if (real instanceof BeamElementTrapezoidalEdgeLoad && real.partial()) {
+      const part = overPart(model, load, real);
+      if (part) asides.push({ model: part, off });
+    } else if (off) asides.push({ model: { nodes: model.nodes, members: model.members, loads: [load] }, off });
+    else own.push(load);
+  }
+
+  return asides.length > 0 ? { ...model, loads: own, asides } : model;
+};
+
+/**
+ * The results with the pieces of a member ending where a load over part of it does: plot breaks them
+ * at point loads alone, and one polynomial across the end of such a load is not the solver's.
+ */
+const withPartialPieces = (model: PlotModel, solver: { domain: LoadCase['domain'] }, lc: LoadCase): PlotModel => {
+  const { results } = model;
+  if (!results) return model;
+
+  const broken = new Set(
+    lc.elementLoadList
+      .filter((load) => load.active !== false && load instanceof BeamElementTrapezoidalEdgeLoad && load.partial())
+      .map((load) => String(load.target))
   );
+  if (broken.size === 0) return model;
+
+  const largest = (keys: readonly (keyof MemberResults)[]) =>
+    Math.max(0, ...Object.values(results.members).flatMap((m) => keys.map((k) => maxAbs(m[k]))));
+  const tolerance = {
+    N: Math.max(1e-9 * largest(['N']), 1e-6),
+    V: Math.max(1e-9 * largest(['V']), 1e-6),
+    M: Math.max(1e-9 * largest(['M']), 1e-6),
+    u: Math.max(1e-9 * largest(['u', 'w']), 1e-12),
+    w: Math.max(1e-9 * largest(['u', 'w']), 1e-12),
+  };
+
+  const members: Record<string, MemberResults> = { ...results.members };
+  for (const id of Object.keys(members)) {
+    const element = broken.has(id) ? solver.domain.elements.get(id) : undefined;
+    if (!(element instanceof Beam2D)) continue;
+
+    const { l } = element.computeGeo();
+    const inner = elementBreaks(element, lc).filter((x) => x > 1e-9 * l && x < l * (1 - 1e-9));
+    const bounds = [...new Set([0, ...inner, l])].sort((a, b) => a - b);
+    const pieces = (key: keyof MemberResults, at: (x: number) => number, degree: number) =>
+      cleanPiecewise(
+        bounds.slice(1).map((x1, i) => fitPiece(at, bounds[i], x1, degree)),
+        tolerance[key]
+      );
+
+    members[id] = {
+      N: pieces('N', (x) => element.computeNormalForceAt(lc, x), 3),
+      V: pieces('V', (x) => element.computeShearForceAt(lc, x), 3),
+      M: pieces('M', (x) => element.computeBendingMomentAt(lc, x), 3),
+      u: pieces('u', (x) => element.computeLocalDeflAt(lc, x).u, 5),
+      w: pieces('w', (x) => element.computeLocalDeflAt(lc, x).w, 5),
+    };
+  }
+
+  return { ...model, results: { ...results, members } };
+};
+
+/** What plot builds of the model, and the loads beside it */
+export const buildEditorScene = (model: EditorModel, options: StructureSceneOptions): SceneItem[] => {
+  const items = buildStructureScene(model, options);
+  if (!model.asides || !options.layers.has('loads')) return items;
+
+  const loads = { ...options, layers: new Set<PlotLayer>(['loads']) };
+  return [
+    ...items,
+    ...model.asides.flatMap((aside) =>
+      buildStructureScene(aside.model, loads)
+        .filter((item) => item.group === 'loads')
+        .map((item): SceneItem => {
+          if (!aside.off) return item;
+          return item.kind === 'path' ? { ...item, opacity: OFF_OPACITY } : { ...item, tone: 'muted' };
+        })
+    ),
+  ];
+};
 
 /**
  * The editor's model as plot draws it; throws on a model plot cannot read. The static analysis
  * shows the forces and the modal one the masses, so each leaves the other's loads out; the influence
  * lines show neither.
  */
-export const readEditorModel = (solver: object, analysis: Analysis = 'static', mode?: number): PlotModel => {
+export const readEditorModel = (solver: object, analysis: Analysis = 'static', mode?: number): EditorModel => {
   const real = (solver as { loadCases?: LoadCase[] }).loadCases?.[0];
   if (analysis === 'static' && real && !plotReadsLoads(real)) throw new Error('A load the plot drawing cannot show');
 
@@ -112,7 +251,11 @@ export const readEditorModel = (solver: object, analysis: Analysis = 'static', m
   if (analysis === 'influence') return { ...model, loads: [], results: undefined };
 
   const modal = analysis === 'modal';
-  return { ...model, loads: model.loads.filter((l) => MASS_KINDS.has(l.kind) === modal) };
+  const shown = { ...model, loads: model.loads.filter((l) => MASS_KINDS.has(l.kind) === modal) };
+  if (modal || !real) return shown;
+
+  const lc = toRaw(real);
+  return withAsides(withPartialPieces(shown, solver as { domain: LoadCase['domain'] }, lc), lc);
 };
 
 /** The node squares as the editor has always drawn them, px */
@@ -389,7 +532,7 @@ export const editorFit = (
     width: 0,
     fill: 'tone',
   }));
-  const items = [...buildStructureScene(model, editorSceneOptions(look, layers, 1, diagramScale)), ...marks];
+  const items = [...buildEditorScene(model, editorSceneOptions(look, layers, 1, diagramScale)), ...marks];
   // The room the drawing may take: no wider than its height allows at the least aspect, nor taller
   const innerW = Math.max(1, box.width - 2 * box.padding);
   const innerH = Math.max(1, box.height - 2 * box.padding);
@@ -440,7 +583,7 @@ export const editorCentred = (
 ): EditorFit => {
   const t = { s: scale, tx: 0, ty: 0 };
   const placed = resolveScene(
-    buildStructureScene(model, editorSceneOptions(look, layers, scale, diagramScale)),
+    buildEditorScene(model, editorSceneOptions(look, layers, scale, diagramScale)),
     t,
     editorResolveOptions(look, layers)
   ).bounds;
@@ -515,7 +658,7 @@ export const editorScene = (
   diagramScale?: DiagramScales,
   viewport?: { readonly width: number; readonly height: number }
 ): EditorFigure['scene'] => {
-  const items = buildStructureScene(model, editorSceneOptions(look, shown, transform.s, diagramScale));
+  const items = buildEditorScene(model, editorSceneOptions(look, shown, transform.s, diagramScale));
   const resolved = resolveScene(items, transform, { ...editorResolveOptions(look, shown), viewport });
   const { s, tx, ty } = transform;
   return {

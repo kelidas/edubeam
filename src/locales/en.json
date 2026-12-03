@@ -891,7 +891,7 @@
   "report": {
     "column": "Column",
     "row": "Row",
-    "cannotDraw": "The report cannot draw an imposed deformation, a load over part of an element or a load that is switched off. The results are in the drawing.",
+    "cannotDraw": "The report cannot draw an imposed deformation. The results are in the drawing.",
     "no_results": "Shown once the structure is solved",
     "guides": "Guide lines",
     "print": "Print",

@@ -891,7 +891,7 @@
   "report": {
     "column": "W kolumnie",
     "row": "W wierszu",
-    "cannotDraw": "Raport nie potrafi narysować wymuszonego odkształcenia, obciążenia na części pręta ani wyłączonego obciążenia. Wyniki są na rysunku.",
+    "cannotDraw": "Raport nie potrafi narysować wymuszonego odkształcenia. Wyniki są na rysunku.",
     "no_results": "Wyświetlane po rozwiązaniu konstrukcji",
     "guides": "Linie pomocnicze",
     "print": "Drukuj",

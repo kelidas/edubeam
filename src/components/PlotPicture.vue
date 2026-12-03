@@ -12,7 +12,6 @@
  */
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import {
-  buildStructureScene,
   PLOT_CSS,
   RESULT_LAYERS,
   resolveScene,
@@ -32,7 +31,14 @@ import { MouseMode } from '@/mouse';
 import PlotReadout from './PlotReadout.vue';
 import PlotShapes from './PlotShapes.vue';
 import type { PlotHit, PlotHits, PlotLabelHit } from './plotHit';
-import { editorResolveOptions, editorSceneOptions, editorTones, readEditorModel } from '@/utils/plotDrawing';
+import {
+  buildEditorScene,
+  editorResolveOptions,
+  editorSceneOptions,
+  editorTones,
+  readEditorModel,
+  type EditorModel,
+} from '@/utils/plotDrawing';
 import { themedColors, useThemeName } from '@/utils/theme';
 import { influenceItems, influenceLayers, influenceReadings } from '@/utils/plotInfluence';
 import { useEditorDiagramScales, useEditorLayers, useEditorLook, useInfluenceScene } from '@/utils/useEditorLook';
@@ -60,7 +66,7 @@ const projectStore = useProjectStore();
 const viewerStore = useViewerStore();
 
 /* ── The model, read again after every solve (each one replaces the diagnostics) ──────────── */
-const model = shallowRef<PlotModel | null>(null);
+const model = shallowRef<EditorModel | null>(null);
 const readModel = () => {
   try {
     model.value = readEditorModel(projectStore.solver, viewerStore.analysis);
@@ -203,7 +209,7 @@ const picture = computed((): Picture | null => {
   try {
     const lines = influence.value;
     const items = [
-      ...buildStructureScene(m, editorSceneOptions(look.value, shown, s, scales.value)),
+      ...buildEditorScene(m, editorSceneOptions(look.value, shown, s, scales.value)),
       ...(lines ? influenceItems(m, look.value, s, lines) : []),
     ];
     // No viewport: a label off screen now may be panned into view

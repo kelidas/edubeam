@@ -27,6 +27,7 @@ import SVGElementLoad from './svg/ElementLoad.vue';
 import SVGElementConcentratedLoad from './svg/ElementConcentratedLoad.vue';
 import SVGElementConcentratedDeformation from './svg/ElementConcentratedDeformation.vue';
 import SVGNodalLoad from './svg/NodalLoad.vue';
+import SVGInfluenceDiagram from './svg/InfluenceDiagram.vue';
 import SVGPrescribedDisplacement from './svg/PrescribedDisplacement.vue';
 import SVGNode from './svg/Node.vue';
 import SVGElement from './svg/Element.vue';
@@ -49,6 +50,8 @@ const props = withDefaults(
     showNodeLabels?: boolean;
     showElementLabels?: boolean;
     showDeformedShape?: boolean;
+    /** The influence lines, in their analysis */
+    showInfluenceLine?: boolean;
     showNormalForce?: boolean;
     showShearForce?: boolean;
     showMoments?: boolean;
@@ -128,6 +131,7 @@ const props = withDefaults(
     showNodeLabels: false,
     showElementLabels: false,
     showDeformedShape: false,
+    showInfluenceLine: false,
     showNormalForce: false,
     showShearForce: false,
     showMoments: false,
@@ -265,8 +269,13 @@ const plotDiagramScale = computed(() => ({
   w: props.modal ? undefined : defoScale.value * props.resultsScalePx,
 }));
 
+/** The case drawn: the influence lines' own in their analysis, the real loads otherwise */
+const shownCase = computed(
+  () => (props.analysis === 'influence' ? props.solver.loadCases[1] : null) ?? props.solver.loadCases[0]
+);
+
 const updateResultScales = () => {
-  if (!props.solver.loadCases[0].solved) return;
+  if (!shownCase.value.solved) return;
 
   let maxDefo = 0;
   let maxNormalForce = 0;
@@ -274,11 +283,11 @@ const updateResultScales = () => {
   let maxShearForce = 0;
 
   for (const beam of props.solver.domain.elements.values()) {
-    const def = (beam as Beam2D).computeGlobalDefl(props.solver.loadCases[0], 10);
+    const def = (beam as Beam2D).computeGlobalDefl(shownCase.value, 10);
 
-    const n = (beam as Beam2D).computeNormalForce(props.solver.loadCases[0], 10).N as number[];
-    const v = (beam as Beam2D).computeShearForce(props.solver.loadCases[0], 10).V as number[];
-    const m = (beam as Beam2D).computeBendingMoment(props.solver.loadCases[0], 10).M as number[];
+    const n = (beam as Beam2D).computeNormalForce(shownCase.value, 10).N as number[];
+    const v = (beam as Beam2D).computeShearForce(shownCase.value, 10).V as number[];
+    const m = (beam as Beam2D).computeBendingMoment(shownCase.value, 10).M as number[];
 
     maxDefo = Math.max(maxDefo, Math.abs(max(def.u)), Math.abs(min(def.u)), Math.abs(max(def.w)), Math.abs(min(def.w)));
 
@@ -554,8 +563,9 @@ defineExpose({ centerContent, fitContent, setView, update });
                 :show-shear-force="props.showShearForce"
                 :show-bending-moment="props.showMoments"
                 :show-label="props.showElementLabels"
-                :load-case="props.solver.loadCases[0]"
+                :load-case="shownCase"
                 :deformed-shape-multiplier="defoScale * props.resultsScalePx"
+                :smooth-deformed-shape="props.analysis !== 'influence'"
                 :normal-force-multiplier="normalForceScale * props.resultsScalePx"
                 :shear-force-multiplier="shearForceScale * props.resultsScalePx"
                 :bending-moment-multiplier="bendingMomentScale * props.resultsScalePx"
@@ -582,8 +592,9 @@ defineExpose({ centerContent, fitContent, setView, update });
                 :show-shear-force="props.showShearForce"
                 :show-bending-moment="props.showMoments"
                 :show-label="props.showElementLabels"
-                :load-case="props.solver.loadCases[0]"
+                :load-case="shownCase"
                 :deformed-shape-multiplier="defoScale * props.resultsScalePx"
+                :smooth-deformed-shape="props.analysis !== 'influence'"
                 :normal-force-multiplier="normalForceScale * props.resultsScalePx"
                 :shear-force-multiplier="shearForceScale * props.resultsScalePx"
                 :bending-moment-multiplier="bendingMomentScale * props.resultsScalePx"
@@ -594,6 +605,17 @@ defineExpose({ centerContent, fitContent, setView, update });
                 :convert-length="props.convertLength"
                 :font-size="props.fontSize"
                 :number-format="props.numberFormat"
+              />
+            </g>
+
+            <g v-if="props.showInfluenceLine && props.analysis === 'influence'">
+              <SVGInfluenceDiagram
+                v-for="(element, index) in props.elements"
+                :key="`element-influence-${index}`"
+                :element="element as Beam2D"
+                :scale="scale"
+                :result-label-mode="props.resultLabelMode"
+                :size-px="props.resultsScalePx"
               />
             </g>
 
@@ -630,7 +652,7 @@ defineExpose({ centerContent, fitContent, setView, update });
                   :show-reactions="props.showReactions"
                   :convert-force="props.convertForce"
                   :convert-moment="props.convertMoment"
-                  :load-case="props.solver.loadCases[0]"
+                  :load-case="shownCase"
                   :multiplier="defoScale * props.resultsScalePx"
                   :font-size="props.fontSize"
                   :number-format="props.numberFormat"
@@ -772,6 +794,21 @@ defineExpose({ centerContent, fitContent, setView, update });
         stroke-width: 1px;
       }
     }
+    &.influence-line .influence-reaction {
+      polyline,
+      path.hatch {
+        stroke: v-bind('drawn.reactions');
+        stroke-width: 1px;
+        fill: v-bind('drawn.reactions');
+        fill-opacity: 0.1;
+      }
+
+      path.hatch {
+        stroke-opacity: 0.55;
+        fill: none;
+      }
+    }
+
     .normal polyline {
       stroke: v-bind('drawn.normalForce');
       stroke-width: 1px;
@@ -1042,6 +1079,10 @@ defineExpose({ centerContent, fitContent, setView, update });
         fill: var(--eb-select-strong, rgb(0, 55, 149));
       }
     }
+  }
+
+  .influence-reaction text {
+    fill: v-bind('drawn.reactions');
   }
 
   .normal text {

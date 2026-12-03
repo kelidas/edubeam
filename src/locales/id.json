@@ -891,7 +891,7 @@
   "report": {
     "column": "Bersusun",
     "row": "Berjajar",
-    "cannotDraw": "Laporan tidak dapat menggambar deformasi paksa, beban pada sebagian elemen, atau beban yang dimatikan. Hasilnya ada pada gambar.",
+    "cannotDraw": "Laporan tidak dapat menggambar deformasi paksa. Hasilnya ada pada gambar.",
     "no_results": "Ditampilkan setelah struktur diselesaikan",
     "guides": "Garis bantu",
     "print": "Cetak",

@@ -49,7 +49,7 @@ const directionOf = (node: Node, dof: DofID): [number, number] => {
 };
 
 /** Reactions are positive upwards; one with no vertical part, along +x; a moment, as the solver's. */
-const ofReaction = (node: Node, dof: DofID, value: number): InfluenceSource => {
+export const ofReaction = (node: Node, dof: DofID, value: number): InfluenceSource => {
   if (dof === DofID.Ry) return { quantity: 'RM', divisor: -value };
 
   const [x, z] = directionOf(node, dof);

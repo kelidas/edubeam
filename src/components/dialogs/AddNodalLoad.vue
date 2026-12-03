@@ -85,12 +85,14 @@ watch(loadNodeId, () => {
   if (nodeBcs.value.size === 0 && appStore.workspace !== 'influence') {
     loadType.value = 'force';
   }
+  if (appStore.workspace === 'influence') formRef.value?.applyInfluenceDefaults();
 });
 
 onMounted(() => {
   if (props.type === 'displacement' || appStore.workspace === 'influence') {
     loadType.value = 'displacement';
   }
+  if (appStore.workspace === 'influence') formRef.value?.applyInfluenceDefaults();
 });
 
 const addNodalLoad = () => {

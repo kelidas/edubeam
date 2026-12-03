@@ -891,7 +891,7 @@
   "report": {
     "column": "Pod sebou",
     "row": "Vedle sebe",
-    "cannotDraw": "Protokol neumí vykreslit přetvoření, zatížení na části prvku ani vypnuté zatížení. Výsledky najdete ve výkresu.",
+    "cannotDraw": "Protokol neumí vykreslit přetvoření. Výsledky najdete ve výkresu.",
     "no_results": "Zobrazí se po vyřešení konstrukce",
     "guides": "Pomocné čáry",
     "print": "Tisk",

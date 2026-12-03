@@ -31,6 +31,8 @@ const props = defineProps<{
   resultLabelMode: ResultLabelMode;
   /** For the hover's copy: the element underneath already shows them. */
   withoutDegrees?: boolean;
+  /** The largest ordinate, px, where that is not the viewer's own (a picture to export). */
+  sizePx?: number;
 }>();
 
 const appStore = useAppStore();
@@ -46,7 +48,7 @@ const drawing = computed(() => {
   if (!of) return null;
 
   const unit = projectStore.influenceLineScales[isLengthOrdinate(of.quantity) ? 'length' : 'plain'];
-  const reach = unit * viewerStore.resultsScalePx_ * viewerStore.resultScale.influenceLine;
+  const reach = unit * (props.sizePx ?? viewerStore.resultsScalePx_) * viewerStore.resultScale.influenceLine;
   if (!(reach > 0)) return null;
 
   const style = viewerStore.diagramStyle;

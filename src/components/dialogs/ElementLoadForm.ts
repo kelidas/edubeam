@@ -1,6 +1,7 @@
 import { ref, computed, type Ref } from 'vue';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
+import { useViewerStore } from '@/store/viewer';
 import { parseFloat2, rangeRule } from '@/utils';
 import { newPointLoadPosition } from '@/utils/newEntityDefaults';
 import { presetFamily } from '@/utils/presetFamily';
@@ -191,8 +192,34 @@ export function useElementLoadForm(loadTypeRef: Ref<string>, targetElementIdRef:
    */
   const applyTypeDefaults = () => {
     if (['concentrated', 'concentrated_deformation'].includes(loadTypeRef.value)) resetPositionToDefault();
-    if (loadTypeRef.value === 'concentrated_deformation') my.value = '1';
+    if (loadTypeRef.value === 'concentrated_deformation') releaseFor('M');
   };
+
+  /**
+   * The unit movement whose deflected shape is the influence line as it is drawn: with positive
+   * ordinates up, the shape moves up where they are positive, and the movement is against its axis.
+   */
+  const releaseFor = (quantity: 'N' | 'V' | 'M') => {
+    const style = useViewerStore().diagramStyle;
+    const down = { N: style.normalOnDashedSide, V: style.shearOnDashedSide, M: style.momentOnTensionSide }[quantity];
+    const unit = down ? 1 : -1;
+
+    fx.value = quantity === 'N' ? String(unit) : '0';
+    fz.value = quantity === 'V' ? String(appStore.vertical(unit)) : '0';
+    my.value = quantity === 'M' ? String(unit) : '0';
+  };
+
+  /** Which of them is released, where it is only one; what the dialog's choice shows. */
+  const released = computed(() => {
+    const set = (
+      [
+        ['N', realFx.value],
+        ['V', realFz.value],
+        ['M', realMy.value],
+      ] as const
+    ).filter(([, value]) => value !== 0);
+    return set.length === 1 ? set[0][0] : null;
+  });
 
   /** Fills the inputs (display units) from an existing load (model units). */
   const setFromLoad = (load: BeamElementLoad) => {
@@ -362,6 +389,8 @@ export function useElementLoadForm(loadTypeRef: Ref<string>, targetElementIdRef:
     lcs,
     previewLoad,
     applyTypeDefaults,
+    releaseFor,
+    released,
     setFromLoad,
     applyToLoad,
     createLoad,

@@ -20,6 +20,26 @@
           />
         </v-col>
 
+        <!-- Which influence line: each quantity has its own movement -->
+        <v-btn-toggle
+          v-if="loadType === 'concentrated_deformation'"
+          :model-value="released"
+          class="my-2"
+          density="compact"
+          variant="outlined"
+          color="primary"
+          divided
+          @update:model-value="(q: 'N' | 'V' | 'M' | undefined) => q && releaseFor(q)"
+        >
+          <v-btn value="N" size="small">N</v-btn>
+          <v-btn value="V" size="small" class="text-none"
+            >V<sub>{{ appStore.axes.v }}</sub></v-btn
+          >
+          <v-btn value="M" size="small" class="text-none"
+            >M<sub>{{ appStore.axes.r }}</sub></v-btn
+          >
+        </v-btn-toggle>
+
         <template v-if="['udl', 'concentrated', 'concentrated_deformation'].includes(loadType)">
           <v-col cols="12" md="12">
             <v-text-field
@@ -245,6 +265,8 @@ const {
   lcs,
   previewLoad,
   applyTypeDefaults,
+  releaseFor,
+  released,
   setFromLoad,
   applyToLoad,
   createLoad,

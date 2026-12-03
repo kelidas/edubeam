@@ -723,7 +723,8 @@ withDefaults(
     </marker>
 
     <filter :id="`${id}-textLabel`" x="-2.5%" width="105%" y="0%" height="100%">
-      <feFlood style="flood-color: var(--eb-paper, white)" flood-opacity="0.8" />
+      <!-- The attribute is for the image export, which keeps no styles: without it the plate is black -->
+      <feFlood flood-color="white" style="flood-color: var(--eb-paper, white)" flood-opacity="0.8" />
     </filter>
   </defs>
 </template>

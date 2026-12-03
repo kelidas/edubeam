@@ -77,17 +77,12 @@ describe('a nodal load in a shared model', () => {
 });
 
 describe('what the plot drawing is trusted with', () => {
-  it('is the loads it knows, all of them on', () => {
+  it('is everything but an imposed deformation', () => {
     const solver = build();
     const lc = solver.loadCases[0];
-    const load = lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1], [0, 2], true);
-    expect(plotReadsLoads(lc)).toBe(true);
+    const load = lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1], [0, 2], true, 1);
     load.active = false;
-    expect(plotReadsLoads(lc)).toBe(false);
-    load.active = true;
-    load.from = 1;
-    expect(plotReadsLoads(lc)).toBe(false);
-    load.from = undefined;
+    expect(plotReadsLoads(lc)).toBe(true);
     lc.createBeamConcentratedDeformation('b', [0, 0, 1, 2], true);
     expect(plotReadsLoads(lc)).toBe(false);
   });

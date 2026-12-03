@@ -116,12 +116,13 @@ const {
   turnedNode,
   mark,
   axesAngle,
+  applyInfluenceDefaults,
   setFromLoad,
   applyToLoad,
   createLoad,
 } = useNodalLoadForm(loadType, nodeId);
 
-defineExpose({ nodeBcs, setFromLoad, applyToLoad, createLoad });
+defineExpose({ nodeBcs, applyInfluenceDefaults, setFromLoad, applyToLoad, createLoad });
 </script>
 
 <style scoped>
