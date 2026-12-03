@@ -75,6 +75,10 @@ const ARC = 24;
 /** The tallest a distributed load is drawn, and the shortest of its arrows that still shows. */
 const BAND = 46;
 const BAND_MIN = 10;
+/** The least a load that varies is drawn at its larger end, so that its slope shows */
+const SLOPE_MIN = 30;
+/** Shorter than this an arrow is all head: the outline alone shows the load there */
+const ARROW_MIN = 11;
 /** Between one load and the next past it, for the first one's number */
 const LABEL_ROOM = 18;
 const FONT = 14;
@@ -266,13 +270,19 @@ const bands = computed(() => {
 
       const arrows = [];
       const tails: Vec[] = [];
-      const lengthOf = (q: number) => BAND_MIN + ((BAND - BAND_MIN) * Math.abs(q)) / largestIntensity.value;
-
       // Straight out from the element, whatever angle its arrows meet it at: what counts is their reach across it
       const larger = Math.abs(qa) > Math.abs(qb) ? qa : qb;
       const across = (axis.x * normal.value.x + axis.y * normal.value.y) * Math.sign(larger);
       const side = -Math.sign(across);
-      const off = place(side, shape, lengthOf(larger) * Math.abs(across) + LABEL_ROOM) * side;
+      // One that varies is in proportion to its larger end, the shortest arrows too: a straight line of tails
+      const scaled = BAND_MIN + ((BAND - BAND_MIN) * Math.abs(larger)) / largestIntensity.value;
+      const largest = uniform ? scaled : Math.max(scaled, SLOPE_MIN);
+      const lengthOf = (q: number) => (largest * Math.abs(q)) / Math.abs(larger);
+      // Where it changes sign it reaches back as well: through the element, or short of what is below it
+      const back = qa * qb < 0 ? lengthOf(larger === qa ? qb : qa) * Math.abs(across) + LABEL_ROOM : 0;
+      const clear = place(side, shape, lengthOf(larger) * Math.abs(across) + back + LABEL_ROOM);
+      const through = back > 0 && clear === 0 && place(-side, shape, back) === 0;
+      const off = (through ? 0 : clear + back) * side;
       const out = { x: normal.value.x * off, y: normal.value.y * off };
       const base = (p: Vec): Vec => ({ x: p.x + out.x, y: p.y + out.y });
       const [baseA, baseB] = [base(a), base(b)];
@@ -282,43 +292,41 @@ const bands = computed(() => {
         const at = base({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
         const q = qa + t * (qb - qa);
 
-        if (Math.abs(q) <= largestIntensity.value * 1e-9) {
-          tails.push(at);
-          continue;
-        }
-
         const arrowLength = lengthOf(q);
         const direction = { x: axis.x * Math.sign(q), y: axis.y * Math.sign(q) };
         const arrow = forceArrow(at, direction, arrowLength, true);
 
-        arrows.push(arrow);
+        if (arrowLength >= ARROW_MIN || uniform) arrows.push(arrow);
         tails.push(arrow.from);
       }
 
-      const outline = tails.map((p) => `${p.x},${p.y}`).join(' ');
-      const fill = `${baseA.x},${baseA.y} ${outline} ${baseB.x},${baseB.y}`;
-      const away = (tail: Vec, at: Vec) => unit({ x: tail.x - at.x, y: tail.y - at.y });
+      const outline = [baseA, ...tails, baseB].map((p) => `${p.x},${p.y}`).join(' ');
+      const fill = outline;
+      // Past the tails, which at a zero end are on the load's own line
+      const past = (q: number): Vec => {
+        const sign = -Math.sign(q || larger);
+        return { x: axis.x * sign, y: axis.y * sign };
+      };
       // a third of the way along rather than in the middle, where a point load usually sits
       const third = Math.round((tails.length - 1) * 0.3);
       const middleTail = tails[third];
-      const middleAt = base(pointAt(shape.from + ((shape.to - shape.from) * third) / (tails.length - 1)));
       const texts: Text[] = uniform
         ? [
             {
               key: 'q',
-              label: labelBeyond(middleTail, away(middleTail, middleAt), 6),
+              label: labelBeyond(middleTail, past(qa), 6),
               text: show(Math.abs(qa), 'intensity'),
             },
           ]
         : [
             {
               key: 'qa',
-              label: labelBeyond(tails[0], away(tails[0], baseA), 6),
+              label: labelBeyond(tails[0], past(qa), 6),
               text: show(Math.abs(qa), 'intensity'),
             },
             {
               key: 'qb',
-              label: labelBeyond(tails.at(-1)!, away(tails.at(-1)!, baseB), 6),
+              label: labelBeyond(tails.at(-1)!, past(qb), 6),
               text: show(Math.abs(qb), 'intensity'),
             },
           ];
