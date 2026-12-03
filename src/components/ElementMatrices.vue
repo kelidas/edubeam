@@ -405,7 +405,12 @@ const copy = () => {
           <tbody>
             <tr v-for="(row, i) in view.grid" :key="i">
               <th class="text-left px-2 text-medium-emphasis font-weight-regular">{{ view.rows[i] }}</th>
-              <td v-for="(value, j) in row" :key="j" class="px-2" :class="{ 'bg-grey-lighten-4': square && i === j }">
+              <td
+                v-for="(value, j) in row"
+                :key="j"
+                class="px-2"
+                :class="{ 'diagonal font-weight-medium': square && i === j }"
+              >
                 <!-- b has no entry past the free block: NaN marks that, and it reads as a dash rather than a number -->
                 {{ Number.isNaN(value) ? '—' : show(value) }}
               </td>
@@ -427,6 +432,10 @@ const copy = () => {
 table td + td,
 table th + td,
 thead th + th {
-  border-left: 1px solid #dddddd;
+  border-left: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+/* Over the stripes and the hover of every table (main.scss), which are !important too */
+.v-table tbody td.diagonal {
+  background: rgb(var(--v-theme-panel-strong)) !important;
 }
 </style>
