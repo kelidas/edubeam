@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Beam2D, DofID, LinearStaticSolver, type LoadCase } from '@edubeam/fem';
-import { resolveScene, resolveUnits, type SceneItem } from '@edubeam/plot';
+import { readMember, resolveScene, resolveUnits, type SceneItem } from '@edubeam/plot';
 import { influenceDirection, influenceOf, influenceScales } from '@/utils/influenceLine';
-import { influenceAnchors, influenceItems } from '@/utils/plotInfluence';
+import { influenceAnchors, influenceItems, influenceReadings } from '@/utils/plotInfluence';
 import { readEditorModel, type EditorLook } from '@/utils/plotDrawing';
 import { DEFAULT_DIAGRAM_STYLE } from '@/utils/diagramStyle';
 
@@ -98,5 +98,24 @@ describe('influence lines drawn by plot', () => {
     const { scene } = build((lc) => lc.createBeamConcentratedDeformation('1', [0, 0, 1, 2], true));
     for (const anchor of influenceAnchors(scene, look)) expect(anchor.dx).toBeCloseTo(0, 9);
     for (const el of scene.elements) expect(influenceDirection(el, 'M', look.diagramStyle)[1]).toBe(1);
+  });
+
+  it('is read at the pointer as η, with both values at a step', () => {
+    const { solver, scene } = build((lc) => lc.createBeamConcentratedDeformation('1', [0, 1, 0, 2], true));
+    const reading = influenceReadings(readEditorModel(solver, 'influence'), look, scene)!;
+    const line = reading.lines.get('1')!;
+    const { values } = readMember(reading.model.results!.members['1'], 2, 0.1, 5);
+    expect(line.slot).toBe('V');
+    expect(line.text(values[line.slot])).toBe('η = -0.48 → 0.52');
+    // up on screen, whichever way an element points
+    expect(line.side).toBe(-1);
+    expect(reading.lines.get('2')!.side).toBe(1);
+  });
+
+  it('has the length unit for a moment', () => {
+    const { solver, scene } = build((lc) => lc.createBeamConcentratedDeformation('1', [0, 0, 1, 2], true));
+    const { lines, model } = influenceReadings(readEditorModel(solver, 'influence'), look, scene)!;
+    const { values } = readMember(model.results!.members['1'], 2, 0.1, 5);
+    expect(lines.get('1')!.text(values.M)).toBe('η = 1.03 m');
   });
 });

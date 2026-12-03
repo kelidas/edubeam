@@ -97,6 +97,7 @@ const memberLoad = (l: ToolLoad, at: number): PlotLoad | null => {
     case 'deformation':
       // Not plot's to draw: a ring where it would be, below
       return null;
+    case 'settlement':
     case 'mass':
       // Only ever on a node; a member previews none
       return null;
@@ -125,7 +126,9 @@ const ghost = computed((): { model: PlotModel; layers: ReadonlySet<PlotLayer> } 
           ? [{ kind: 'nodalMoment', node: id, my: l.my }]
           : l.kind === 'mass'
             ? [{ kind: 'nodalMass', node: id, mass: l.mass }]
-            : []
+            : l.kind === 'settlement'
+              ? [{ kind: 'prescribed', node: id, dx: l.dx, dz: l.dz, ry: l.ry }]
+              : []
     );
     return { model: { nodes: [plotNode(t.node)], members: [], loads }, layers: new Set<PlotLayer>(['loads']) };
   }

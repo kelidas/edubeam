@@ -7,11 +7,13 @@ import {
   BeamTemperatureLoad,
   DofID,
   NodalLoad,
+  PrescribedDisplacement,
   type Beam2D,
   type LoadCase,
   type Node,
 } from '@edubeam/fem';
 import type { Snap, SnapTakes } from '@/utils/snap';
+import { inPlaneValues } from '@/utils/dofValues';
 import { globalToNode, nodeToGlobal } from '@/utils/nodalLcs';
 
 /** What a support or load tool click lands on: a node, or a member at a distance along it, m */
@@ -19,7 +21,7 @@ export type ToolTarget = { readonly node: Node } | { readonly beam: Beam2D; read
 
 /** The kinds of load the load tool puts on */
 export type ToolLoadKind =
-  'force' | 'moment' | 'udl' | 'trapezoidal' | 'temperature' | 'mass' | 'memberMass' | 'deformation';
+  'force' | 'moment' | 'udl' | 'trapezoidal' | 'temperature' | 'mass' | 'memberMass' | 'deformation' | 'settlement';
 
 /**
  * The load tool's load, SI, z down. A force or a distributed load on a member is in the member's
@@ -41,6 +43,8 @@ export type ToolLoad =
   | { readonly kind: 'mass'; readonly mass: number }
   /** An imposed deformation of a member's section, dragged to another place: m, m and rad */
   | { readonly kind: 'deformation'; readonly values: readonly [number, number, number]; readonly local: boolean }
+  /** A movement imposed on a support, dragged to another: along the support's own axes, m and rad */
+  | { readonly kind: 'settlement'; readonly dx: number; readonly dz: number; readonly ry: number }
   /** A mass spread along a member, kg/m */
   | { readonly kind: 'memberMass'; readonly mass: number };
 
@@ -61,6 +65,8 @@ const valuesOf = (load: ToolLoad): number[] => {
       return [load.uniform, load.gradient];
     case 'deformation':
       return [...load.values];
+    case 'settlement':
+      return [load.dx, load.dz, load.ry];
     case 'mass':
     case 'memberMass':
       return [load.mass];
@@ -84,6 +90,16 @@ export const toolLoadFits = (target: ToolTarget, load: ToolLoad): boolean => {
   if (values.some((v) => !Number.isFinite(v)) || values.every((v) => v === 0)) return false;
   // A mass is a mass: it has no direction to make a negative one mean anything
   if ((load.kind === 'mass' || load.kind === 'memberMass') && !(load.mass > 0)) return false;
+  // Only a support that holds the node that way can move it that way
+  if (load.kind === 'settlement') {
+    if (!('node' in target)) return false;
+    const { bcs } = target.node;
+    return (
+      (load.dx === 0 || bcs.has(DofID.Dx)) &&
+      (load.dz === 0 || bcs.has(DofID.Dz)) &&
+      (load.ry === 0 || bcs.has(DofID.Ry))
+    );
+  }
   // A node held in x and z cannot move: a mass there would never swing, so it is not offered
   if (load.kind === 'mass') return 'node' in target && canMove(target.node);
   return (!ALONG_MEMBER.has(load.kind) && load.kind !== 'deformation') || 'beam' in target;
@@ -102,6 +118,8 @@ export const putToolLoad = (lc: LoadCase, target: ToolTarget, load: ToolLoad): v
     else if (load.kind === 'moment')
       lc.createNodalLoad(label, { [DofID.Dx]: 0, [DofID.Dz]: 0, [DofID.Ry]: load.my }, false);
     else if (load.kind === 'mass') lc.createNodalMass(label, load.mass);
+    else if (load.kind === 'settlement')
+      lc.createPrescribedDisplacement(label, { [DofID.Dx]: load.dx, [DofID.Dz]: load.dz, [DofID.Ry]: load.ry });
     return;
   }
 
@@ -134,6 +152,7 @@ export const putToolLoad = (lc: LoadCase, target: ToolTarget, load: ToolLoad): v
     case 'memberMass':
       lc.createBeamMass(label, load.mass);
       return;
+    case 'settlement':
     case 'mass':
       // Only on a node: a member has no point to hang it from but its nodes
       return;
@@ -143,7 +162,7 @@ export const putToolLoad = (lc: LoadCase, target: ToolTarget, load: ToolLoad): v
 /* ── Moving a load already on the model ─────────────────────────────────────────────────────── */
 
 /** A load of the model that can be dragged to another place */
-export type MovableLoad = NodalLoad | BeamElementLoad;
+export type MovableLoad = NodalLoad | BeamElementLoad | PrescribedDisplacement;
 
 /** A load at one place along a member, the fourth of its values */
 const isAtPoint = (load: MovableLoad): load is BeamConcentratedLoad | BeamConcentratedDeformation =>
@@ -151,7 +170,11 @@ const isAtPoint = (load: MovableLoad): load is BeamConcentratedLoad | BeamConcen
 
 /** What a dragged load can go on: a nodal load on another node, a member's load on a member */
 export const movableTakes = (load: MovableLoad): SnapTakes =>
-  load instanceof NodalLoad ? 'node' : isAtPoint(load) ? 'member' : 'whole-member';
+  load instanceof NodalLoad || load instanceof PrescribedDisplacement
+    ? 'node'
+    : isAtPoint(load)
+      ? 'member'
+      : 'whole-member';
 
 /**
  * The load as the tool's loads, to preview it where it would be dropped: a nodal or point load
@@ -168,6 +191,10 @@ export const asToolLoads = (load: MovableLoad): ToolLoad[] => {
       ...(fx !== 0 || fz !== 0 ? [{ kind: 'force', fx, fz, local: false } as const] : []),
       ...(my !== 0 ? [{ kind: 'moment', my } as const] : []),
     ];
+  }
+  if (load instanceof PrescribedDisplacement) {
+    const { 0: dx, 2: dz, 4: ry } = inPlaneValues(load.prescribedValues);
+    return [{ kind: 'settlement', dx, dz, ry }];
   }
   if (load instanceof BeamConcentratedLoad) {
     const [fx = 0, fz = 0, my = 0] = load.values;
@@ -214,6 +241,11 @@ export const moveLoad = (load: MovableLoad, target: ToolTarget): boolean => {
     load.target = String(target.node.label);
     return true;
   }
+  if (load instanceof PrescribedDisplacement) {
+    if (!('node' in target) || target.node.label === load.target) return false;
+    load.target = String(target.node.label);
+    return true;
+  }
   if (!('beam' in target)) return false;
   const label = String(target.beam.label);
   if (isAtPoint(load)) {
@@ -225,4 +257,42 @@ export const moveLoad = (load: MovableLoad, target: ToolTarget): boolean => {
   if (label === load.target) return false;
   load.target = label;
   return true;
+};
+
+/** The same load once more, where it is: nothing but its name is left behind. */
+const duplicate = (lc: LoadCase, load: MovableLoad): MovableLoad | null => {
+  const { target } = load;
+  if (load instanceof NodalLoad) return lc.createNodalLoad(target, { ...load.values }, load.lcs);
+  if (load instanceof PrescribedDisplacement)
+    return lc.createPrescribedDisplacement(target, { ...load.prescribedValues });
+  if (load instanceof BeamConcentratedLoad) return lc.createBeamConcentratedLoad(target, [...load.values], load.lcs);
+  if (load instanceof BeamConcentratedDeformation)
+    return lc.createBeamConcentratedDeformation(target, [...load.values], load.lcs);
+  if (load instanceof BeamElementTrapezoidalEdgeLoad)
+    return lc.createBeamElementTrapezoidalEdgeLoad(
+      target,
+      [...load.startValues],
+      [...load.endValues],
+      load.lcs,
+      load.from,
+      load.to
+    );
+  if (load instanceof BeamElementUniformEdgeLoad)
+    return lc.createBeamElementUniformEdgeLoad(target, [...load.values], load.lcs);
+  if (load instanceof BeamTemperatureLoad) return lc.createBeamTemperatureLoad(target, [...load.values]);
+  return null;
+};
+
+/** Puts a copy of the load on the target, leaving it where it is; where `moveLoad` would not, nothing. */
+export const copyLoad = (lc: LoadCase, load: MovableLoad, target: ToolTarget): boolean => {
+  const lists = [lc.nodalLoadList, lc.elementLoadList, lc.prescribedBC] as unknown[][];
+  const before = lists.map((list) => list.length);
+  const copy = duplicate(lc, load);
+  if (!copy) return false;
+
+  copy.active = load.active;
+  if (moveLoad(copy, target)) return true;
+
+  lists.forEach((list, i) => list.splice(before[i]));
+  return false;
 };

@@ -83,6 +83,7 @@ import {
   movableTakes,
   putToolLoad,
   toolLoadFits,
+  copyLoad,
   toolTakes,
   targetOf,
   type MovableLoad,
@@ -2629,6 +2630,7 @@ const mouseMove = (e: PointerEvent) => {
 
   updatePointerPosition(e);
 
+  copying.value = loadDrag.value !== null && (e.ctrlKey || e.metaKey);
   if (loadDrag.value && appStore.mouseMode === MouseMode.MOVING) moveDraggedLoad(e);
 
   if (windowDrag.value) {
@@ -2967,7 +2969,7 @@ const placeAtPointer = (e: PointerEvent) => {
  * step; a drop where it cannot go, or Esc, leaves it where it was.
  */
 type LoadDrag = {
-  readonly kind: 'nodal' | 'element';
+  readonly kind: 'nodal' | 'element' | 'prescribed';
   /** The load itself, not its place in the list: an undo or a delete during the drag moves the others */
   readonly load: MovableLoad;
   started: boolean;
@@ -2981,6 +2983,8 @@ type LoadDrag = {
   };
 };
 const loadDrag = ref<LoadDrag | null>(null);
+/** Ctrl (or Cmd) is held during a drag: what is dropped is a copy */
+const copying = ref(false);
 /** The load a finger is on, until its long press lifts it or the finger leaves */
 let touchedLoad: { readonly kind: LoadDrag['kind']; readonly load: MovableLoad; readonly pointerId: number } | null =
   null;
@@ -3003,10 +3007,15 @@ const liftLoad = (x: number, y: number, element: Beam2D | null): boolean => {
 };
 
 /** The dragged load, while it is still in the model: one an undo or a delete took away is not dropped */
+const loadList = (kind: LoadDrag['kind']): readonly MovableLoad[] => {
+  const lc = viewerLoadCase.value;
+  return kind === 'nodal' ? lc.nodalLoadList : kind === 'element' ? lc.elementLoadList : lc.prescribedBC;
+};
+
 const draggedLoadOf = (d: LoadDrag | null): MovableLoad | undefined => {
   if (d === null) return undefined;
   const lc = viewerLoadCase.value;
-  const list: readonly MovableLoad[] = d.kind === 'nodal' ? lc.nodalLoadList : lc.elementLoadList;
+  const list = loadList(d.kind);
   return list.find((l) => toRaw(l) === toRaw(d.load));
 };
 
@@ -3022,8 +3031,7 @@ const draggedLoad = computed(() => {
 /** A press on a load: a mouse's arms the drag, a finger's waits for its long press. Not while a placing mode owns the canvas. */
 const pressLoad = (e: PointerEvent, kind: LoadDrag['kind'], index: number) => {
   if (e.button !== 0 || activeAddMode.value || appStore.inViewerMode) return;
-  const lc = viewerLoadCase.value;
-  const load = kind === 'nodal' ? lc.nodalLoadList[index] : lc.elementLoadList[index];
+  const load = loadList(kind)[index];
   if (!load) return;
   if (e.pointerType === 'mouse') loadDrag.value = { kind, load, started: false };
   else touchedLoad = { kind, load, pointerId: e.pointerId };
@@ -3032,6 +3040,7 @@ const onPlotLoadPress = (e: PointerEvent) => {
   const hit = plotLoadAt(e);
   if (hit?.kind === 'nodalLoad') pressLoad(e, 'nodal', hit.index);
   else if (hit?.kind === 'elementLoad') pressLoad(e, 'element', hit.index);
+  else if (hit?.kind === 'prescribed') pressLoad(e, 'prescribed', hit.index);
 };
 
 const moveDraggedLoad = (e: PointerEvent) => {
@@ -3041,14 +3050,15 @@ const moveDraggedLoad = (e: PointerEvent) => {
   hideTooltip(false);
 };
 
-/** Drops the dragged load where the pointer is */
-const dropLoad = (d: LoadDrag) => {
+/** Drops the dragged load where the pointer is: with Ctrl (or Cmd) held, a copy of it */
+const dropLoad = (d: LoadDrag, copy: boolean) => {
   const load = draggedLoadOf(d);
   if (!d.started || !load) return;
   const target = targetOf(snapNow(movableTakes(load)));
   if (!target || !asToolLoads(load).every((l) => toolLoadFits(target, l))) return;
   executeModelMutationWithUndo(() => {
-    if (moveLoad(load, target)) setUnsolved();
+    const done = copy ? copyLoad(viewerLoadCase.value, load, target) : moveLoad(load, target);
+    if (done) setUnsolved();
   });
 };
 
@@ -3321,7 +3331,7 @@ const onMouseUp = (e: PointerEvent) => {
   if (drag?.lifted) {
     pressTaken = false;
     appStore.mouseMode = MouseMode.NONE;
-    if (drag.started) dropLoad(drag);
+    if (drag.started) dropLoad(drag, e.ctrlKey || e.metaKey);
     else openCanvasMenu(drag.lifted.x, drag.lifted.y, drag.lifted.element);
     return;
   }
@@ -3381,7 +3391,7 @@ const onMouseUp = (e: PointerEvent) => {
 
   if (appStore.mouseMode === MouseMode.MOVING) {
     if (drag) {
-      dropLoad(drag);
+      dropLoad(drag, e.ctrlKey || e.metaKey);
     } else if (intersected.value.type === 'node') {
       moveNode();
     } else if (intersected.value.type === 'dimension-point') {
@@ -4568,7 +4578,7 @@ defineExpose({ centerContent, fitContent });
           '--filter-text-label': markerTextLabel,
           '--colors-loads': colors.loads,
         }"
-        :class="{ 'plot-renderer': plotRendererReady, 'load-dragging': loadDrag?.started }"
+        :class="{ 'plot-renderer': plotRendererReady, 'load-dragging': loadDrag?.started, 'load-copying': copying }"
         @click.right.prevent="openCtxMenu($event)"
         @pointermove="mouseMove"
         @pointerdown="onMouseDown"
@@ -4866,6 +4876,7 @@ defineExpose({ centerContent, fitContent });
                   hideTooltip();
                   plotHoveredLoad = null;
                 "
+                @pointerdown="pressLoad($event, 'prescribed', index)"
                 @pointerup="onPrescribedBCClick($event, index)"
                 @dblclick="
                   openModal(EditNodalLoadDialog, { index, type: 'displacement' });
@@ -5128,6 +5139,7 @@ defineExpose({ centerContent, fitContent });
                     hideTooltip();
                     plotHoveredLoad = null;
                   "
+                  @pointerdown="pressLoad($event, 'prescribed', index)"
                   @pointerup="onPrescribedBCClick($event, index)"
                   @dblclick="
                     openModal(EditNodalLoadDialog, { index, type: 'displacement' });
@@ -5200,7 +5212,7 @@ defineExpose({ centerContent, fitContent });
             :diagram-style="viewerStore.diagramStyle"
           />
           <SVGUnitForce
-            v-if="unitForceAt && !isZooming && viewerStore.drawInfluenceLine"
+            v-if="unitForceAt && !isZooming && viewerStore.drawInfluenceLine && !(plotMode && viewerStore.showReadout)"
             :label="unitForceAt.label"
             :x="unitForceAt.x"
             :scale="scale"
@@ -6162,6 +6174,11 @@ defineExpose({ centerContent, fitContent });
 .load-dragging,
 .load-dragging * {
   cursor: grabbing !important;
+}
+
+.load-dragging.load-copying,
+.load-dragging.load-copying * {
+  cursor: copy !important;
 }
 
 /* Undo and redo are 40 px for a finger (see the coarse pointer rules above) */

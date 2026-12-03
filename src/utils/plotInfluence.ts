@@ -138,6 +138,59 @@ export const influenceItems = (
   });
 };
 
+/** A member's line for the readout at the pointer: the diagram it is handed over as, and how it is drawn */
+export interface InfluenceReading {
+  slot: 'N' | 'V' | 'M';
+  tone: Tone;
+  /** Which way positive ordinates are drawn, along the member's local z */
+  side: 1 | -1;
+  /** px per unit ordinate */
+  k: number;
+  text: (value: { left: number; right: number }) => string;
+}
+
+const TONES = { N: 'normal', V: 'shear', M: 'moment' } as const;
+
+/** The model with every line in its slot, in the member's own direction, and how to read each. */
+export const influenceReadings = (
+  base: PlotModel,
+  look: EditorLook,
+  { elements, loadCase, influence, reach, convertLength }: InfluenceScene
+): { model: PlotModel; lines: ReadonlyMap<string, InfluenceReading> } | null => {
+  if (!loadCase.solved) return null;
+
+  const members: Record<string, MemberResults> = {};
+  const lines = new Map<string, InfluenceReading>();
+
+  for (const element of elements) {
+    const id = String(element.label);
+    const source = influence.lines.get(id);
+    if (!source) continue;
+
+    const { layer: slot, tone } = SLOTS[source.quantity];
+    const isLength = isLengthOrdinate(source.quantity);
+    const line = along(element, loadCase, (x) => influenceAt(element, loadCase, source, x));
+    members[id] = { N: ZERO, V: ZERO, M: ZERO, u: ZERO, w: ZERO, [slot]: line };
+
+    const geo = element.computeGeo();
+    const [nx, nz] = influenceDirection(element, source.quantity, look.diagramStyle);
+    const write = (value: number) => look.numberFormat.format(Math.abs(value) < 5e-9 ? 0 : value);
+    lines.set(id, {
+      slot,
+      tone: tone ?? TONES[slot],
+      side: nx * -geo.dz + nz * geo.dx > 0 ? 1 : -1,
+      k: isLength ? reach.length : reach.plain,
+      text: ({ left, right }) => {
+        const [a, b] = [left, right].map((value) => write(isLength ? convertLength(value) : value));
+        const unit = isLength ? ` ${look.units.length.symbol}` : '';
+        return `η = ${a === b ? a : `${a} → ${b}`}${unit}`;
+      },
+    });
+  }
+
+  return { model: { ...base, results: { members, reactions: [] } }, lines };
+};
+
 /** The layers those items are in, which the labels are placed by */
 export const influenceLayers = (influence: Influence): PlotLayer[] => [
   ...new Set([...influence.lines.values()].map((source) => SLOTS[source.quantity].layer)),

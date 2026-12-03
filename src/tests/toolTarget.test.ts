@@ -4,7 +4,7 @@ import { BeamConcentratedLoad, BeamElementUniformEdgeLoad, DofID } from '@edubea
 import { useProjectStore } from '@/store/project';
 import { applyNodeLcsAngle } from '@/utils';
 import type { Beam2D, Node } from '@edubeam/fem';
-import { asToolLoads, movableTakes, moveLoad, putToolLoad, targetOf, toolLoadFits } from '@/utils/toolTarget';
+import { asToolLoads, copyLoad, movableTakes, moveLoad, putToolLoad, targetOf, toolLoadFits } from '@/utils/toolTarget';
 import { snapPoint, type ModelPoint, type SnapTakes } from '@/utils/snap';
 
 /** What a click lands on, as the viewer works it out: the snap engine's point, as a tool's target */
@@ -229,5 +229,48 @@ describe('moving a load already on the model', () => {
     expect(toolLoadFits({ node: store.solver.domain.nodes.get('1')! }, shown)).toBe(false);
     expect(moveLoad(load, { beam: b, at: 1.5 })).toBe(true);
     expect([load.target, ...load.values]).toEqual(['b', 0, 0, 1, 1.5]);
+  });
+
+  it('moves a support’s imposed movement to a support that can make it', () => {
+    const store = build();
+    const { nodes } = store.solver.domain;
+    const bc = store.solver.loadCases[0].createPrescribedDisplacement('1', { [DofID.Dz]: 0.01 });
+    const [shown] = asToolLoads(bc);
+
+    expect(movableTakes(bc)).toBe('node');
+    expect(toolLoadFits({ node: nodes.get('2')! }, shown)).toBe(true);
+    // held by nothing
+    expect(toolLoadFits({ node: nodes.get('3')! }, shown)).toBe(false);
+    expect(toolLoadFits({ node: nodes.get('2')! }, { ...shown, dx: 0.01 } as typeof shown)).toBe(false);
+    expect(moveLoad(bc, { node: nodes.get('2')! })).toBe(true);
+    expect(bc.target).toBe('2');
+  });
+
+  it('copies a load, leaving the first one be', () => {
+    const store = build();
+    const lc = store.solver.loadCases[0];
+    const [a, b] = store.beams;
+    const ramp = lc.createBeamElementTrapezoidalEdgeLoad('a', [0, 1], [0, 2], true, 1, 3);
+    ramp.active = false;
+
+    expect(copyLoad(lc, ramp, { beam: b, at: 0 })).toBe(true);
+    expect(lc.elementLoadList.map((l) => l.target)).toEqual(['a', 'b']);
+    expect(lc.elementLoadList[1]).toMatchObject({
+      startValues: [0, 1],
+      endValues: [0, 2],
+      from: 1,
+      to: 3,
+      active: false,
+    });
+    // not its own
+    expect((lc.elementLoadList[1] as typeof ramp).startValues).not.toBe(ramp.startValues);
+
+    const bc = lc.createPrescribedDisplacement('1', { [DofID.Dz]: 0.01 });
+    expect(copyLoad(lc, bc, { node: store.solver.domain.nodes.get('2')! })).toBe(true);
+    expect(lc.prescribedBC.map((l) => l.target)).toEqual(['1', '2']);
+
+    // where it already is, there is nothing to copy
+    expect(copyLoad(lc, ramp, { beam: a, at: 0 })).toBe(false);
+    expect(lc.elementLoadList).toHaveLength(2);
   });
 });

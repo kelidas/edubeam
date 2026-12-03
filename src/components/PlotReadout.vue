@@ -34,6 +34,8 @@ import {
   type Reading,
   type TrailPoint,
 } from './plotNodeIntent';
+import { EDITOR_SIZES } from '@/utils/plotDrawing';
+import type { InfluenceReading } from '@/utils/plotInfluence';
 
 const props = defineProps<{
   model: PlotModel;
@@ -60,6 +62,8 @@ const props = defineProps<{
   member?: string | null;
   /** The diagrams pointed at, whose values alone are read; on the member's line, all on show */
   quantities?: readonly ReadoutQuantity[] | null;
+  /** Influence lines in place of the results: each member's own one is read, and no other */
+  lines?: ReadonlyMap<string, InfluenceReading> | null;
 }>();
 
 const emit = defineEmits<{
@@ -68,13 +72,19 @@ const emit = defineEmits<{
   travelling: [travelling: boolean];
 }>();
 
-/** What is read: the diagrams pointed at, or everything on show */
-const readQuantities = computed(() =>
-  props.quantities ? props.shown.filter((q) => props.quantities!.includes(q)) : props.shown
-);
-
 const root = ref<SVGGElement | null>(null);
 const readout = shallowRef<Readout | null>(null);
+/** What is read: the diagrams pointed at, or everything on show */
+/** The influence line of the member read, where that is what is read */
+const lineOf = (member: string | null | undefined) => (member ? (props.lines?.get(member) ?? null) : null);
+const readQuantities = computed((): readonly ReadoutQuantity[] =>
+  props.lines
+    ? [lineOf(props.member ?? readout.value?.member)?.slot].filter((q) => q !== undefined)
+    : props.quantities
+      ? props.shown.filter((q) => props.quantities!.includes(q))
+      : props.shown
+);
+
 /** The editor's visible area in the drawing's px, for keeping the tags inside it */
 const viewport = shallowRef<{ minX: number; minY: number; maxX: number; maxY: number } | undefined>(undefined);
 const t = computed(() => ({ s: props.scale, tx: 0, ty: 0 }));
@@ -241,10 +251,20 @@ const view = computed(() => {
     project(t.value, { x: f.x, z: f.z, dx: 0, dy: 0 }),
     project(t.value, { x: f.x + f.tx * f.length, z: f.z + f.tz * f.length, dx: 0, dy: 0 }),
   ] as const;
-  const marks = readoutMarks(props.model, t.value, r, readQuantities.value, props.k, sides.value);
+  const line = lineOf(r.member);
+  const marks = line
+    ? readoutMarks(
+        props.model,
+        t.value,
+        r,
+        [line.slot],
+        { ...props.k, [line.slot]: line.k },
+        { ...sides.value, [line.slot]: line.side }
+      ).map((mark) => ({ ...mark, tone: line.tone }))
+    : readoutMarks(props.model, t.value, r, readQuantities.value, props.k, sides.value);
   // One tag a quantity, at its farther tip where a step has two
   const readings = readQuantities.value.flatMap((q) => {
-    const own = marks.filter((mk) => mk.tone === TONE[q]);
+    const own = marks.filter((mk) => mk.tone === (line?.tone ?? TONE[q]));
     if (own.length === 0) return [];
     const mark = own.reduce((a, b) =>
       Math.hypot(b.to[0] - b.from[0], b.to[1] - b.from[1]) > Math.hypot(a.to[0] - a.from[0], a.to[1] - a.from[1])
@@ -252,12 +272,29 @@ const view = computed(() => {
         : a
     );
     const write = q === 'w' ? props.displacementText : undefined;
+    if (line) return [{ mark, text: line.text(r.values[line.slot]) }];
     return [{ mark, text: formatReadout(r, q, props.units, props.numberFormat, write) }];
   });
   const station = `${r.member}, x = ${new Intl.NumberFormat(props.numberFormat.resolvedOptions().locale, {
     maximumFractionDigits: 2,
   }).format(r.x * props.units.length.scale)} ${props.units.length.symbol}`;
-  const tags = placeReadoutTags(readings, station, ends, [r.px, r.py], props.fontSize - 1, viewport.value);
+  // The unit force has a tag of its own at its tail, which the others keep clear of
+  const force = line
+    ? [
+        {
+          mark: { tone: 'ink' as const, from: [r.px, r.py] as const, to: [r.px, r.py - FORCE] as const },
+          text: 'F = 1',
+        },
+      ]
+    : [];
+  const tags = placeReadoutTags(
+    [...force, ...readings],
+    station,
+    ends,
+    [r.px, r.py],
+    props.fontSize - 1,
+    viewport.value
+  );
   // A tag stepped out past other tags gets a thin line back to its point
   const leaders = tags.flatMap((tag) => {
     const nx = Math.min(Math.max(tag.at[0], tag.x), tag.x + tag.w);
@@ -266,7 +303,7 @@ const view = computed(() => {
       ? [{ tone: tag.tone, from: tag.at, to: [nx, ny] as const }]
       : [];
   });
-  return { r, marks, tags, leaders };
+  return { r, marks, tags, leaders, unitForce: line !== null };
 });
 
 // An edit, undo or a tool taken up under a resting pointer: the values read were the old model's.
@@ -282,6 +319,9 @@ watch(
   (reading) => emit('reading', reading)
 );
 onBeforeUnmount(() => emit('reading', false));
+
+/** The unit force's arrow, px */
+const FORCE = EDITOR_SIZES.pointArrow + 8;
 
 const TONE: Record<ReadoutQuantity, Tone> = { N: 'normal', V: 'shear', M: 'moment', w: 'deformed' };
 const colour = (tone: Tone | 'paper') => `var(--ebp-${tone})`;
@@ -312,6 +352,11 @@ const colour = (tone: Tone | 'paper') => `var(--ebp-${tone})`;
         stroke-width="1"
         stroke-opacity="0.6"
       />
+      <!-- The unit force whose effect the ordinate is, standing at the point read -->
+      <g v-if="view.unitForce" :transform="`translate(${view.r.px} ${view.r.py})`" :fill="colour('ink')">
+        <line x1="0" :y1="-FORCE" x2="0" y2="-8" :stroke="colour('ink')" :stroke-width="EDITOR_SIZES.pointShaft" />
+        <polygon points="0,0 -4.5,-9 4.5,-9" />
+      </g>
       <circle :cx="view.r.px" :cy="view.r.py" r="3" :fill="colour('ink')" />
       <circle
         v-for="(m, i) in view.marks"

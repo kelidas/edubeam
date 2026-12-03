@@ -34,7 +34,7 @@ import PlotShapes from './PlotShapes.vue';
 import type { PlotHit, PlotHits, PlotLabelHit } from './plotHit';
 import { editorResolveOptions, editorSceneOptions, editorTones, readEditorModel } from '@/utils/plotDrawing';
 import { themedColors, useThemeName } from '@/utils/theme';
-import { influenceItems, influenceLayers } from '@/utils/plotInfluence';
+import { influenceItems, influenceLayers, influenceReadings } from '@/utils/plotInfluence';
 import { useEditorDiagramScales, useEditorLayers, useEditorLook, useInfluenceScene } from '@/utils/useEditorLook';
 
 const props = defineProps<{
@@ -97,6 +97,12 @@ const colors = computed(() =>
   toneVars(editorTones(themedColors(viewerStore.colors, themeName.value), themeName.value))
 );
 const colour = (tone: Tone | 'paper') => `var(--ebp-${tone})`;
+
+/** What the values at the pointer are read off: the results, or the influence lines */
+const influenceReading = computed(() =>
+  influence.value && model.value ? influenceReadings(model.value, look.value, influence.value) : null
+);
+const readableModel = computed(() => influenceReading.value?.model ?? (model.value?.results ? model.value : null));
 
 const RESULT_GROUPS: ReadonlySet<string> = new Set(['N', 'V', 'M']);
 
@@ -343,8 +349,9 @@ onBeforeUnmount(() => emit('ready', false));
       />
     </g>
     <PlotReadout
-      v-if="model?.results"
-      :model="model"
+      v-if="readableModel"
+      :model="readableModel"
+      :lines="influenceReading?.lines ?? null"
       :scale="s0"
       :shown="readable"
       :k="scales"
