@@ -1624,6 +1624,8 @@ const isMousePointer = (e: MouseEvent | PointerEvent) =>
 const showEntityTooltip = (e: MouseEvent, details: EntityDetails) => {
   // A tool putting a point down shows what it snaps to right there; a tooltip would cover it
   if (snapTakes.value !== null) return;
+  // The open panel says it already, and would cover it
+  if (projectStore.selection.type !== null) return;
   const tt = tooltip.value as HTMLElement;
   const tooltipContent = tt.querySelector('.content') as HTMLElement;
 
@@ -1642,7 +1644,11 @@ const shownDisplacement = (value: number) => formatDisplacementLabel(value, appS
 
 const buildElementDetails = (el: Beam2D, e?: MouseEvent): EntityDetails => ({
   title: `${t('common.element')} ${escapeHtml(el.label)}`,
-  body: [`CS=${escapeHtml(el.cs)}, Mat=${escapeHtml(el.mat)}`, ...(e ? ordinateRows(el, e) : [])].join('<br>'),
+  body: [
+    `CS=${escapeHtml(el.cs)}, Mat=${escapeHtml(el.mat)}`,
+    `l = ${shownValue(appStore.convertLength(el.computeGeo().l))} ${appStore.units.Length}`,
+    ...(e ? ordinateRows(el, e) : []),
+  ].join('<br>'),
 });
 
 /** Where the unit force stands whose effect is being read: the point of the structure under the mouse. */
@@ -2062,19 +2068,13 @@ const clampSelectionPanel = () => {
 };
 
 /**
- * Whether the open panel was opened by a finger. A mouse reads the same properties from the hover
- * tooltip, so it is only the pointers that get no tooltip that need them in the panel.
- */
-const selectionOpenedByTouch = ref(false);
-
-/**
  * Opens the selection panel at the point that was clicked or tapped, rather than at the item: the
  * handle of an element spans the whole beam, and its box would put the panel far from the pointer.
  */
 const placeSelectionPanel = (e: MouseEvent) => {
-  selectionOpenedByTouch.value = lastPointerType !== 'mouse';
+  hideTooltip(false);
 
-  const radius = selectionOpenedByTouch.value ? FINGER_RADIUS_PX : POINTER_RADIUS_PX;
+  const radius = lastPointerType !== 'mouse' ? FINGER_RADIUS_PX : POINTER_RADIUS_PX;
   selectionAnchor = {
     left: e.clientX - radius,
     right: e.clientX + radius,
@@ -2377,13 +2377,13 @@ const massText = (mass: NodalMass | BeamMass) =>
     : `${appStore.numberFormatter.format(appStore.convertMassDistance(mass.mass))} ${appStore.units.MassDistance}`;
 
 /**
- * What the panel says about the current selection, worded as the hover tooltip words it, so a tap
- * reaches everything a mouse reads by hovering. The panel header already names a node and an
+ * What the panel says about the current selection, worded as the hover tooltip words it, so a click
+ * reaches it too: a finger has no hover, and over a diagram a mouse reads its values instead. The panel header already names a node and an
  * element, hence the subtitle only where the kind of the thing carries information of its own.
  */
 const resolveSelectionDetails = (): { subtitle: string | null; body: string } | null => {
   const { type, label } = projectStore.selection;
-  if (type === null || label === null || !selectionOpenedByTouch.value) return null;
+  if (type === null || label === null) return null;
 
   const loadCase = viewerLoadCase.value;
 
@@ -5432,7 +5432,7 @@ defineExpose({ centerContent, fitContent });
           @click="projectStore.selection.type = null"
         />
       </div>
-      <!-- What a mouse reads from the hover tooltip, and the only way to it on a touch screen. -->
+      <!-- What the hover tooltip says, where there is none: on a touch screen, or over a diagram. -->
       <div v-if="selectionDetails" class="selection-details text-body-2 px-4 pb-2 pt-1">
         <div v-if="selectionDetails.subtitle" class="font-weight-medium">{{ selectionDetails.subtitle }}</div>
         <div v-if="selectionDetails.body" v-html="selectionDetails.body"></div>
