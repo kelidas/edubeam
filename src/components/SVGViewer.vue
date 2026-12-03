@@ -38,7 +38,7 @@ import ModeBar from './ModeBar.vue';
 import SVGElement from './svg/Element.vue';
 import SVGUnitForce from './svg/UnitForce.vue';
 import SVGInfluenceDiagram from './svg/InfluenceDiagram.vue';
-import { influenceAt, isLengthOrdinate } from '@/utils/influenceLine';
+import { influenceAt, isLengthOrdinate, unitRelease, unitSettlement } from '@/utils/influenceLine';
 import SVGElementTemperatureLoad from './svg/ElementTemperatureLoad.vue';
 import SVGDimensioning from './svg/Dimensioning.vue';
 import SelectionBox from './SelectionBox.vue';
@@ -81,6 +81,7 @@ import {
   asToolLoads,
   moveLoad,
   movableTakes,
+  hasSettlement,
   putToolLoad,
   toolLoadFits,
   copyLoad,
@@ -597,7 +598,6 @@ onUnmounted(() => window.removeEventListener('resize', fitPicker));
 watch([() => viewerStore.analysis, () => locale.value], () => void nextTick(fitPicker));
 
 const setAnalysis = (analysis: Analysis) => {
-  if (analysis === 'influence' && activeTool.value === 'load') chooseTool('select');
   viewerStore.analysis = analysis;
   // The modes are what the modal analysis is for: switched to, it shows one, whatever was off before
   if (analysis === 'modal') viewerStore.showModeShape = true;
@@ -1024,10 +1024,7 @@ const toggleBoxSelect = () => {
 type RailButton = { readonly id: Tool | 'box'; readonly icon: string; readonly label: string; readonly key?: string };
 const BOX_SELECT: RailButton = { id: 'box', icon: 'mdi:mdi-select-drag', label: 'viewer.boxSelect' };
 const railButtons = computed((): readonly RailButton[] =>
-  (deviceCanTouch.value ? [TOOLS[0], BOX_SELECT, ...TOOLS.slice(1)] : TOOLS).filter(
-    // An influence line has no loads of the tool's kinds: its dislocations are placed from the menus
-    (button) => button.id !== 'load' || !isInfluenceViewer.value
-  )
+  deviceCanTouch.value ? [TOOLS[0], BOX_SELECT, ...TOOLS.slice(1)] : TOOLS
 );
 const railPressed = (id: Tool | 'box') =>
   id === 'box'
@@ -1042,7 +1039,6 @@ const onRailClick = (e: MouseEvent, id: Tool | 'box') => (id === 'box' ? toggleB
 const toolKey = (tool: Tool) => (pressed: boolean) => {
   if (!pressed || isShortcutBlocked() || withModifier() || appStore.inViewerMode) return;
   if (appStore.openedTab?.props.id !== 'viewer') return;
-  if (tool === 'load' && isInfluenceViewer.value) return;
   pickTool(tool);
 };
 watch(vKey, toolKey('select'));
@@ -1063,14 +1059,24 @@ const STATIC_LOAD_KINDS = [
   { id: 'udl', label: 'loadType.udl' },
   { id: 'trapezoidal', label: 'loadType.trapezoidal' },
   { id: 'temperature', label: 'loadType.temperature' },
+  { id: 'settlement', label: 'loads.prescribedDisplacement' },
 ] as const satisfies readonly { id: ToolLoadKind; label: string }[];
 /** In the modal analysis the loads are masses: on a node, or along a member */
 const MASS_LOAD_KINDS = [
   { id: 'mass', label: 'loads.nodalMass' },
   { id: 'memberMass', label: 'loads.elementMass' },
 ] as const satisfies readonly { id: ToolLoadKind; label: string }[];
+/** An influence line is made of unit movements: of a member's section, or of a support */
+const INFLUENCE_LOAD_KINDS = [
+  { id: 'deformation', label: 'loadType.concentrated_deformation' },
+  { id: 'settlement', label: 'loads.prescribedDisplacement' },
+] as const satisfies readonly { id: ToolLoadKind; label: string }[];
 const TOOL_LOAD_KINDS = computed((): readonly { id: ToolLoadKind; label: string }[] =>
-  viewerStore.analysis === 'modal' ? MASS_LOAD_KINDS : STATIC_LOAD_KINDS
+  viewerStore.analysis === 'modal'
+    ? MASS_LOAD_KINDS
+    : viewerStore.analysis === 'influence'
+      ? INFLUENCE_LOAD_KINDS
+      : STATIC_LOAD_KINDS
 );
 const toolLoadKind = ref<ToolLoadKind>('force');
 // Each analysis' tool keeps to its own kinds: a mass is no load of the static analysis
@@ -1083,7 +1089,7 @@ watch(
   { immediate: true }
 );
 const loadKindLabel = (kind: ToolLoadKind) =>
-  t([...STATIC_LOAD_KINDS, ...MASS_LOAD_KINDS].find((k) => k.id === kind)!.label);
+  t([...STATIC_LOAD_KINDS, ...MASS_LOAD_KINDS, ...INFLUENCE_LOAD_KINDS].find((k) => k.id === kind)!.label);
 
 /*
  * A tool with kinds of its own (a support, a load) has them in a flyout, as in drawing programs: a
@@ -1195,6 +1201,13 @@ const toolMassDistance = useDisplayValue('MassDistance', false, 100);
 // A warming of 10 degrees, typed as the element load dialog takes it
 const toolTc = ref('10');
 const toolTbt = ref('0');
+// A support settled by a centimetre, along its own axes
+const toolDx = useDisplayValue('Displacement', false, 0);
+const toolDz = useDisplayValue('Displacement', true, Number(appStore.convertDisplacement(0.01).toPrecision(2)));
+const toolRy = ref('0');
+/** What the influence line is of: the movement is a unit one, its sign as the line is drawn */
+const toolRelease = ref<'N' | 'V' | 'M'>('M');
+const toolReaction = ref<DofID>(DofID.Dz);
 
 /** The tool whose addition is previewed under the pointer (see ToolPreview) */
 const previewTool = computed((): 'support' | 'load' | null =>
@@ -1292,8 +1305,18 @@ const applyToolAt = () => {
     return;
   }
 
-  const load = toolLoad.value;
+  const load = toolLoadHere.value;
   if (!toolLoadFits(target, load)) return;
+  // The influence lines keep several at one support; a structure has one
+  if (
+    load.kind === 'settlement' &&
+    'node' in target &&
+    !isInfluenceViewer.value &&
+    hasSettlement(viewerLoadCase.value, target.node)
+  ) {
+    alert(t('warnings.prescribedDisplacementExists'));
+    return;
+  }
   executeModelMutationWithUndo(() => {
     const lc = viewerLoadCase.value;
     lc.solved = false;
@@ -1337,7 +1360,27 @@ const toolLoad = computed((): ToolLoad => {
     return { kind: 'mass', mass: appStore.convertInverseMass(parseFloat2(toolMass.value)) };
   if (toolLoadKind.value === 'memberMass')
     return { kind: 'memberMass', mass: appStore.convertInverseMassDistance(parseFloat2(toolMassDistance.value)) };
+  if (toolLoadKind.value === 'deformation')
+    return { kind: 'deformation', values: unitRelease(toolRelease.value, viewerStore.diagramStyle), local: true };
+  if (toolLoadKind.value === 'settlement') {
+    const movement = (typed: string) => appStore.convertInverseDisplacement(parseFloat2(typed));
+    return {
+      kind: 'settlement',
+      dx: movement(toolDx.value),
+      dz: appStore.vertical(movement(toolDz.value)),
+      ry: parseFloat2(toolRy.value),
+    };
+  }
   return { kind: 'moment', my: appStore.convertInverseMoment(parseFloat2(toolMy.value)) };
+});
+
+/** The same, where the pointer is: the unit movement of an influence line depends on its support */
+const toolLoadHere = computed((): ToolLoad => {
+  const load = toolLoad.value;
+  if (load.kind !== 'settlement' || !isInfluenceViewer.value) return load;
+  const unit = snap.value?.node ? unitSettlement(snap.value.node, toolReaction.value) : null;
+  const along = (dof: DofID) => (unit?.dof === dof ? unit.value : 0);
+  return { kind: 'settlement', dx: along(DofID.Dx), dz: along(DofID.Dz), ry: along(DofID.Ry) };
 });
 
 watch(_delete, (v) => {
@@ -4210,10 +4253,77 @@ defineExpose({ centerContent, fitContent });
             @keydown="checkNumber($event)"
           />
         </template>
+        <!-- A movement of a support; for an influence line a unit one, only its reaction is chosen -->
+        <template v-if="toolLoadKind === 'settlement' && !isInfluenceViewer">
+          <v-text-field
+            v-model="toolDx"
+            prefix="Dx"
+            :suffix="appStore.units.Displacement"
+            density="compact"
+            variant="plain"
+            hide-details
+            class="flex-grow-0 tool-value"
+            @keydown="checkNumber($event)"
+          />
+          <v-text-field
+            v-model="toolDz"
+            :prefix="`D${appStore.axes.v}`"
+            :suffix="appStore.units.Displacement"
+            density="compact"
+            variant="plain"
+            hide-details
+            class="flex-grow-0 tool-value"
+            @keydown="checkNumber($event)"
+          />
+          <v-text-field
+            v-model="toolRy"
+            :prefix="`R${appStore.axes.r}`"
+            suffix="rad"
+            density="compact"
+            variant="plain"
+            hide-details
+            class="flex-grow-0 tool-value"
+            @keydown="checkNumber($event)"
+          />
+        </template>
+        <v-btn-toggle
+          v-if="toolLoadKind === 'settlement' && isInfluenceViewer"
+          v-model="toolReaction"
+          mandatory
+          density="compact"
+          variant="outlined"
+          color="primary"
+          divided
+        >
+          <v-btn :value="DofID.Dx" size="small" class="text-none">R<sub>x</sub></v-btn>
+          <v-btn :value="DofID.Dz" size="small" class="text-none"
+            >R<sub>{{ appStore.axes.v }}</sub></v-btn
+          >
+          <v-btn :value="DofID.Ry" size="small" class="text-none"
+            >M<sub>{{ appStore.axes.r }}</sub></v-btn
+          >
+        </v-btn-toggle>
+        <v-btn-toggle
+          v-if="toolLoadKind === 'deformation'"
+          v-model="toolRelease"
+          mandatory
+          density="compact"
+          variant="outlined"
+          color="primary"
+          divided
+        >
+          <v-btn value="N" size="small">N</v-btn>
+          <v-btn value="V" size="small" class="text-none"
+            >V<sub>{{ appStore.axes.v }}</sub></v-btn
+          >
+          <v-btn value="M" size="small" class="text-none"
+            >M<sub>{{ appStore.axes.r }}</sub></v-btn
+          >
+        </v-btn-toggle>
         <!-- As the element load dialog: on a member, in its own axes unless unticked; a linearly
              varying load always is -->
         <v-checkbox-btn
-          v-if="!['moment', 'temperature', 'mass', 'memberMass'].includes(toolLoadKind)"
+          v-if="!['moment', 'temperature', 'mass', 'memberMass', 'deformation', 'settlement'].includes(toolLoadKind)"
           :model-value="toolLoadKind === 'trapezoidal' ? true : toolLcs"
           :disabled="toolLoadKind === 'trapezoidal'"
           :title="$t('common.lcs')"
@@ -5276,7 +5386,7 @@ defineExpose({ centerContent, fitContent });
               />
             </g>
           </g>
-          <ToolPreview :scale="scale" :tool="previewTool" :support="toolSupport" :loads="[toolLoad]" />
+          <ToolPreview :scale="scale" :tool="previewTool" :support="toolSupport" :loads="[toolLoadHere]" />
           <!-- A load being dragged, where it would be dropped -->
           <ToolPreview
             v-if="draggedLoad"

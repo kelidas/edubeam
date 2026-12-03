@@ -1,3 +1,4 @@
+import { unitSettlement } from '@/utils/influenceLine';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BeamConcentratedLoad, BeamElementUniformEdgeLoad, DofID } from '@edubeam/fem';
@@ -13,6 +14,7 @@ import {
   putToolLoad,
   targetOf,
   toolLoadFits,
+  toolTakes,
 } from '@/utils/toolTarget';
 import { snapPoint, type ModelPoint, type SnapTakes } from '@/utils/snap';
 
@@ -281,6 +283,19 @@ describe('moving a load already on the model', () => {
     // where it already is, there is nothing to copy
     expect(copyLoad(lc, ramp, { beam: a, at: 0 })).toBe(false);
     expect(lc.elementLoadList).toHaveLength(2);
+  });
+
+  it('snaps the tool to what its load goes on', () => {
+    expect(toolTakes('load', { kind: 'settlement', dx: 0, dz: 1, ry: 0 })).toBe('node');
+    expect(toolTakes('load', { kind: 'deformation', values: [0, 0, 1], local: true })).toBe('member');
+  });
+
+  it('gives a reaction asked for the support has not the first it has', () => {
+    const { nodes } = build().solver.domain;
+    // positive up, and z is down
+    expect(unitSettlement(nodes.get('2')!)).toEqual({ dof: DofID.Dz, value: -1 });
+    expect(unitSettlement(nodes.get('2')!, DofID.Ry)).toEqual({ dof: DofID.Dz, value: -1 });
+    expect(unitSettlement(nodes.get('3')!)).toBeNull();
   });
 
   it('knows a support that has a movement already', () => {

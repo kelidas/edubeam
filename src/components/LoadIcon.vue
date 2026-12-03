@@ -2,7 +2,7 @@
 import type { ToolLoadKind } from '@/utils/toolTarget';
 
 /** A small line drawing of a load, in the text colour, in the hand of SupportIcon. */
-withDefaults(defineProps<{ type: ToolLoadKind; size?: number }>(), { size: 24 });
+withDefaults(defineProps<{ type: ToolLoadKind | 'nodalForce'; size?: number }>(), { size: 24 });
 </script>
 
 <template>
@@ -22,6 +22,13 @@ withDefaults(defineProps<{ type: ToolLoadKind; size?: number }>(), { size: 24 })
       <line x1="12" y1="3" x2="12" y2="19" />
       <polyline points="7.5,14.5 12,19.5 16.5,14.5" />
       <line x1="5" y1="21.5" x2="19" y2="21.5" />
+    </template>
+
+    <!-- One arrow down onto a node -->
+    <template v-else-if="type === 'nodalForce'">
+      <line x1="12" y1="2" x2="12" y2="15.5" />
+      <polyline points="7.5,11 12,16 16.5,11" />
+      <circle cx="12" cy="20" r="2" fill="currentColor" />
     </template>
 
     <!-- Three quarters of a circle round the node, turning counter-clockwise as the drawing shows a
@@ -73,6 +80,25 @@ withDefaults(defineProps<{ type: ToolLoadKind; size?: number }>(), { size: 24 })
         fill="currentColor"
         stroke-width="1"
       />
+    </template>
+
+    <!-- A member opened at a hinge, its two sides turned against each other -->
+    <template v-else-if="type === 'deformation'">
+      <line x1="1.5" y1="16" x2="9" y2="16" />
+      <line x1="15" y1="16" x2="22.5" y2="16" />
+      <circle cx="12" cy="16" r="3" />
+      <path d="M3.5 11.5 A8 8 0 0 1 8 5.5" />
+      <path d="M6 3.5 L10.5 4.5 L8 8.5 Z" fill="currentColor" stroke-width="1" />
+      <path d="M20.5 11.5 A8 8 0 0 0 16 5.5" />
+      <path d="M18 3.5 L13.5 4.5 L16 8.5 Z" fill="currentColor" stroke-width="1" />
+    </template>
+
+    <!-- A support moved down from where it was, dashed -->
+    <template v-else-if="type === 'settlement'">
+      <polygon points="9,2.5 4,10 14,10" stroke-dasharray="2 2" opacity="0.7" />
+      <polygon points="9,13 4,20.5 14,20.5" />
+      <line x1="19" y1="3" x2="19" y2="19.5" />
+      <polyline points="16,16.5 19,20 22,16.5" />
     </template>
 
     <!-- A row of arrows under one line -->

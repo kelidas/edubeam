@@ -3,7 +3,7 @@ import { DofID, type LoadCase, type NodalLoad, type PrescribedDisplacement } fro
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
 import { parseFloat2 } from '@/utils';
-import { ofReaction } from '@/utils/influenceLine';
+import { unitSettlement } from '@/utils/influenceLine';
 import { inPlaneValues } from '@/utils/dofValues';
 import { globalToNode, isTurned, nodeLcsAngle, nodeToGlobal } from '@/utils/nodalLcs';
 
@@ -106,12 +106,12 @@ export function useNodalLoadForm(loadTypeRef: Ref<NodalLoadKind>, nodeIdRef: Ref
     const node = selectedNode.value;
     if (!node) return;
 
-    const dof = [DofID.Dz, DofID.Dx, DofID.Ry].find((d) => nodeBcs.value.has(d));
-    const sign = dof === undefined || dof === DofID.Ry ? 1 : -Math.sign(ofReaction(node, dof, 1).divisor);
+    const unit = unitSettlement(node);
+    const along = (dof: DofID) => (unit?.dof === dof ? unit.value : 0);
 
-    fx.value = dof === DofID.Dx ? String(sign) : '0';
-    fz.value = dof === DofID.Dz ? String(appStore.vertical(sign)) : '0';
-    my.value = dof === DofID.Ry ? String(sign) : '0';
+    fx.value = String(along(DofID.Dx));
+    fz.value = String(along(DofID.Dz) === 0 ? 0 : appStore.vertical(along(DofID.Dz)));
+    my.value = String(along(DofID.Ry));
   };
 
   /** Creates a new load of the currently selected type on the given load case. */

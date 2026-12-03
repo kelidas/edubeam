@@ -634,95 +634,7 @@
           -->
             <template #item.type="{ item }">
               <span class="load-type-icon" :title="loadTypeLabel(item)">
-                <svg v-if="loadTypeKey(item) === 'node'" viewBox="0 0 20 16" width="20" height="16" aria-hidden="true">
-                  <line x1="10" y1="1" x2="10" y2="9" stroke="currentColor" stroke-width="1.5" />
-                  <polygon points="10,12 7,6 13,6" fill="currentColor" />
-                  <circle cx="10" cy="13" r="1.6" fill="currentColor" />
-                </svg>
-                <svg
-                  v-else-if="loadTypeKey(item) === 'prescribed'"
-                  viewBox="0 0 20 16"
-                  width="20"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <!-- a pin moved: where it was, dashed, where it went, and the move between them; a pin as
-                     the support picker draws one, a bare triangle, since a line under it is a roller -->
-                  <polygon
-                    points="5,1.5 1.2,8 8.8,8"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1"
-                    stroke-linejoin="round"
-                    stroke-dasharray="1.6 1.2"
-                  />
-                  <polygon
-                    points="14.5,7.5 10.2,14.5 18.8,14.5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.3"
-                    stroke-linejoin="round"
-                  />
-                  <line x1="7.4" y1="5.2" x2="10.6" y2="7.7" stroke="currentColor" stroke-width="1.2" />
-                  <polygon points="12.5,9.2 9.3,8.9 10.9,6.5" fill="currentColor" />
-                </svg>
-                <svg
-                  v-else-if="loadTypeKey(item) === 'udl'"
-                  viewBox="0 0 20 16"
-                  width="20"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <line x1="2" y1="11" x2="18" y2="11" stroke="currentColor" stroke-width="1.2" />
-                  <g v-for="x in [5, 10, 15]" :key="x">
-                    <line :x1="x" y1="3" :x2="x" y2="11" stroke="currentColor" stroke-width="1.2" />
-                    <polygon :points="`${x},11 ${x - 1.6},7.5 ${x + 1.6},7.5`" fill="currentColor" />
-                  </g>
-                </svg>
-                <svg
-                  v-else-if="loadTypeKey(item) === 'trapezoidal'"
-                  viewBox="0 0 20 16"
-                  width="20"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <line x1="2" y1="11" x2="18" y2="11" stroke="currentColor" stroke-width="1.2" />
-                  <path d="M 5 8 L 10 5 L 15 2" fill="none" stroke="currentColor" stroke-width="1.2" />
-                  <g v-for="(y0, x) in { 5: 8, 10: 5, 15: 2 }" :key="x">
-                    <line :x1="x" :y1="y0" :x2="x" y2="11" stroke="currentColor" stroke-width="1.2" />
-                    <polygon :points="`${x},11 ${Number(x) - 1.5},8 ${Number(x) + 1.5},8`" fill="currentColor" />
-                  </g>
-                </svg>
-                <svg
-                  v-else-if="loadTypeKey(item) === 'concentrated'"
-                  viewBox="0 0 20 16"
-                  width="20"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <line x1="2" y1="11" x2="18" y2="11" stroke="currentColor" stroke-width="1.2" />
-                  <line x1="10" y1="1" x2="10" y2="11" stroke="currentColor" stroke-width="1.8" />
-                  <polygon points="10,11 6.5,4.5 13.5,4.5" fill="currentColor" />
-                </svg>
-                <!-- a letter rather than a pictogram: a thermometer at this size read as the nodal
-                   force's dot and shaft, and ΔT is already how the components beside it are named -->
-                <span v-else-if="loadTypeKey(item) === 'temperature'" class="load-type-glyph">ΔT</span>
-                <svg
-                  v-else-if="loadTypeKey(item) === 'concentrated_deformation'"
-                  viewBox="0 0 20 16"
-                  width="20"
-                  height="16"
-                  aria-hidden="true"
-                >
-                  <!-- the element opened at a hinge, its two sides turned against each other -->
-                  <line x1="1" y1="11" x2="7.4" y2="11" stroke="currentColor" stroke-width="1.5" />
-                  <line x1="12.6" y1="11" x2="19" y2="11" stroke="currentColor" stroke-width="1.5" />
-                  <circle cx="10" cy="11" r="2.6" fill="none" stroke="currentColor" stroke-width="1.3" />
-                  <path d="M 2.5 7.5 A 6 6 0 0 1 6.6 3.4" fill="none" stroke="currentColor" stroke-width="1.1" />
-                  <polygon points="8.4,2.6 5.6,1.9 6.4,4.9" fill="currentColor" />
-                  <path d="M 17.5 7.5 A 6 6 0 0 0 13.4 3.4" fill="none" stroke="currentColor" stroke-width="1.1" />
-                  <polygon points="11.6,2.6 14.4,1.9 13.6,4.9" fill="currentColor" />
-                </svg>
+                <LoadIcon :type="loadIcon(item)" :size="20" />
                 <span class="sr-only">{{ loadTypeLabel(item) }}</span>
               </span>
             </template>
@@ -1872,6 +1784,8 @@ import {
 
 import HelpTip from './HelpTip.vue';
 import SupportPicker from './SupportPicker.vue';
+import LoadIcon from './LoadIcon.vue';
+import { asToolLoads, type ToolLoadKind } from '@/utils/toolTarget';
 import { setSupportType } from '@/utils/supports';
 import type { HelpTopicKey } from '../utils/helpTopics';
 
@@ -2197,6 +2111,18 @@ const loadTypeKey = (item: (typeof loads.value)[number]) => {
   if (loadType(item.ref) === 'temperature') return 'temperature';
 
   return 'concentrated_deformation';
+};
+
+/** The load tool's drawing of the load: a moment alone as a moment, wherever it is */
+const loadIcon = (item: (typeof loads.value)[number]): ToolLoadKind | 'nodalForce' => {
+  const key = loadTypeKey(item);
+  if (key === 'prescribed') return 'settlement';
+  if (key === 'concentrated_deformation') return 'deformation';
+  if (key !== 'node' && key !== 'concentrated') return key;
+
+  const load = item.ref as NodalLoad | BeamConcentratedLoad;
+  if (asToolLoads(load).every((l) => l.kind === 'moment') && asToolLoads(load).length > 0) return 'moment';
+  return key === 'node' ? 'nodalForce' : 'force';
 };
 
 const loadTypeLabel = (item: (typeof loads.value)[number]) => {
@@ -2781,14 +2707,7 @@ const headers = reactive({
   align-items: center;
   justify-content: center;
   width: 100%;
-  color: rgba(0, 0, 0, 0.7);
-}
-
-/* the temperature glyph, set beside the drawn icons rather than as one itself */
-.load-type-glyph {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
+  color: rgba(var(--v-theme-on-surface), 0.7);
 }
 
 /* A load switched off is still there to be read and edited; it just does not count. */

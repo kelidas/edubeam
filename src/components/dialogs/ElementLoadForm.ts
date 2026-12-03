@@ -6,6 +6,7 @@ import { parseFloat2, rangeRule } from '@/utils';
 import { newPointLoadPosition } from '@/utils/newEntityDefaults';
 import { presetFamily } from '@/utils/presetFamily';
 import { drawableBeam } from '@/utils/drawableBeam';
+import { unitRelease } from '@/utils/influenceLine';
 import {
   BeamElementLoad,
   BeamElementUniformEdgeLoad,
@@ -195,18 +196,13 @@ export function useElementLoadForm(loadTypeRef: Ref<string>, targetElementIdRef:
     if (loadTypeRef.value === 'concentrated_deformation') releaseFor('M');
   };
 
-  /**
-   * The unit movement whose deflected shape is the influence line as it is drawn: with positive
-   * ordinates up, the shape moves up where they are positive, and the movement is against its axis.
-   */
+  /** The unit movement whose deflected shape is the influence line as it is drawn. */
   const releaseFor = (quantity: 'N' | 'V' | 'M') => {
-    const style = useViewerStore().diagramStyle;
-    const down = { N: style.normalOnDashedSide, V: style.shearOnDashedSide, M: style.momentOnTensionSide }[quantity];
-    const unit = down ? 1 : -1;
+    const [du, dw, dphi] = unitRelease(quantity, useViewerStore().diagramStyle);
 
-    fx.value = quantity === 'N' ? String(unit) : '0';
-    fz.value = quantity === 'V' ? String(appStore.vertical(unit)) : '0';
-    my.value = quantity === 'M' ? String(unit) : '0';
+    fx.value = String(du);
+    fz.value = String(dw === 0 ? 0 : appStore.vertical(dw));
+    my.value = String(dphi);
   };
 
   /** Which of them is released, where it is only one; what the dialog's choice shows. */

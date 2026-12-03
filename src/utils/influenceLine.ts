@@ -57,6 +57,33 @@ export const ofReaction = (node: Node, dof: DofID, value: number): InfluenceSour
   return { quantity: 'R', divisor: positive ? -value : value };
 };
 
+/** How the diagrams are drawn, which says which way the line's positive ordinates go */
+interface DiagramSides {
+  readonly normalOnDashedSide: boolean;
+  readonly shearOnDashedSide: boolean;
+  readonly momentOnTensionSide: boolean;
+}
+
+/**
+ * The unit release [Δu, Δw, Δφ] whose deflected shape is the influence line as it is drawn: with
+ * positive ordinates up, the shape moves up where they are positive, and the movement is against its axis.
+ */
+export const unitRelease = (quantity: 'N' | 'V' | 'M', style: DiagramSides): [number, number, number] => {
+  const down = { N: style.normalOnDashedSide, V: style.shearOnDashedSide, M: style.momentOnTensionSide }[quantity];
+  const unit = down ? 1 : -1;
+  return [quantity === 'N' ? unit : 0, quantity === 'V' ? unit : 0, quantity === 'M' ? unit : 0];
+};
+
+/**
+ * The unit movement of a support whose deflected shape is the influence line of its reaction: up, or
+ * along +x for one that is level. The way asked for where the support holds it, or else the first it does.
+ */
+export const unitSettlement = (node: Node, wanted: DofID = DofID.Dz): { dof: DofID; value: number } | null => {
+  const dof = [wanted, DofID.Dz, DofID.Dx, DofID.Ry].find((d) => node.bcs.has(d));
+  if (dof === undefined) return null;
+  return { dof, value: dof === DofID.Ry ? 1 : -Math.sign(ofReaction(node, dof, 1).divisor) };
+};
+
 const ofPrescribed = (bc: PrescribedDisplacement): InfluenceSource[] => {
   const node = bc.domain.nodes.get(bc.target);
   if (!node) return [];

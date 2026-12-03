@@ -41,9 +41,9 @@ export type ToolLoad =
   | { readonly kind: 'temperature'; readonly uniform: number; readonly gradient: number }
   /** A point mass on a node, kg */
   | { readonly kind: 'mass'; readonly mass: number }
-  /** An imposed deformation of a member's section, dragged to another place: m, m and rad */
+  /** An imposed deformation of a member's section: m, m and rad */
   | { readonly kind: 'deformation'; readonly values: readonly [number, number, number]; readonly local: boolean }
-  /** A movement imposed on a support, dragged to another: along the support's own axes, m and rad */
+  /** A movement imposed on a support: along the support's own axes, m and rad */
   | { readonly kind: 'settlement'; readonly dx: number; readonly dz: number; readonly ry: number }
   /** A mass spread along a member, kg/m */
   | { readonly kind: 'memberMass'; readonly mass: number };
@@ -75,7 +75,13 @@ const valuesOf = (load: ToolLoad): number[] => {
 
 /** What the support tool, or the load tool with this load, puts it on */
 export const toolTakes = (tool: 'support' | 'load', load: ToolLoad): SnapTakes =>
-  tool === 'support' || load.kind === 'mass' ? 'node' : ALONG_MEMBER.has(load.kind) ? 'whole-member' : 'either';
+  tool === 'support' || load.kind === 'mass' || load.kind === 'settlement'
+    ? 'node'
+    : load.kind === 'deformation'
+      ? 'member'
+      : ALONG_MEMBER.has(load.kind)
+        ? 'whole-member'
+        : 'either';
 
 /** What a snap lands a tool's click on, if anything (see snapPoint) */
 export const targetOf = (snap: Snap): ToolTarget | null =>
@@ -259,6 +265,10 @@ export const moveLoad = (load: MovableLoad, target: ToolTarget): boolean => {
   return true;
 };
 
+/** Whether a support has a movement already */
+export const hasSettlement = (lc: LoadCase, node: Node): boolean =>
+  lc.prescribedBC.some((bc) => String(bc.target) === String(node.label));
+
 /**
  * Whether a movement would come to a support that has one already. A structure has one settlement to a
  * support; the influence lines keep several there, and switch between them.
@@ -267,7 +277,7 @@ export const settlementTaken = (lc: LoadCase, load: MovableLoad, target: ToolTar
   load instanceof PrescribedDisplacement &&
   'node' in target &&
   String(target.node.label) !== String(load.target) &&
-  lc.prescribedBC.some((bc) => String(bc.target) === String(target.node.label));
+  hasSettlement(lc, target.node);
 
 /** The same load once more, where it is: nothing but its name is left behind. */
 const duplicate = (lc: LoadCase, load: MovableLoad): MovableLoad | null => {
