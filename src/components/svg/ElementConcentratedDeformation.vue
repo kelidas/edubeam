@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { BeamConcentratedDeformation } from 'ts-fem';
+import { BeamConcentratedDeformation } from '@edubeam/fem';
 import { computed } from 'vue';
 import { vertical } from '@/utils/axisConvention';
 

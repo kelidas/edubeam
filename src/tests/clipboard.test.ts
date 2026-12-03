@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { BeamConcentratedDeformation, DofID } from 'ts-fem';
+import { BeamConcentratedDeformation, DofID } from '@edubeam/fem';
 import { useProjectStore } from '@/store/project';
 import { useClipboardStore } from '@/store/clipboard';
 import { useViewerStore } from '@/store/viewer';

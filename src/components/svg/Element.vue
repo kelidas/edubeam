@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { smoothPath } from '../../utils/smoothPath';
-import { Node, LoadCase, Beam2D, BeamConcentratedLoad } from 'ts-fem';
+import { Node, LoadCase, Beam2D, BeamConcentratedLoad } from '@edubeam/fem';
 import { elementBreaks, samplesAlong, stepsBetween } from '@/utils/elementSampling';
 import { computed } from 'vue';
 import {

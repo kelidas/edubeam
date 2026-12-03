@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Matrix, multiply } from 'mathjs';
-import { Node, DofID, LoadCase } from 'ts-fem';
+import { Node, DofID, LoadCase } from '@edubeam/fem';
 import { computed } from 'vue';
 
 const props = withDefaults(

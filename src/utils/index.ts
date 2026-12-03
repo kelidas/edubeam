@@ -11,7 +11,7 @@ import {
   NodalLoad,
   Node,
   PrescribedDisplacement,
-} from 'ts-fem';
+} from '@edubeam/fem';
 import { Ref } from 'vue';
 import { availableLocales, i18n } from '../plugins/i18n';
 import { useProjectStore } from '../store/project';

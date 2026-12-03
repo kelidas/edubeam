@@ -9,7 +9,7 @@ import {
   BeamElementTrapezoidalEdgeLoad,
   LinearStaticSolver,
   Node,
-} from 'ts-fem';
+} from '@edubeam/fem';
 import { useViewerStore } from '@/store/viewer';
 import { createDimensionRenderableNode } from '@/types/dimension';
 import { drawableBeam } from '@/utils/drawableBeam';

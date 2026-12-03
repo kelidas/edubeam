@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils';
 import { createVuetify } from 'vuetify';
 // The app gets these from vite-plugin-vuetify's auto-import, which the vitest config does not load.
 import * as directives from 'vuetify/directives';
-import { DofID } from 'ts-fem';
+import { DofID } from '@edubeam/fem';
 import { MouseMode } from '@/mouse';
 import { useAppStore } from '@/store/app';
 import { useClipboardStore } from '@/store/clipboard';

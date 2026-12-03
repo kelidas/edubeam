@@ -1,5 +1,5 @@
 import { ref, computed, type Ref } from 'vue';
-import { DofID, type LoadCase, type NodalLoad, type PrescribedDisplacement } from 'ts-fem';
+import { DofID, type LoadCase, type NodalLoad, type PrescribedDisplacement } from '@edubeam/fem';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
 import { parseFloat2 } from '@/utils';

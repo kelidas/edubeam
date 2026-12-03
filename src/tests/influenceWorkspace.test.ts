@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { DofID, Beam2D } from 'ts-fem';
+import { DofID, Beam2D } from '@edubeam/fem';
 import { useProjectStore } from '@/store/project';
 import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
@@ -87,7 +87,7 @@ describe('influence line persistence', () => {
     const { serializeModel, deserializeModel } = await import('@/utils/serializeModel');
     const saved = serializeModel(projectStore.solver, []);
 
-    const { LinearStaticSolver } = await import('ts-fem');
+    const { LinearStaticSolver } = await import('@edubeam/fem');
     const restored = new LinearStaticSolver();
     expect(deserializeModel(saved, restored, [])).toBe(true);
 

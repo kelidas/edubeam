@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { Beam2D, LoadCase } from 'ts-fem';
+import type { Beam2D, LoadCase } from '@edubeam/fem';
 import { useViewerStore } from '../store/viewer';
 import {
   elementAxes,

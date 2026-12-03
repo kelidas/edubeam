@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { nextTick } from 'vue';
-import { DofID } from 'ts-fem';
+import { DofID } from '@edubeam/fem';
 import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';

@@ -6,7 +6,7 @@ import {
   DofID,
   type LoadCase,
   type Solver,
-} from 'ts-fem';
+} from '@edubeam/fem';
 import { endForcesLocal } from './elementMatrices';
 
 /**

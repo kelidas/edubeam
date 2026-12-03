@@ -1,4 +1,4 @@
-import { Beam2D, type LoadCase, type Solver } from 'ts-fem';
+import { Beam2D, type LoadCase, type Solver } from '@edubeam/fem';
 import {
   EITHER_SIDE,
   elementLength,

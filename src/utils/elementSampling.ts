@@ -4,7 +4,7 @@ import {
   BeamElementTrapezoidalEdgeLoad,
   type Beam2D,
   type LoadCase,
-} from 'ts-fem';
+} from '@edubeam/fem';
 
 /** How far either side of a step its two values are read. */
 const EITHER_SIDE = 1e-7;

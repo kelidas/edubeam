@@ -9,7 +9,7 @@ import AddElementLoad from '@/components/dialogs/AddElementLoad.vue';
 import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
-import { DofID } from 'ts-fem';
+import { DofID } from '@edubeam/fem';
 
 /**
  * An imposed deformation exists to solve influence lines. It is not a load anyone puts on a

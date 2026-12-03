@@ -18,7 +18,7 @@ import {
   BeamConcentratedDeformation,
   PrescribedDisplacement,
   type LoadCase,
-} from 'ts-fem';
+} from '@edubeam/fem';
 import { max, min } from 'mathjs';
 
 import SVGElementLoad from './svg/ElementLoad.vue';

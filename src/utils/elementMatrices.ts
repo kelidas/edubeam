@@ -1,5 +1,5 @@
 import * as math from 'mathjs';
-import { Beam2D, DofID, type LabelType, type LinearStaticSolver, type LoadCase, type Solver } from 'ts-fem';
+import { Beam2D, DofID, type LabelType, type LinearStaticSolver, type LoadCase, type Solver } from '@edubeam/fem';
 
 /**
  * The matrices and vectors behind a solved element, for reading rather than for solving.

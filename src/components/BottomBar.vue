@@ -1789,7 +1789,7 @@ import {
   BeamTemperatureLoad,
   BeamConcentratedDeformation,
   NodalLoad,
-} from 'ts-fem';
+} from '@edubeam/fem';
 
 import { onMounted, computed, reactive, ref, watch } from 'vue';
 import { useProjectStore } from '../store/project';
@@ -1822,7 +1822,7 @@ import {
   loadType,
   positionAlongBeam,
 } from '../utils';
-import { DofID, Beam2D, PrescribedDisplacement, type Load } from 'ts-fem';
+import { DofID, Beam2D, PrescribedDisplacement, type Load } from '@edubeam/fem';
 import { formatMeasureAsHTML } from '../SVGUtils';
 import {
   buildResultsTsv,

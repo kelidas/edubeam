@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Beam2D } from 'ts-fem';
+import { Beam2D } from '@edubeam/fem';
 import { useProjectStore } from '../store/project';
 import { useAppStore } from '../store/app';
 import { formatResultAsText } from '../utils/numberDisplay';

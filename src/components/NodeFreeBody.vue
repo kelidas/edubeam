@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Beam2D, type LoadCase, type Solver } from 'ts-fem';
+import { Beam2D, type LoadCase, type Solver } from '@edubeam/fem';
 import { useI18n } from 'vue-i18n';
 import { useViewerStore } from '../store/viewer';
 import { nodeEquilibrium, type FreeBodySystem, type NodeContribution } from '../utils/freeBody';

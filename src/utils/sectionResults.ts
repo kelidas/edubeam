@@ -1,4 +1,4 @@
-import { Beam2D, BeamConcentratedDeformation, BeamConcentratedLoad, type LoadCase } from 'ts-fem';
+import { Beam2D, BeamConcentratedDeformation, BeamConcentratedLoad, type LoadCase } from '@edubeam/fem';
 
 /**
  * What an element carries at a section, rather than only at its ends.

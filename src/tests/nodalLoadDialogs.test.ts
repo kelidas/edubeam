@@ -10,7 +10,7 @@ import EditNodalLoad from '@/components/dialogs/EditNodalLoad.vue';
 import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
-import { DofID } from 'ts-fem';
+import { DofID } from '@edubeam/fem';
 
 /**
  * A force and a prescribed displacement used to each carry their own copy of this conversion -

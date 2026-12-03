@@ -13,7 +13,7 @@ import {
   BeamConcentratedDeformation,
   BeamTemperatureLoad,
   LoadCase,
-} from 'ts-fem';
+} from '@edubeam/fem';
 
 type AppStore = ReturnType<typeof useAppStore>;
 

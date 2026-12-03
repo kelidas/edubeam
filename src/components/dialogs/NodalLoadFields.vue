@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { DofID } from 'ts-fem';
+import { DofID } from '@edubeam/fem';
 import { checkNumber, numberRules } from '@/utils';
 import Vector2DHelper from '../Vector2DHelper.vue';
 import { useNodalLoadForm, type NodalLoadKind } from '@/components/dialogs/NodalLoadForm';

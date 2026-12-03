@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DofID, LinearStaticSolver } from 'ts-fem';
+import { DofID, LinearStaticSolver } from '@edubeam/fem';
 import { elementBreaks, samplesAlong } from '@/utils/elementSampling';
 
 const increasing = (xs: number[]) => xs.every((x, i) => i === 0 || x > xs[i - 1]);

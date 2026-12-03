@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { LinearStaticSolver } from 'ts-fem';
+import { LinearStaticSolver } from '@edubeam/fem';
 import Deformation from '../components/svg/ElementConcentratedDeformation.vue';
 import { axisConvention } from '../utils/axisConvention';
 

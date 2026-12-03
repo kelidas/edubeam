@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Beam2D, DofID, LinearStaticSolver } from 'ts-fem';
+import { Beam2D, DofID, LinearStaticSolver } from '@edubeam/fem';
 import { applyNodeLcsAngle } from '@/utils/nodalLcs';
 import { elementEndForces, elementHinges, elementLoadShapes, nodeEquilibrium } from '@/utils/freeBody';
 
