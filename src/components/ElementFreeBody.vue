@@ -289,7 +289,18 @@ const bands = computed(() => {
             ];
 
         return [
-          { key: `d${s}${i}`, line: { from, to }, arrows: [], heads, outline: '', fill: '', texts, area: [from, to] },
+          {
+            key: `d${s}${i}`,
+            line: { from, to },
+            arrows: [],
+            heads,
+            outline: '',
+            fill: '',
+            texts,
+            area: [from, to],
+            from: shape.from,
+            to: shape.to,
+          },
         ];
       }
 
@@ -364,20 +375,25 @@ const bands = computed(() => {
             },
           ];
 
-      return [{ key: `d${s}${i}`, line: null, arrows, heads: [], outline, fill, texts, area }];
+      return [
+        { key: `d${s}${i}`, line: null, arrows, heads: [], outline, fill, texts, area, from: shape.from, to: shape.to },
+      ];
     });
   });
 });
 
 /** A force stands on the loads drawn along the element where it acts, and on the forces already there */
 const pointLoads = computed(() => {
-  const areas = bands.value.map((b) => b.area);
   const standing: { at: number; direction: Vec }[] = [];
 
   return shapes.value.flatMap((shape, s) => {
     if (shape.kind !== 'point') return [];
 
     const at = pointAt(shape.at);
+    const tolerance = 1e-9 * length.value;
+    const areas = bands.value
+      .filter((b) => b.from - tolerance <= shape.at && shape.at <= b.to + tolerance)
+      .map((b) => b.area);
     const arrows = [shape.fx, shape.fz].flatMap((value, i) => {
       if (Math.abs(value) <= 1e-9 * Math.max(Math.abs(shape.fx), Math.abs(shape.fz))) return [];
 

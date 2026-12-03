@@ -87,6 +87,14 @@ describe('a force among distributed loads', () => {
     expect(two.tip('elementLoad:0')).toBeLessThan(one.tip('elementLoad:0') - 20);
   });
 
+  it('is not put past one only its slant would meet', () => {
+    const { tip } = draw((lc) => {
+      lc.createNodalLoad('b', { [DofID.Dx]: 5000, [DofID.Dz]: 5000 });
+      lc.createBeamElementTrapezoidalEdgeLoad('1', [0, 5000], [0, 5000], true, 1, 5.9);
+    });
+    expect(tip('nodalLoad:0')).toBeGreaterThan(-6);
+  });
+
   it('leaves the moment of the same nodal load, and a switched-off force goes with the rest', () => {
     const { items, tip } = draw((lc) => {
       lc.createNodalLoad('a', { [DofID.Dz]: 7000, [DofID.Ry]: 3000 });

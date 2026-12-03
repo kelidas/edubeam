@@ -347,9 +347,17 @@ const pastBands = (
   const inTheWay = members.flatMap((member) => {
     const frame = memberFrame(model, member, nodes);
     if (!standsOut(out, { x: frame.tx, y: frame.tz })) return [];
-    return bands
-      .filter((band) => band.member === member.id)
-      .map(({ area }) => area.map((p) => ({ x: p.x * scale + p.dx, y: p.z * scale + p.dy })));
+    return (
+      bands
+        .filter((band) => band.member === member.id)
+        // Only those over the point itself: one a slanting arrow would meet further along is not in its way
+        .filter(({ area }) => {
+          const along = (p: Anchor) => (p.x - from.x) * frame.tx + (p.z - from.z) * frame.tz;
+          const ends = area.map(along);
+          return Math.min(...ends) <= 1e-9 * frame.length && Math.max(...ends) >= -1e-9 * frame.length;
+        })
+        .map(({ area }) => area.map((p) => ({ x: p.x * scale + p.dx, y: p.z * scale + p.dy })))
+    );
   });
   const reach = reachAlong({ x: from.x * scale, y: from.z * scale }, out, inTheWay);
   return { x: out.x * reach, y: out.y * reach };
