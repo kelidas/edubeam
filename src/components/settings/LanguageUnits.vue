@@ -8,23 +8,39 @@
 
         <div class="mb-3">{{ $t('settings.language_description') }}</div>
 
-        <v-select
+        <v-autocomplete
           v-model="appStore.locale"
+          v-model:search="languageQuery"
           item-title="name"
           item-value="code"
           hide-details="auto"
-          :items="availableLocales"
+          auto-select-first
+          no-auto-scroll
+          :items="languageItems"
+          :custom-filter="filterLanguage"
           :label="$t('settings.language')"
         >
+          <!-- A selection slot also starts the search empty, so typing finds a language rather than adding to a name -->
+          <template #selection="{ item }">
+            <template v-if="!languageQuery">
+              <img :src="languageFlags[item.raw.code]" class="language-flag mr-2" alt="" />
+              <span :lang="languageTag(item.raw.code)">{{ item.title }}</span>
+            </template>
+          </template>
           <template #item="{ item, props }">
             <!-- Each name in its own language, or the browser shapes हिन्दी with the page's font fallback. -->
-            <v-list-item v-bind="props" color="primary" :lang="languageTag(item.raw.code)">
+            <v-list-item
+              v-bind="props"
+              color="primary"
+              :lang="languageTag(item.raw.code)"
+              :class="{ 'language-group-end': !languageQuery && item.raw.code === lastSuggested }"
+            >
               <template #prepend>
-                <img :src="languageFlags[item.raw.code]" class="mr-3" height="24" alt="" />
+                <img :src="languageFlags[item.raw.code]" class="language-flag mr-3" alt="" />
               </template>
             </v-list-item>
           </template>
-        </v-select>
+        </v-autocomplete>
 
         <h4 class="mb-1 mt-3">{{ $t('settings.number_format') }}</h4>
 
@@ -157,19 +173,31 @@
 
 <script lang="ts" setup>
 import { useAppStore } from '@/store/app';
-import { availableLocales, languageTag } from '../../plugins/i18n';
+import { languageTag } from '../../plugins/i18n';
 import { formatMeasureAsHTML } from '../../SVGUtils';
 import AxisConventionPicker from './AxisConventionPicker.vue';
 
 const appStore = useAppStore();
 
 import { languageFlags } from '@/utils/languageFlags';
-import { computed } from 'vue';
+import { languageChoices, languageMatches, type AppLanguage } from '@/utils/languageChoices';
+import { computed, ref } from 'vue';
 import { momentLabel, unitText, type ForceUnit, type LengthUnit, type TemperatureUnit } from '@/utils/unitConversions';
 import type { UnitSystem } from '@/utils/unitSystems';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
+
+// English, the language in use and the browser's, a line, then the rest. The language in use is always near
+// the top, so the list opens there rather than scrolled to it, which pushed English out of sight. The line
+// is drawn on the last of the first group, an inset that keeps every row the same height.
+const choices = computed(() => languageChoices(appStore.locale));
+const languageItems = computed(() => [...choices.value.suggested, ...choices.value.others]);
+const lastSuggested = computed(() => choices.value.suggested.at(-1)?.code);
+const languageQuery = ref('');
+
+const filterLanguage = (_value: string, query: string, item?: { raw: AppLanguage }) =>
+  !!item && languageMatches(item.raw, query, appStore.locale);
 
 const numberStyleItems = computed(() => [
   { title: t('settings.number_format_auto'), value: 'auto' },
@@ -236,6 +264,16 @@ const unitSystemProxy = computed({
 </script>
 
 <style scoped>
+.language-flag {
+  width: 24px;
+  height: 24px;
+}
+
+/* An inset line, so this row keeps the height of the others */
+.language-group-end {
+  box-shadow: inset 0 -1px 0 rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
 /* Room between the rows for the labels set into the outlined fields' borders */
 .unit-grid > .v-col {
   padding-block: 6px;

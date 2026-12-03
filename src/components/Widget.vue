@@ -1,48 +1,116 @@
 <script lang="ts" setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useThemeName } from '@/utils/theme';
 import SVGElementViewer from '@/components/SVGElementViewer.vue';
 
 import { useProjectStore } from '@/store/project';
-import { useLayoutStore } from '@/store/layout';
+import { useLayoutStore, type Widget } from '@/store/layout';
 
+/** The previews drawn on the theme's canvas, as the editor is */
+const themeName = useThemeName();
 const projectStore = useProjectStore();
 const layoutStore = useLayoutStore();
 
-const props = withDefaults(
-  defineProps<{
-    widget: unknown;
-  }>(),
-  {}
-);
+const props = defineProps<{ widget: Widget }>();
+
+/**
+ * A widget never runs past the bottom of the space it floats in. Its height is what it shows, capped
+ * by that space alone - never by where it is, so dragging it does not change it - and its content
+ * scrolls inside. The drag is what stops at the bottom: the frame is told the card's real height, so
+ * its limits hold, and a widget whose content grows past the bottom moves up instead.
+ */
+const MARGIN = 8;
+// The draggable frame; it measures its space once when it mounts, so it is asked again on every resize
+const frame = ref<{ $el: HTMLElement; checkParentSize?: () => void } | null>(null);
+const card = ref<{ $el: HTMLElement } | null>(null);
+const top = ref(props.widget.props.y);
+const spaceHeight = ref(Number.POSITIVE_INFINITY);
+const cardHeight = ref(200);
+const maxHeight = computed(() => Math.max(120, spaceHeight.value - 2 * MARGIN));
+
+/**
+ * The height it was opened with or dragged to; without one it is as tall as its content. A widget
+ * that fills what it is given - a table, a drawing that grows - asks for one.
+ */
+const sized = ref<number | undefined>(props.widget.props.h);
+const onResize = (_x: number, y: number, _w: number, h: number) => {
+  top.value = y;
+  sized.value = h;
+};
+
+const measureSpace = () => {
+  const space = frame.value?.$el.parentElement;
+  if (!space) return;
+  const box = space.getBoundingClientRect();
+  // The space can reach below the window; the room is to whichever bottom comes first
+  spaceHeight.value = Math.min(box.bottom, window.innerHeight) - box.top;
+};
+
+/** Up, if a card this tall would reach past the bottom where it is */
+const keepInside = (height: number) => {
+  const lowest = spaceHeight.value - height - MARGIN;
+  if (top.value > lowest) top.value = Math.max(MARGIN, lowest);
+};
+
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  measureSpace();
+  const space = frame.value?.$el.parentElement;
+  const el = card.value?.$el;
+  observer = new ResizeObserver(() => {
+    measureSpace();
+    frame.value?.checkParentSize?.();
+    if (!el) return;
+    if (sized.value) sized.value = Math.min(sized.value, maxHeight.value);
+    const height = sized.value ?? el.offsetHeight;
+    // Moved first, sized after: the frame caps a new height at the room below its top as it stands
+    keepInside(height);
+    void nextTick(() => (cardHeight.value = height));
+  });
+  if (space) observer.observe(space);
+  if (el) observer.observe(el);
+  window.addEventListener('resize', measureSpace);
+});
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  window.removeEventListener('resize', measureSpace);
+});
 </script>
 
 <template>
   <!--
     The frame could always be dragged by a corner, but nothing inside followed: the card kept its
-    natural size, so a widget full of numbers could not be made bigger to read them. The card now
-    fills the frame and its content scrolls within it, which is what makes the resize worth having.
+    natural size, so a widget full of numbers could not be made bigger to read them. Dragged, the card
+    fills the frame and its content scrolls within it.
   -->
   <vue-draggable-resizable
+    ref="frame"
     :w="props.widget.props.w ?? 400"
-    :h="props.widget.props.h ?? 320"
     :min-width="240"
     :min-height="160"
     :x="props.widget.props.x"
-    :y="props.widget.props.y"
+    :y="top"
+    :h="sized ?? cardHeight"
     :parent="true"
     :active="true"
     :prevent-deactivation="true"
     drag-handle=".drag-handle"
+    @dragging="(_x: number, y: number) => (top = y)"
+    @drag-stop="(_x: number, y: number) => (top = y)"
+    @resizing="onResize"
+    @resize-stop="onResize"
   >
-    <v-card class="d-flex flex-column" style="pointer-events: auto; height: 100%">
+    <v-card ref="card" class="widget-card" :style="{ maxHeight: `${maxHeight}px`, height: sized ? '100%' : undefined }">
       <div class="d-flex drag-handle flex-grow-0">
         <div class="d-flex align-center flex-grow-1">
           <div v-if="props.widget.props.label" style="width: 64px; height: 48px">
             <SVGElementViewer
-              v-if="projectStore.solver.domain.elements.has(props.widget.props.label)"
+              v-if="projectStore.solver.domain.elements.has(String(props.widget.props.label))"
+              :theme="themeName"
               class="overflow-hidden pa-1"
               :solver="projectStore.solver"
               :nodes="[]"
-              :elements="[projectStore.solver.domain.getElement(props.widget.props.label)]"
+              :elements="[projectStore.solver.domain.getElement(String(props.widget.props.label))]"
               :padding="1"
               :mobile-padding="1"
               no-fit-for-results
@@ -50,12 +118,7 @@ const props = withDefaults(
           </div>
           <div class="d-flex flex-column w-100 mb-1 px-3">
             <div v-if="props.widget.title" class="text-h6">{{ props.widget.title }}</div>
-            <div v-if="props.widget.props.label" class="d-flex">
-              <div>Element {{ props.widget.props.label }} {{ props.x }}</div>
-              <!-- <div class="ml-1">
-                <v-btn icon="mdi-content-copy" size="small" density="compact" variant="text"> </v-btn>
-              </div> -->
-            </div>
+            <div v-if="props.widget.props.label">{{ $t('common.element') }} {{ props.widget.props.label }}</div>
           </div>
         </div>
         <div class="">
@@ -70,7 +133,7 @@ const props = withDefaults(
           />
         </div>
       </div>
-      <div class="flex-grow-1" style="min-height: 0; overflow: auto">
+      <div class="widget-content">
         <component :is="props.widget.component" v-bind="props.widget.props" />
       </div>
     </v-card>
@@ -78,6 +141,17 @@ const props = withDefaults(
 </template>
 
 <style scoped>
+.widget-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+}
+.widget-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 /*
  * Two things kept the corner from being grabbed.
  *

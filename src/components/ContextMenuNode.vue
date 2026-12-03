@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { openModal } from 'jenesius-vue-modal';
 import AddNodalLoadDialog from './dialogs/AddNodalLoad.vue';
+import MassDialog from './dialogs/MassDialog.vue';
+import LoadIcon from './LoadIcon.vue';
+import { useViewerStore } from '@/store/viewer';
 import { useProjectStore } from '@/store/project';
 import { useAppStore } from '@/store/app';
 import { useLayoutStore } from '@/store/layout';
-import ElementMatrices from './ElementMatrices.vue';
 import { deleteNode, nodeLcsAngle, setNodeLcsAngle, toggleSet } from '@/utils';
 import { parseNumberInput } from '@/utils/numberInput';
 import { computed, ref, watch } from 'vue';
 import SupportPicker from './SupportPicker.vue';
+import NodeEquilibrium from './NodeEquilibrium.vue';
+import { i18n } from '@/plugins/i18n';
 import { setSupportType } from '@/utils/supports';
+import { canMove } from '@/utils/toolTarget';
 
 const projectStore = useProjectStore();
+const viewerStore = useViewerStore();
 const appStore = useAppStore();
 const layoutStore = useLayoutStore();
 
@@ -43,6 +49,16 @@ const lcsChange = () => {
   else lcs.value = angle.value.toString();
 };
 
+/** Only a solved structure has forces to balance; a node no member reaches has none either */
+const solved = computed(() => projectStore.solver.loadCases[0]?.solved === true);
+
+const openEquilibrium = () => {
+  if (!node.value) return;
+  const label = String(node.value.label);
+  layoutStore.openWidget(i18n.global.t('nodes.equilibriumOf', { label }), NodeEquilibrium, { node: label });
+  projectStore.selection.type = null;
+};
+
 const removeNode = () => {
   if (projectStore.selection.type !== 'node' || projectStore.selection.label === null) return;
 
@@ -52,7 +68,23 @@ const removeNode = () => {
 
 <template>
   <v-list v-if="node" density="compact" class="py-0">
+    <!-- In the modal analysis a node's load is a mass -->
     <v-list-item
+      v-if="viewerStore.analysis === 'modal' && canMove(node)"
+      link
+      class="text-body-2"
+      @click="
+        openModal(MassDialog, { kind: 'node', target: String(projectStore.selection.label) });
+        projectStore.selection.type = null;
+      "
+    >
+      <template #prepend>
+        <div class="pr-2"><LoadIcon type="mass" :size="16" /></div>
+      </template>
+      {{ $t('loads.addNodalMass') }}
+    </v-list-item>
+    <v-list-item
+      v-else-if="viewerStore.analysis !== 'modal'"
       link
       class="text-body-2"
       @click="
@@ -118,8 +150,9 @@ const removeNode = () => {
         </v-list>
       </v-menu>
     </v-list-item>
+    <!-- A settlement moves a support; it changes no mode of vibration, so only the static analysis has it -->
     <v-list-item
-      v-if="node.bcs.size > 0"
+      v-if="node.bcs.size > 0 && viewerStore.analysis !== 'modal'"
       link
       class="text-body-2"
       @click="
@@ -132,23 +165,12 @@ const removeNode = () => {
       </template>
       {{ $t('loads.addPrescribedDisplacement') }}
     </v-list-item>
-    <v-list-item
-      v-if="projectStore.selection.type === 'node'"
-      link
-      class="text-body-2"
-      @click="
-        layoutStore.openWidget($t('freeBody.nodeTab'), ElementMatrices, {
-          node: String(projectStore.selection.label),
-          w: 480,
-          h: 600,
-        });
-        projectStore.selection.type = null;
-      "
-    >
+    <!-- Forces in balance are the static analysis'; the modal one has none -->
+    <v-list-item v-if="solved && viewerStore.analysis === 'static'" link class="text-body-2" @click="openEquilibrium">
       <template #prepend>
         <div class="pr-2"><v-icon size="16" icon="mdi-scale-balance" /></div>
       </template>
-      {{ $t('freeBody.nodeTab') }}
+      {{ $t('nodes.equilibrium') }}
     </v-list-item>
     <v-divider v-if="projectStore.selection.type === 'node'" />
     <v-list-item v-if="projectStore.selection.type === 'node'" link class="text-body-2 text-error" @click="removeNode">

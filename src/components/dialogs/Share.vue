@@ -124,6 +124,9 @@ const val = computed(() => {
   const param = (appStore.shortShareLinks && toShareParam(model)) || model;
   modelURL.searchParams.set('model', param);
   if (appStore.shareLayers) modelURL.searchParams.set('show', encodeLayers(viewerStore));
+  // A modal problem opens in the modal analysis, and influence lines in theirs; without the parameter a link is a static one
+  if (viewerStore.analysis !== 'static') modelURL.searchParams.set('analysis', viewerStore.analysis);
+  else modelURL.searchParams.delete('analysis');
 
   return modelURL.toString();
 });
@@ -217,12 +220,18 @@ const shareViaSystem = async () => {
   /* The switch's thumb overhangs its track; this lines it up with the field above. */
   margin-inline-start: 6px;
 
+  /* Switch labels are kept on one line app-wide, and these hints ran past the dialog's edge in
+     longer languages and on a phone; they wrap instead. */
   .v-selection-control {
     align-items: flex-start;
+    min-width: 0;
   }
 
-  .v-label {
+  /* Important and more specific, to outweigh the app-wide nowrap on selection labels (main.scss). */
+  .v-selection-control .v-label {
     opacity: 1;
+    min-width: 0;
+    white-space: normal !important;
   }
 }
 

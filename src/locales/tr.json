@@ -3,7 +3,7 @@
     "viewer": "Yapı",
     "settings": "Ayarlar",
     "results": "Sonuçlar",
-    "influence": "Tesir çizgileri"
+    "report": "Rapor"
   },
   "common": {
     "label": "Etiket",
@@ -48,6 +48,7 @@
     "undo": "Geri al",
     "redo": "Yinele",
     "ok": "Tamam",
+    "close": "Kapat",
     "elementMatrices": "Matrisler ve vektörler",
     "endForces": "Uç kuvvetleri",
     "condensed": "Yoğunlaştırılmış",
@@ -76,14 +77,17 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Tüm kiriş",
-    "close": "Kapat"
+    "wholeBeam": "Tüm kiriş"
   },
   "nodes": {
     "addNode": "Düğüm ekle",
     "editNode": "Düğümü düzenle",
     "defineSupports": "Düğüm mesnetleri",
-    "lcsAngle": "Düğüm yerel eksen açısı"
+    "lcsAngle": "Düğüm yerel eksen açısı",
+    "equilibrium": "Düğüm dengesi",
+    "equilibriumOf": "{label} düğümünün dengesi",
+    "equilibriumSymbols": "Semboller",
+    "equilibriumValues": "Değerler"
   },
   "supports": {
     "free": "Serbest",
@@ -104,7 +108,8 @@
     "hingeEnd": "Bitiş mafsalı",
     "hinge": "Mafsal",
     "from": "Başlangıç",
-    "to": "Bitiş"
+    "to": "Bitiş",
+    "splitInHalf": "Ortadan böl"
   },
   "loads": {
     "addNodalLoad": "Düğüm yükü ekle",
@@ -116,6 +121,7 @@
     "addPrescribedDisplacement": "Yer değiştirme tanımla",
     "UDL": "Yayılı yük",
     "forceMoment": "Kuvvet/Moment",
+    "moment": "Moment",
     "editLoad": "Yükü düzenle",
     "loadPositionOnBeam": "Yükün başlangıç düğümüne uzaklığı",
     "temperatureAxial": "ΔT<sub>b</sub>-ΔT<sub>t</sub> ... Alt ve üst liflerin sıcaklık değişimleri farkı",
@@ -124,6 +130,14 @@
     "temperatureDeltaTs": "ΔT<sub>c</sub>",
     "temperatureDeltaTsNoHTML": "ΔTc",
     "temperatureDeltaTbtNoHTML": "ΔTb-ΔTt",
+    "globalAxes": "Global eksenler",
+    "nodeAxes": "Düğüm eksenleri",
+    "alongSupportAxes": "Mesnedin kendi eksenleri boyunca.",
+    "nodalMass": "Düğüm kütlesi",
+    "elementMass": "Eleman kütlesi",
+    "addNodalMass": "Düğüm kütlesi ekle",
+    "addElementMass": "Eleman kütlesi ekle",
+    "mass": "Kütle",
     "active": "Açık",
     "switchOn": "Bu yükü aç",
     "switchOff": "Bu yükü kapat",
@@ -230,9 +244,17 @@
     "result_label_orientation": "Sonuç etiketlerinin yönü",
     "result_label_orientation_axis": "Diyagrama dik",
     "result_label_orientation_horizontal": "Her zaman yatay",
+    "theme": "Tema",
+    "theme_system": "Sistem",
+    "theme_light": "Açık",
+    "theme_dark": "Koyu",
+    "theme_toDark": "Koyu tema",
+    "theme_toLight": "Açık tema",
+    "renderer": "Çizim motoru",
+    "renderer_classic": "Klasik",
+    "renderer_plot": "Yeni (beta)",
+    "show_readout": "İmleçteki değerleri göster",
     "result_labels": "Sonuç etiketleri",
-    "workspaces": "Çalışma alanları",
-    "show_influence_workspace": "Tesir çizgileri sekmesini göster",
     "diagrams": {
       "title": "İç kuvvet diyagramları",
       "moment": "Eğilme momenti",
@@ -266,7 +288,13 @@
     "boxSelect": "Dikdörtgenle seç",
     "centerContent": "Modeli ortala",
     "fitContent": "Modeli ekrana sığdır",
-    "holdCtrl": "Fareyle eklemek için Ctrl tuşunu basılı tutun"
+    "holdCtrl": "Fareyle eklemek için Ctrl tuşunu basılı tutun",
+    "select": "Seç",
+    "tools": "Araçlar",
+    "snapMiddle": "Orta nokta",
+    "snapThird": "Üçte bir nokta",
+    "snapOnElement": "{label} elemanı üzerinde",
+    "placeFreely": "Serbest yerleştirmek için Alt tuşunu basılı tutun"
   },
   "dofs": {
     "bcs": "Tutulu serbestlik dereceleri"
@@ -352,7 +380,8 @@
       "comingSoon": "Yakında",
       "tryIt": "Dene",
       "tried": {
-        "diagramStyles": "Her bölümün polinom derecesiyle taralı diyagramlar açık."
+        "diagramStyles": "Her bölümün polinom derecesiyle taralı diyagramlar açık.",
+        "newDrawing": "Taralı diyagramlarla yeni çizim açık."
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "Kesit çerçeve düzlemine göre simetrik değildir. 2B analiz ancak eleman tüm boyu boyunca yanal yer değiştirmeye (ekran düzleminin dışına) ve burulmaya karşı tutulursa kesindir; örneğin bir döşemeyle veya sık aralıklı çaprazlarla. Yalnızca düğümlerdeki mesnetler yeterli değildir. Serbest bir eleman, yükler kayma merkezinden geçmediği için ayrıca burulur ve bu burulma yer değiştirmelere dahil edilmez.",
       "outOfPlaneRestrained": "Tüm boyu boyunca yanal olarak ve burulmaya karşı tutulu: {inertia}",
       "outOfPlaneFree": "Yanal yönde serbest (burulma yine dahil değil): {inertia}"
+    },
+    "mass": {
+      "edit": "Kütleyi düzenle"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "Gördüğümü göster",
     "shareLayersHint": "Bağlantı, açık olan diyagramlar, yükler ve etiketlerle açılır."
   },
+  "shortcuts": {
+    "title": "Klavye kısayolları",
+    "drawing": "Çizim",
+    "editing": "Düzenleme",
+    "cancel": "Seçime dön, yerleştirmeyi iptal et",
+    "placeFreely": "Yakalama olmadan serbest yerleştir (basılı tut)",
+    "grid": "Izgarayı göster veya gizle",
+    "snap": "Izgaraya yakalamayı aç veya kapat",
+    "zoom": "Yakınlaştır ve uzaklaştır",
+    "selectAll": "Tümünü seç",
+    "save": "Projeyi kaydet",
+    "exportImage": "Görüntü dışa aktar"
+  },
   "tour": {
     "menu": {
       "title": "Menü",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "Geri al ve yinele",
       "description": "Değişiklikleriniz arasında geri ve ileri gidin. Ctrl+Z ve Ctrl+Shift+Z aynı işi yapar."
+    },
+    "tools": {
+      "title": "Araçlar",
+      "description": "Düğümleri, elemanları, mesnetleri ve yükleri doğrudan çizime ekleyin. Mesnet veya yük türünü seçmek için bir aracı basılı tutun ya da köşesine tıklayın. Noktalar düğümlere ve bir elemanın ortasına ve üçte birlik noktalarına yapışır; serbest yerleştirmek için Alt tuşunu basılı tutun. Tuşlar: V seçim, N düğüm, E eleman, U mesnet, L yük, D ölçü, Esc seçime dön.",
+      "descriptionTouch": "Düğümleri, elemanları, mesnetleri ve yükleri doğrudan çizime ekleyin: bir araca, sonra yerleşeceği yere, iş bitince de oka dokunun. Mesnet ve yük araçları bir tür listesi açar. Noktalar düğümlere ve bir elemanın ortasına ve üçte birlik noktalarına yapışır. Tek parmak görünümü kaydırır, iki parmak yakınlaştırır. Bir düğümü taşımak için sürükleyin, bir yükü kaldırmak için basılı tutun ya da menü için başka bir yerde basılı tutun."
     },
     "viewerControls": {
       "title": "Görüntüleyici düğmeleri",
@@ -548,7 +598,9 @@
     "dimension": "Ölçü çizgisi",
     "nodal-load": "Düğüm yükü",
     "element-load": "Eleman yükü",
-    "prescribedbc-load": "Öngörülen yer değiştirme"
+    "prescribedbc-load": "Öngörülen yer değiştirme",
+    "nodal-mass": "Düğüm kütlesi",
+    "element-mass": "Eleman kütlesi"
   },
   "validators": {
     "enterValue": "Bir değer girin",
@@ -556,8 +608,8 @@
     "positiveNumber": "Sıfırdan büyük bir sayı girin",
     "between": "{min} ile {max} arasında bir değer girin",
     "sameNodes": "Bir eleman iki farklı düğümü birbirine bağlamalıdır",
-    "materialInUse": "Bu malzeme şu elemanlarda kullanılıyor: {elements}. Silmeden önce bu elemanlara başka bir malzeme atayın.",
-    "crossSectionInUse": "Bu kesit şu elemanlarda kullanılıyor: {elements}. Silmeden önce bu elemanlara başka bir kesit atayın."
+    "materialInUse": "Bu malzeme şu elemanda kullanılıyor: {elements}. Silmeden önce bu elemana başka bir malzeme atayın. | Bu malzeme şu elemanlarda kullanılıyor: {elements}. Silmeden önce bu elemanlara başka bir malzeme atayın.",
+    "crossSectionInUse": "Bu kesit şu elemanda kullanılıyor: {elements}. Silmeden önce bu elemana başka bir kesit atayın. | Bu kesit şu elemanlarda kullanılıyor: {elements}. Silmeden önce bu elemanlara başka bir kesit atayın."
   },
   "solveDiagnostics": {
     "summaryErrors": "Modelde {errors} hata var.",
@@ -585,6 +637,8 @@
       "elementMissingNode": "{element} elemanı mevcut olmayan {node} düğümüne bağlı.",
       "elementMissingMaterial": "{element} elemanına atanan {material} malzemesi mevcut değil.",
       "elementMissingCrossSection": "{element} elemanına atanan {crossSection} kesiti mevcut değil.",
+      "materialNotPositive": "{material} malzemesi: {property} sıfırdan büyük olmalıdır.",
+      "crossSectionNotPositive": "{crossSection} kesiti: {property} sıfırdan büyük olmalıdır.",
       "nodalLoadMissingNode": "Düğüm yükü #{index}, mevcut olmayan {node} düğümüne etkiyor.",
       "nodalLoadInvalid": "Düğüm yükü #{index} geçersiz değerler içeriyor.",
       "prescribedMissingNode": "Öngörülen yer değiştirme #{index}, mevcut olmayan {node} düğümüne tanımlanmış.",
@@ -600,8 +654,8 @@
       "mechanismShort": "Mesnetler yapıyı tutmuyor: yapı hâlâ {motion}.",
       "partMechanism": "Yapının ayrık bir parçasında (düğüm: {nodes}) yeterli sayıda mesnet var, ancak bu mesnetler parçayı tutmuyor: parça hâlâ {motion}. Mesnetlerin tümü paralelse veya tesir çizgileri tek bir noktada kesişiyorsa yapı serbestçe hareket edebilir.",
       "partMechanismShort": "{nodes} düğümlü parça tutulmuyor: hâlâ {motion}.",
-      "hingeMechanism": "Mesnetler yapıyı tutuyor, ancak yapı yine de bir mekanizma: çubukları mafsallar etrafında dönebiliyor (düğüm: {nodes}). Bir mafsalı kaldırın ya da hareketi durduracak bir çubuk veya mesnet ekleyin.",
-      "hingeMechanismShort": "Mafsallar yapının hareket etmesine izin veriyor (düğüm: {nodes}).",
+      "hingeMechanism": "Mesnetler yapıyı tutuyor, ancak yapı yine de bir mekanizma: çubukları mafsallar etrafında dönebiliyor (düğüm: {nodes}). Bir mafsalı kaldırın ya da hareketi durduracak bir çubuk veya mesnet ekleyin. | Mesnetler yapıyı tutuyor, ancak yapı yine de bir mekanizma: çubukları mafsallar etrafında dönebiliyor (düğümler: {nodes}). Bir mafsalı kaldırın ya da hareketi durduracak bir çubuk veya mesnet ekleyin.",
+      "hingeMechanismShort": "Mafsallar yapının hareket etmesine izin veriyor (düğüm: {nodes}). | Mafsallar yapının hareket etmesine izin veriyor (düğümler: {nodes}).",
       "motion": {
         "horizontal": "yatay doğrultuda kayabiliyor",
         "vertical": "düşey doğrultuda hareket edebiliyor",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "Lütfen bir malzeme ve bir kesit seçin.",
     "labelInUse": "{label} etiketi zaten kullanılıyor.",
     "noMaterialOrCrossSection": "Elemana malzeme veya kesit atanmamış.",
-    "elementMissing": "{label} elemanı artık mevcut değil."
+    "elementMissing": "{label} elemanı artık mevcut değil.",
+    "nodeMissing": "{label} düğümü artık mevcut değil."
   },
   "help": {
     "aria": "Yardımı göster",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "Malzemeler",
-      "body": "Malzeme; elastisite modülü, kayma modülü, yoğunluk ve ısıl genleşme katsayısıyla tanımlanır. Basit bir statik analizde yalnızca E ve kesit özellikleri etkilidir."
+      "body": "Malzeme; elastisite modülü, kayma modülü, yoğunluk ve ısıl genleşme katsayısıyla tanımlanır. Statik analizde E, kayma şekil değiştirmesi için G ve sıcaklık yüklemeleri için α kullanılır; yoğunluk kullanılmaz."
     },
     "crossSections": {
       "title": "Kesitler",
@@ -757,8 +812,8 @@
         "blurb": "Aşağı yönlü 18 kN'lik tekil düğüm yükü taşıyan 4 m'lik konsol; eğrilik ve uç sehimi öne çıkıyor."
       },
       "pratt": {
-        "title": "Pratt kafes kirişi",
-        "blurb": "Düğümlerine 8 kN yük etkiyen basit Pratt kafes kirişi; çubuk kuvvetlerinin dağılımını ve yer değiştirmeleri gösterir."
+        "title": "Warren kafes kirişi",
+        "blurb": "Düğümlerine 8 kN yük etkiyen basit Warren kafes kirişi; çubuk kuvvetlerinin dağılımını ve yer değiştirmeleri gösterir."
       },
       "continuous": {
         "title": "Üç açıklıklı sürekli kiriş",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "Sıcaklık yüklemesi",
         "blurb": "Düzgün ve düzgün olmayan sıcaklık değişimi etkisindeki 8 m'lik basit mesnetli kiriş."
+      },
+      "massOnCantilever": {
+        "title": "Konsolda kütle",
+        "blurb": "Hafif 3 m'lik bir konsolda 500 kg kütle: elle kontrol edilebilen tek bir enine mod, ω² = 3EI/mL³."
+      },
+      "shearFrame": {
+        "title": "İki katlı çerçeve",
+        "blurb": "Esnek kolonlar üzerinde 4 t'luk rijit döşemeler: 1. modda katlar birlikte, 2. modda zıt yönde salınır."
+      },
+      "beamOwnMass": {
+        "title": "Kendi kütlesi olan kiriş",
+        "blurb": "50 kg/m'lik 6 m basit kiriş: modları yarım sinüs dalgalarıdır, (nπ/L)²√(EI/μ)."
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "“İlk kiriş” göreviyle değiştirildi",
       "restore": "Geri yüklenen modelle değiştirildi"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "Çelik",
+      "steelHss": "Çelik HSS",
+      "stainlessSteel": "Paslanmaz çelik",
+      "aluminum": "Alüminyum",
+      "concrete": "Beton",
+      "timber": "Ahşap",
+      "castIron": "Dökme demir",
+      "copper": "Bakır",
+      "brass": "Pirinç",
+      "bronze": "Bronz",
+      "titanium": "Titanyum",
+      "glass": "Cam",
+      "polycarbonate": "Polikarbonat",
+      "rect": "Dikdörtgen",
+      "square": "Kare",
+      "circular": "Daire"
+    },
+    "qualifier": {
+      "gray": "gri",
+      "lightweight": "hafif",
+      "sodaLime": "soda-kireç",
+      "quasiIsotropic": "yarı izotropik",
+      "rigid": "sert",
+      "acrylic": "akrilik",
+      "approx": "yaklaşık"
+    }
+  },
+  "report": {
+    "column": "Alt alta",
+    "row": "Yan yana",
+    "no_results": "Yapı çözüldükten sonra gösterilir",
+    "guides": "Kılavuz çizgileri",
+    "print": "Yazdır",
+    "paper": "Kâğıt",
+    "portrait": "Dikey",
+    "landscape": "Yatay"
+  },
+  "languageOffer": {
+    "message": "EduBeam Türkçe olarak da kullanılabilir.",
+    "switch": "Türkçeye geç",
+    "dismiss": "Hayır, teşekkürler"
+  },
+  "analysis": {
+    "title": "Analiz",
+    "static": "Doğrusal statik",
+    "modal": "Modal",
+    "mode": "Mod",
+    "modeOf": "Mod {n} / {count}",
+    "previousMode": "Önceki mod",
+    "nextMode": "Sonraki mod",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "noMass": "Yapının nasıl titreştiğini görmek için bir düğüme veya bir eleman boyunca kütle yerleştirin.",
+    "modeShape": "Mod şekli",
+    "masses": "Kütleler",
+    "noModes": "Kütleler hiçbir şeyin hareket edemediği yerlerde: yapının titreşebileceği bir yere kütle yerleştirin.",
+    "shapeNote": "Düğümlerde mod {n}; en büyük yer değiştirme 1 olacak şekilde ölçeklenmiştir, dönmeler aynı oranda.",
+    "modes": "Modlar",
+    "influence": "Tesir çizgileri"
   },
   "freeBody": {
     "elementTab": "Serbest cisim",

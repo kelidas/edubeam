@@ -19,6 +19,8 @@ type Selection = {
   nodalLoads: number[];
   elementLoads: number[];
   prescribedBC: number[];
+  nodalMasses?: number[];
+  elementMasses?: number[];
   dimensions: string[];
 };
 
@@ -27,11 +29,14 @@ type Selection = {
  * those indices shift as soon as any load is deleted, so they cannot be kept until the paste.
  */
 type CopiedLoad =
-  | { kind: 'nodal'; target: string; values: NodalLoad['values'] }
+  | { kind: 'nodal'; target: string; values: NodalLoad['values']; lcs: boolean }
   | { kind: 'prescribed'; target: string; values: PrescribedDisplacement['prescribedValues'] }
   | { kind: 'concentrated' | 'uniform' | 'concentrated_deformation'; target: string; values: number[]; lcs: boolean }
   | { kind: 'trapezoidal'; target: string; startValues: [number, number]; endValues: [number, number]; lcs: boolean }
-  | { kind: 'temperature'; target: string; values: number[] };
+  | { kind: 'temperature'; target: string; values: number[] }
+  /** A mass of the modal analysis: kg on a node, kg/m along an element */
+  | { kind: 'nodalMass'; target: string; mass: number }
+  | { kind: 'elementMass'; target: string; mass: number };
 
 const cloneClipboardValue = <T>(value: T): T => {
   if (Array.isArray(value)) {
@@ -114,7 +119,12 @@ export const useClipboardStore = defineStore('clipboard', () => {
       ...sel.nodalLoads
         .map((i) => loadCase.nodalLoadList[i])
         .filter(Boolean)
-        .map((l): CopiedLoad => ({ kind: 'nodal', target: String(l.target), values: cloneClipboardValue(l.values) })),
+        .map((l): CopiedLoad => ({
+          kind: 'nodal',
+          target: String(l.target),
+          values: cloneClipboardValue(l.values),
+          lcs: l.lcs,
+        })),
       ...sel.prescribedBC
         .map((i) => loadCase.prescribedBC[i])
         .filter(Boolean)
@@ -124,6 +134,14 @@ export const useClipboardStore = defineStore('clipboard', () => {
           values: cloneClipboardValue(l.prescribedValues),
         })),
       ...sel.elementLoads.map((i) => copyElementLoad(loadCase.elementLoadList[i])).filter(Boolean),
+      ...(sel.nodalMasses ?? [])
+        .map((i) => loadCase.nodalMassList[i])
+        .filter(Boolean)
+        .map((m): CopiedLoad => ({ kind: 'nodalMass', target: String(m.target), mass: m.mass })),
+      ...(sel.elementMasses ?? [])
+        .map((i) => loadCase.elementMassList[i])
+        .filter(Boolean)
+        .map((m): CopiedLoad => ({ kind: 'elementMass', target: String(m.target), mass: m.mass })),
     ];
   };
 
@@ -168,10 +186,17 @@ export const useClipboardStore = defineStore('clipboard', () => {
 
       // A load goes with its node or element; one copied without it has nowhere to land.
       for (const l of copied.loads) {
-        const target = l.kind === 'nodal' || l.kind === 'prescribed' ? nodeMap.get(l.target) : elMap.get(l.target);
+        const onNode = l.kind === 'nodal' || l.kind === 'prescribed' || l.kind === 'nodalMass';
+        const target = onNode ? nodeMap.get(l.target) : elMap.get(l.target);
         if (target === undefined) continue;
 
-        if (l.kind === 'nodal') loadCase.createNodalLoad(target, cloneClipboardValue(l.values));
+        if (l.kind === 'nodalMass' || l.kind === 'elementMass') {
+          if (l.kind === 'nodalMass') loadCase.createNodalMass(target, l.mass);
+          else loadCase.createBeamMass(target, l.mass);
+          continue;
+        }
+
+        if (l.kind === 'nodal') loadCase.createNodalLoad(target, cloneClipboardValue(l.values), l.lcs);
         else if (l.kind === 'prescribed') loadCase.createPrescribedDisplacement(target, cloneClipboardValue(l.values));
         else if (l.kind === 'concentrated') {
           loadCase.createBeamConcentratedLoad(target, cloneClipboardValue(l.values), l.lcs);

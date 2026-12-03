@@ -1,9 +1,9 @@
 {
   "tabView": {
-    "influence": "Influence lines",
     "viewer": "Structure",
     "settings": "Settings",
-    "results": "Results"
+    "results": "Results",
+    "report": "Report"
   },
   "common": {
     "label": "Label",
@@ -31,6 +31,24 @@
     "copy": "Copy",
     "delete": "Delete",
     "stiffnessMatrix": "Stiffness matrix",
+    "normalForce": "Normal force",
+    "shearForce": "Shear force",
+    "bendingMoment": "Bending moment",
+    "deformedShape": "Deformed shape",
+    "reactions": "Reactions",
+    "elements": "Elements",
+    "confirm": "Confirm",
+    "saveProject": "Save project",
+    "openProject": "Open project",
+    "lcs": "Local Coordinate System",
+    "paste": "Paste",
+    "addNew": "Add new",
+    "whatisnew": "What’s New?",
+    "reverse_orientation": "Flip dimension",
+    "undo": "Undo",
+    "redo": "Redo",
+    "ok": "OK",
+    "close": "Close",
     "elementMatrices": "Matrices and vectors",
     "endForces": "End forces",
     "structureK": "Structure K",
@@ -49,20 +67,6 @@
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "solverAxesHint": "The matrices are the solver's own, in its axes: x to the right and z downwards, whichever system the rest of the app is read in.",
     "notSolved": "Not solved yet.",
-    "normalForce": "Normal force",
-    "shearForce": "Shear force",
-    "bendingMoment": "Bending moment",
-    "deformedShape": "Deformed shape",
-    "reactions": "Reactions",
-    "elements": "Elements",
-    "confirm": "Confirm",
-    "saveProject": "Save project",
-    "openProject": "Open project",
-    "lcs": "Local Coordinate System",
-    "paste": "Paste",
-    "addNew": "Add new",
-    "whatisnew": "What’s New?",
-    "reverse_orientation": "Flip dimension",
     "sectionResults": "Section results",
     "divisions": "Divisions",
     "atPosition": "At",
@@ -72,18 +76,18 @@
     "emptyRowsHidden": "{n} empty hidden",
     "step": "Step",
     "move": "Move",
-    "undo": "Undo",
-    "redo": "Redo",
-    "ok": "OK",
     "name": "Name",
-    "wholeBeam": "Whole beam",
-    "close": "Close"
+    "wholeBeam": "Whole beam"
   },
   "nodes": {
     "addNode": "Add node",
     "editNode": "Edit node",
     "defineSupports": "Node supports",
-    "lcsAngle": "Nodal LCS angle"
+    "lcsAngle": "Nodal LCS angle",
+    "equilibrium": "Node equilibrium",
+    "equilibriumOf": "Equilibrium of node {label}",
+    "equilibriumSymbols": "Symbols",
+    "equilibriumValues": "Values"
   },
   "supports": {
     "free": "Free",
@@ -104,7 +108,8 @@
     "hingeEnd": "End hinge",
     "hinge": "Hinge",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "splitInHalf": "Split in half"
   },
   "loads": {
     "addNodalLoad": "Add nodal load",
@@ -116,6 +121,7 @@
     "addPrescribedDisplacement": "Prescribe displacement",
     "UDL": "UDL",
     "forceMoment": "Force/Moment",
+    "moment": "Moment",
     "editLoad": "Edit load",
     "loadPositionOnBeam": "Load position from start node",
     "temperatureAxial": "ΔT<sub>b</sub>-ΔT<sub>t</sub> ... Temperature change of bottom minus top fibers",
@@ -124,6 +130,14 @@
     "temperatureDeltaTs": "ΔT<sub>c</sub>",
     "temperatureDeltaTsNoHTML": "ΔTc",
     "temperatureDeltaTbtNoHTML": "ΔTb-ΔTt",
+    "globalAxes": "Global axes",
+    "nodeAxes": "Node axes",
+    "alongSupportAxes": "Along the support's own axes.",
+    "nodalMass": "Nodal mass",
+    "elementMass": "Element mass",
+    "addNodalMass": "Add nodal mass",
+    "addElementMass": "Add element mass",
+    "mass": "Mass",
     "active": "On",
     "switchOn": "Switch this load on",
     "switchOff": "Switch this load off",
@@ -230,9 +244,17 @@
     "result_label_orientation": "Result label orientation",
     "result_label_orientation_axis": "Perpendicular to chart",
     "result_label_orientation_horizontal": "Always horizontal",
+    "theme": "Theme",
+    "theme_system": "System",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "theme_toDark": "Dark theme",
+    "theme_toLight": "Light theme",
+    "renderer": "Renderer",
+    "renderer_classic": "Classic",
+    "renderer_plot": "New (beta)",
+    "show_readout": "Show values at the pointer",
     "result_labels": "Result labels",
-    "workspaces": "Workspaces",
-    "show_influence_workspace": "Show the influence lines tab",
     "diagrams": {
       "title": "Internal force diagrams",
       "moment": "Bending moment",
@@ -266,7 +288,13 @@
     "boxSelect": "Box select",
     "centerContent": "Center content",
     "fitContent": "Fit content to screen",
-    "holdCtrl": "Hold Ctrl to add using mouse"
+    "holdCtrl": "Hold Ctrl to add using mouse",
+    "select": "Select",
+    "tools": "Tools",
+    "snapMiddle": "Midpoint",
+    "snapThird": "Third point",
+    "snapOnElement": "On element {label}",
+    "placeFreely": "Hold Alt to place freely"
   },
   "dofs": {
     "bcs": "Supported DOFs"
@@ -352,7 +380,8 @@
       "comingSoon": "Coming soon",
       "tryIt": "Try it",
       "tried": {
-        "diagramStyles": "Hatched diagrams with the degree of each segment are on."
+        "diagramStyles": "Hatched diagrams with the degree of each segment are on.",
+        "newDrawing": "The new drawing with hatched diagrams is on."
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "This section is not symmetric about the frame plane. A 2D analysis is exact only if the member is held against sideways deflection (out of the screen) and twisting along its whole length, for example by a slab or closely spaced bracing; supports at the nodes alone are not enough. A free member also twists because the loads act off its shear centre, and that twist is not included in the deflections.",
       "outOfPlaneRestrained": "Held sideways and against twisting along its length: {inertia}",
       "outOfPlaneFree": "Free to deflect sideways (twisting still not included): {inertia}"
+    },
+    "mass": {
+      "edit": "Edit mass"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "Show what I see",
     "shareLayersHint": "The link opens with the diagrams, loads and labels you have on."
   },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "drawing": "Drawing",
+    "editing": "Editing",
+    "cancel": "Back to Select, cancel what is being placed",
+    "placeFreely": "Place freely, off the snaps (hold)",
+    "grid": "Show or hide the grid",
+    "snap": "Snap to the grid on or off",
+    "zoom": "Zoom in and out",
+    "selectAll": "Select all",
+    "save": "Save the project",
+    "exportImage": "Export an image"
+  },
   "tour": {
     "menu": {
       "title": "Everything else",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "Undo and redo",
       "description": "Step back and forward through your changes. Ctrl+Z and Ctrl+Shift+Z do the same."
+    },
+    "tools": {
+      "title": "Tools",
+      "description": "Add nodes, elements, supports and loads right on the drawing. Hold a tool, or click its corner, to choose the kind of support or load. Points snap to nodes and to an element's middle and thirds; hold Alt to place freely. Keys: V select, N node, E element, U support, L load, D dimension, Esc back to select.",
+      "descriptionTouch": "Add nodes, elements, supports and loads right on the drawing: tap a tool, then tap where it goes, and the arrow when you are done. The support and load tools open a list of kinds. Points snap to nodes and to an element's middle and thirds. One finger pans, two fingers zoom. Drag a node to move it, hold a load to pick it up, or hold anywhere else for the menu."
     },
     "viewerControls": {
       "title": "Viewer buttons",
@@ -465,6 +515,7 @@
     "previousButton": "Previous",
     "nextButton": "Next",
     "finishButton": "Finish",
+    "close": "Close tour",
     "influence": {
       "title": "Influence lines",
       "description": "A workspace of its own, where influence lines are drawn by the kinematic method: release the section with a unit deformation and the deflected shape that follows is the influence line (Muller-Breslau)."
@@ -472,8 +523,7 @@
     "viewer": {
       "title": "Structure",
       "description": "The workspace the structure is built in: nodes, elements, supports and loads, and the results that follow from them - normal force, shear force, bending moment and the deflected shape."
-    },
-    "close": "Close tour"
+    }
   },
   "firstBeam": {
     "title": "Your first beam",
@@ -548,7 +598,9 @@
     "dimension": "Dimension line",
     "nodal-load": "Nodal load",
     "element-load": "Element load",
-    "prescribedbc-load": "Prescribed displacement"
+    "prescribedbc-load": "Prescribed displacement",
+    "nodal-mass": "Nodal mass",
+    "element-mass": "Element mass"
   },
   "validators": {
     "enterValue": "Enter a value",
@@ -556,8 +608,8 @@
     "positiveNumber": "Enter a number greater than zero",
     "between": "Enter a value between {min} and {max}",
     "sameNodes": "An element must connect two different nodes",
-    "materialInUse": "Material is used by element(s) {elements}. Reassign them before deleting it.",
-    "crossSectionInUse": "Cross-section is used by element(s) {elements}. Reassign them before deleting it."
+    "materialInUse": "Material is used by element {elements}. Reassign it before deleting the material. | Material is used by elements {elements}. Reassign them before deleting it.",
+    "crossSectionInUse": "Cross-section is used by element {elements}. Reassign it before deleting the cross-section. | Cross-section is used by elements {elements}. Reassign them before deleting it."
   },
   "solveDiagnostics": {
     "summaryErrors": "Errors in the model: {errors}",
@@ -585,6 +637,8 @@
       "elementMissingNode": "Element {element} references missing node {node}.",
       "elementMissingMaterial": "Element {element} references missing material {material}.",
       "elementMissingCrossSection": "Element {element} references missing cross section {crossSection}.",
+      "materialNotPositive": "Material {material}: {property} must be greater than zero.",
+      "crossSectionNotPositive": "Cross section {crossSection}: {property} must be greater than zero.",
       "nodalLoadMissingNode": "Nodal load #{index} references missing node {node}.",
       "nodalLoadInvalid": "Nodal load #{index} contains invalid values.",
       "prescribedMissingNode": "Prescribed displacement #{index} references missing node {node}.",
@@ -600,8 +654,8 @@
       "mechanismShort": "The supports do not hold the structure: it can still {motion}.",
       "partMechanism": "A separate part of the structure (nodes {nodes}) has enough supports but they do not hold it: it can still {motion}. Supports that are all parallel, or whose lines of action meet in one point, leave the structure free to move.",
       "partMechanismShort": "The part with nodes {nodes} is not held: it can still {motion}.",
-      "hingeMechanism": "The supports hold the structure, but it is still a mechanism: its members can turn about the hinges at node {nodes}. Remove a hinge, or add a member or a support that stops the motion.",
-      "hingeMechanismShort": "The hinges at node {nodes} let the structure move.",
+      "hingeMechanism": "The supports hold the structure, but it is still a mechanism: its members can turn about the hinges at node {nodes}. Remove a hinge, or add a member or a support that stops the motion. | The supports hold the structure, but it is still a mechanism: its members can turn about the hinges at nodes {nodes}. Remove a hinge, or add a member or a support that stops the motion.",
+      "hingeMechanismShort": "The hinges at node {nodes} let the structure move. | The hinges at nodes {nodes} let the structure move.",
       "motion": {
         "horizontal": "slide horizontally",
         "vertical": "move vertically",
@@ -624,11 +678,11 @@
   },
   "loadType": {
     "loadType": "Load type",
-    "concentrated_deformation": "Concentrated deformation",
     "concentrated": "Concentrated load",
     "trapezoidal": "Trapezoidal load",
     "udl": "Uniformly distributed load",
-    "temperature": "Temperature load"
+    "temperature": "Temperature load",
+    "concentrated_deformation": "Concentrated deformation"
   },
   "dimensioning": {
     "add_dimension": "Add dimension",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "Please select a material and a cross section.",
     "labelInUse": "Label {label} is already in use.",
     "noMaterialOrCrossSection": "Element does not specify material or cross section.",
-    "elementMissing": "Element {label} no longer exists."
+    "elementMissing": "Element {label} no longer exists.",
+    "nodeMissing": "Node {label} no longer exists."
   },
   "help": {
     "aria": "Show help",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "Materials",
-      "body": "A material carries Young's modulus, shear modulus, density and thermal expansion. Only E and the section matter for a plain static analysis."
+      "body": "A material carries Young's modulus, shear modulus, density and thermal expansion. A static analysis uses E, G for shear deformation, and α for temperature loads; density does not enter it."
     },
     "crossSections": {
       "title": "Cross sections",
@@ -757,8 +812,8 @@
         "blurb": "4 m cantilever resisting an 18 kN downward nodal load, highlighting curvature and tip deflection."
       },
       "pratt": {
-        "title": "Pratt truss",
-        "blurb": "Simple Pratt truss with 8 kN joint loads showing axial force distribution and displacements."
+        "title": "Warren truss",
+        "blurb": "Simple Warren truss with 8 kN joint loads showing axial force distribution and displacements."
       },
       "continuous": {
         "title": "Three-span continuous beam",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "Temperature load",
         "blurb": "Simply supported 8 m beam with uniform and non-uniform temperature load."
+      },
+      "massOnCantilever": {
+        "title": "Mass on a cantilever",
+        "blurb": "A 500 kg mass on a light 3 m cantilever: one mode across it to check by hand, ω² = 3EI/mL³."
+      },
+      "shearFrame": {
+        "title": "Two-storey shear frame",
+        "blurb": "Stiff floors of 4 t on flexible columns: each storey sways, the first mode together, the second against each other."
+      },
+      "beamOwnMass": {
+        "title": "Beam with its own mass",
+        "blurb": "Simply supported 6 m beam of 50 kg/m: its modes are the half sine waves of (nπ/L)²√(EI/μ)."
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "Replaced by the first-beam task",
       "restore": "Replaced by a restored structure"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "Steel",
+      "steelHss": "Steel HSS",
+      "stainlessSteel": "Stainless steel",
+      "aluminum": "Aluminum",
+      "concrete": "Concrete",
+      "timber": "Timber",
+      "castIron": "Cast iron",
+      "copper": "Copper",
+      "brass": "Brass",
+      "bronze": "Bronze",
+      "titanium": "Titanium",
+      "glass": "Glass",
+      "polycarbonate": "Polycarbonate",
+      "rect": "Rect",
+      "square": "Square",
+      "circular": "Circular"
+    },
+    "qualifier": {
+      "gray": "gray",
+      "lightweight": "lightweight",
+      "sodaLime": "soda-lime",
+      "quasiIsotropic": "quasi-isotropic",
+      "rigid": "rigid",
+      "acrylic": "acrylic",
+      "approx": "approx"
+    }
+  },
+  "report": {
+    "column": "Column",
+    "row": "Row",
+    "no_results": "Shown once the structure is solved",
+    "guides": "Guide lines",
+    "print": "Print",
+    "paper": "Paper",
+    "portrait": "Portrait",
+    "landscape": "Landscape"
+  },
+  "languageOffer": {
+    "message": "EduBeam is available in English.",
+    "switch": "Switch to English",
+    "dismiss": "No thanks"
+  },
+  "analysis": {
+    "title": "Analysis",
+    "static": "Linear static",
+    "modal": "Modal",
+    "mode": "Mode",
+    "modeOf": "Mode {n} of {count}",
+    "previousMode": "Previous mode",
+    "nextMode": "Next mode",
+    "play": "Play",
+    "pause": "Pause",
+    "noMass": "Place a mass on a node or along an element to see how the structure vibrates.",
+    "modeShape": "Mode shape",
+    "masses": "Masses",
+    "noModes": "The masses sit where nothing can move: put one where the structure can vibrate.",
+    "shapeNote": "Mode {n} at the nodes, scaled so the largest displacement is 1; the rotations by the same factor.",
+    "modes": "Modes",
+    "influence": "Influence lines"
   },
   "freeBody": {
     "elementTab": "Free body",

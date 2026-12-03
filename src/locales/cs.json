@@ -23,6 +23,26 @@
     "copy": "Kopírovat",
     "edit": "Upravit",
     "stiffnessMatrix": "Matice tuhosti",
+    "addUsingDialog": "Přidat dialogem",
+    "addUsingMouse": "Přidat myší",
+    "elements": "Prvky",
+    "shearForce": "Posouvající síla",
+    "reactions": "Reakce",
+    "normalForce": "Normálová síla",
+    "deformedShape": "Deformovaný tvar",
+    "bendingMoment": "Ohybový moment",
+    "confirm": "Potvrdit",
+    "openProject": "Otevřít projekt",
+    "saveProject": "Uložit projekt",
+    "lcs": "Lokální souřadný systém",
+    "paste": "Vložit",
+    "addNew": "Přidat",
+    "whatisnew": "Co je nového?",
+    "reverse_orientation": "Převrátit kótu",
+    "undo": "Zpět",
+    "redo": "Znovu",
+    "ok": "OK",
+    "close": "Zavřít",
     "elementMatrices": "Matice a vektory",
     "endForces": "Koncové síly",
     "structureK": "Soustava K",
@@ -41,22 +61,6 @@
     "rHint": "Vyřešená deformace: volné i vázané rovnice stejně.",
     "solverAxesHint": "Matice jsou matice řešiče v jeho osách: x doprava a z dolů, bez ohledu na to, v jaké soustavě se čte zbytek aplikace.",
     "notSolved": "Zatím nevyřešeno.",
-    "addUsingDialog": "Přidat dialogem",
-    "addUsingMouse": "Přidat myší",
-    "elements": "Prvky",
-    "shearForce": "Posouvající síla",
-    "reactions": "Reakce",
-    "normalForce": "Normálová síla",
-    "deformedShape": "Deformovaný tvar",
-    "bendingMoment": "Ohybový moment",
-    "confirm": "Potvrdit",
-    "openProject": "Otevřít projekt",
-    "saveProject": "Uložit projekt",
-    "lcs": "Lokální souřadný systém",
-    "paste": "Vložit",
-    "addNew": "Přidat",
-    "whatisnew": "Co je nového?",
-    "reverse_orientation": "Převrátit kótu",
     "sectionResults": "Výsledky v řezech",
     "divisions": "Dílky",
     "atPosition": "V řezu",
@@ -66,12 +70,8 @@
     "emptyRowsHidden": "skryto prázdných: {n}",
     "step": "Krok",
     "move": "Přesunout",
-    "undo": "Zpět",
-    "redo": "Znovu",
-    "ok": "OK",
     "name": "Název",
-    "wholeBeam": "Celý nosník",
-    "close": "Zavřít"
+    "wholeBeam": "Celý nosník"
   },
   "tabs": {
     "nodes": "Uzly",
@@ -167,9 +167,17 @@
     "result_label_orientation": "Orientace popisků výsledků",
     "result_label_orientation_axis": "Kolmo k vykreslení grafu",
     "result_label_orientation_horizontal": "Vždy vodorovně",
+    "theme": "Motiv",
+    "theme_system": "Podle systému",
+    "theme_light": "Světlý",
+    "theme_dark": "Tmavý",
+    "theme_toDark": "Tmavý motiv",
+    "theme_toLight": "Světlý motiv",
+    "renderer": "Vykreslování",
+    "renderer_classic": "Klasické",
+    "renderer_plot": "Nové (beta)",
+    "show_readout": "Zobrazit hodnoty u kurzoru",
     "result_labels": "Popisky výsledků",
-    "workspaces": "Pracovní prostředí",
-    "show_influence_workspace": "Zobrazit záložku Příčinkové čáry",
     "diagrams": {
       "title": "Průběhy vnitřních sil",
       "moment": "Ohybový moment",
@@ -195,7 +203,8 @@
     "hingeEnd": "Kloub na konci",
     "hinge": "Kloub",
     "from": "Od",
-    "to": "Do"
+    "to": "Do",
+    "splitInHalf": "Rozdělit na poloviny"
   },
   "loads": {
     "addElementLoad": "Přidat prvkové zatížení",
@@ -207,6 +216,7 @@
     "addPrescribedDisplacement": "Předepsat posunutí",
     "UDL": "Rovnoměrné",
     "forceMoment": "Síla/moment",
+    "moment": "Moment",
     "editLoad": "Upravit zatížení",
     "loadPositionOnBeam": "Vzdálenost od počátečního uzlu",
     "temperatureAxial": "ΔT<sub>d</sub>-ΔT<sub>h</sub> ... Rozdíl oteplení dolních a horních vláken",
@@ -215,6 +225,14 @@
     "temperatureDeltaTbtNoHTML": "ΔTd-ΔTh",
     "temperatureDeltaTs": "ΔT<sub>s</sub>",
     "temperatureDeltaTsNoHTML": "ΔTs",
+    "globalAxes": "Globální osy",
+    "nodeAxes": "Osy uzlu",
+    "alongSupportAxes": "Ve směru vlastních os podpory.",
+    "nodalMass": "Uzlová hmota",
+    "elementMass": "Hmota na prvku",
+    "addNodalMass": "Přidat uzlovou hmotu",
+    "addElementMass": "Přidat hmotu na prvek",
+    "mass": "Hmotnost",
     "active": "Zap.",
     "switchOn": "Zapnout toto zatížení",
     "switchOff": "Vypnout toto zatížení",
@@ -231,7 +249,11 @@
     "addNode": "Přidat uzel",
     "editNode": "Upravit uzel",
     "defineSupports": "Podepření uzlu",
-    "lcsAngle": "Pootočení systému souřadnic"
+    "lcsAngle": "Pootočení systému souřadnic",
+    "equilibrium": "Rovnováha uzlu",
+    "equilibriumOf": "Rovnováha uzlu {label}",
+    "equilibriumSymbols": "Symboly",
+    "equilibriumValues": "Hodnoty"
   },
   "supports": {
     "free": "Volný",
@@ -247,8 +269,8 @@
   "tabView": {
     "results": "Výsledky",
     "settings": "Nastavení",
-    "influence": "Příčinkové čáry",
-    "viewer": "Konstrukce"
+    "viewer": "Konstrukce",
+    "report": "Protokol"
   },
   "sideSettings": {
     "showDeformedShape": "Deformovaný tvar",
@@ -266,7 +288,13 @@
     "boxSelect": "Výběr obdélníkem",
     "centerContent": "Vystředit konstrukci",
     "fitContent": "Přizpůsobit obrazovce",
-    "holdCtrl": "Podržením Ctrl přidáte myší"
+    "holdCtrl": "Podržením Ctrl přidáte myší",
+    "select": "Výběr",
+    "tools": "Nástroje",
+    "snapMiddle": "Střed",
+    "snapThird": "Třetina",
+    "snapOnElement": "Na prutu {label}",
+    "placeFreely": "Podržením Alt umístíte volně"
   },
   "dofs": {
     "bcs": "Podepřené stupně volnosti"
@@ -352,7 +380,8 @@
       "comingSoon": "Připravujeme",
       "tryIt": "Vyzkoušet",
       "tried": {
-        "diagramStyles": "Šrafované průběhy se stupněm polynomu na úsecích jsou zapnuté."
+        "diagramStyles": "Šrafované průběhy se stupněm polynomu na úsecích jsou zapnuté.",
+        "newDrawing": "Nové vykreslování se šrafovanými průběhy je zapnuté."
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "Průřez není symetrický k rovině rámu. 2D výpočet je přesný jen tehdy, je-li prut po celé délce zajištěn proti vybočení do strany (z obrazovky) a proti zkroucení, například deskou nebo hustě rozmístěným ztužením; samotné podpory v uzlech nestačí. Volný prut se navíc kroutí, protože zatížení nepůsobí ve středu smyku, a toto zkroucení není v deformacích zahrnuto.",
       "outOfPlaneRestrained": "Zajištěn do strany a proti zkroucení po celé délce: {inertia}",
       "outOfPlaneFree": "Volně vychýlitelný do strany (zkroucení stále není zahrnuto): {inertia}"
+    },
+    "mass": {
+      "edit": "Upravit hmotu"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "Zobrazit to, co vidím já",
     "shareLayersHint": "Odkaz se otevře se stejnými průběhy, zatíženími a popisky, jaké máte zapnuté."
   },
+  "shortcuts": {
+    "title": "Klávesové zkratky",
+    "drawing": "Výkres",
+    "editing": "Úpravy",
+    "cancel": "Zpět na výběr, zrušení vkládání",
+    "placeFreely": "Volné umístění bez přichytávání (podržet)",
+    "grid": "Zobrazit nebo skrýt mřížku",
+    "snap": "Zapnout nebo vypnout přichytávání k mřížce",
+    "zoom": "Přiblížit a oddálit",
+    "selectAll": "Vybrat vše",
+    "save": "Uložit projekt",
+    "exportImage": "Exportovat obrázek"
+  },
   "tour": {
     "menu": {
       "title": "Všechno ostatní",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "Zpět a znovu",
       "description": "Procházejte své změny dozadu i dopředu. Totéž dělá Ctrl+Z a Ctrl+Shift+Z."
+    },
+    "tools": {
+      "title": "Nástroje",
+      "description": "Uzly, prvky, podpory a zatížení přidáte přímo do výkresu. Podržením nástroje nebo kliknutím na jeho roh zvolíte druh podpory či zatížení. Body se přichytávají k uzlům a ke středu a třetinám prvků; podržením Alt umístíte volně. Klávesy: V výběr, N uzel, E prvek, U podpora, L zatížení, D kóta, Esc zpět na výběr.",
+      "descriptionTouch": "Uzly, prvky, podpory a zatížení přidáte přímo do výkresu: klepněte na nástroj, pak na místo, kam patří, a nakonec na šipku. Nástroje podpor a zatížení nabídnou seznam druhů. Body se přichytávají k uzlům a ke středu a třetinám prvků. Jedním prstem posunete pohled, dvěma přiblížíte. Uzel přesunete tažením, zatížení zvednete podržením a podržením jinde otevřete nabídku."
     },
     "viewerControls": {
       "title": "Tlačítka zobrazení",
@@ -465,6 +515,7 @@
     "previousButton": "Předchozí",
     "nextButton": "Další",
     "finishButton": "Dokončit prohlídku",
+    "close": "Zavřít prohlídku",
     "influence": {
       "title": "Příčinkové čáry",
       "description": "Samostatné pracovní prostředí, kde se příčinkové čáry kreslí kinematickou metodou: v řezu se uvolní vazba jednotkovou deformací a výsledná deformovaná konstrukce je hledaná příčinková čára (Müller-Breslau)."
@@ -472,8 +523,7 @@
     "viewer": {
       "title": "Konstrukce",
       "description": "Pracovní prostředí, ve kterém se konstrukce zadává: uzly, prvky, podpory a zatížení, a k nim výsledky - normálová síla, posouvající síla, ohybový moment a deformovaný tvar."
-    },
-    "close": "Zavřít prohlídku"
+    }
   },
   "firstBeam": {
     "title": "Váš první nosník",
@@ -548,7 +598,9 @@
     "dimension": "Kóta",
     "nodal-load": "Uzlové zatížení",
     "element-load": "Prvkové zatížení",
-    "prescribedbc-load": "Předepsané posunutí"
+    "prescribedbc-load": "Předepsané posunutí",
+    "nodal-mass": "Uzlová hmota",
+    "element-mass": "Hmota na prvku"
   },
   "validators": {
     "enterValue": "Zadejte hodnotu",
@@ -556,8 +608,8 @@
     "positiveNumber": "Zadejte číslo větší než nula",
     "between": "Zadejte hodnotu mezi {min} a {max}",
     "sameNodes": "Prvek musí spojovat dva různé uzly",
-    "materialInUse": "Materiál používají prvky {elements}. Před smazáním jim přiřaďte jiný.",
-    "crossSectionInUse": "Průřez používají prvky {elements}. Před smazáním jim přiřaďte jiný."
+    "materialInUse": "Materiál používá prvek {elements}. Před smazáním mu přiřaďte jiný. | Materiál používají prvky {elements}. Před smazáním jim přiřaďte jiný.",
+    "crossSectionInUse": "Průřez používá prvek {elements}. Před smazáním mu přiřaďte jiný. | Průřez používají prvky {elements}. Před smazáním jim přiřaďte jiný."
   },
   "solveDiagnostics": {
     "summaryErrors": "Chyby v modelu: {errors}",
@@ -585,6 +637,8 @@
       "elementMissingNode": "Prvek {element} odkazuje na neexistující uzel {node}.",
       "elementMissingMaterial": "Prvek {element} odkazuje na neexistující materiál {material}.",
       "elementMissingCrossSection": "Prvek {element} odkazuje na neexistující průřez {crossSection}.",
+      "materialNotPositive": "Materiál {material}: hodnota {property} musí být větší než nula.",
+      "crossSectionNotPositive": "Průřez {crossSection}: hodnota {property} musí být větší než nula.",
       "nodalLoadMissingNode": "Uzlové zatížení č. {index} odkazuje na neexistující uzel {node}.",
       "nodalLoadInvalid": "Uzlové zatížení č. {index} obsahuje neplatné hodnoty.",
       "prescribedMissingNode": "Předepsané posunutí č. {index} odkazuje na neexistující uzel {node}.",
@@ -600,8 +654,8 @@
       "mechanismShort": "Podpory konstrukci nezajišťují: stále se může {motion}.",
       "partMechanism": "Samostatná část konstrukce (uzly {nodes}) má dostatek podpor, ale ty ji nezajišťují: stále se může {motion}. Jsou-li všechny vazby rovnoběžné nebo se jejich nositelky protínají v jednom bodě, konstrukce se může volně pohybovat.",
       "partMechanismShort": "Část s uzly {nodes} není zajištěna: stále se může {motion}.",
-      "hingeMechanism": "Podpory konstrukci drží, ale přesto je to mechanismus: její pruty se mohou otáčet kolem kloubů v uzlu {nodes}. Odstraňte kloub nebo přidejte prut či podporu, která pohybu zabrání.",
-      "hingeMechanismShort": "Klouby v uzlu {nodes} umožňují konstrukci pohyb.",
+      "hingeMechanism": "Podpory konstrukci drží, ale přesto je to mechanismus: její pruty se mohou otáčet kolem kloubů v uzlu {nodes}. Odstraňte kloub nebo přidejte prut či podporu, která pohybu zabrání. | Podpory konstrukci drží, ale přesto je to mechanismus: její pruty se mohou otáčet kolem kloubů v uzlech {nodes}. Odstraňte kloub nebo přidejte prut či podporu, která pohybu zabrání.",
+      "hingeMechanismShort": "Klouby v uzlu {nodes} umožňují konstrukci pohyb. | Klouby v uzlech {nodes} umožňují konstrukci pohyb.",
       "motion": {
         "horizontal": "posouvat vodorovně",
         "vertical": "posouvat svisle",
@@ -623,12 +677,12 @@
     }
   },
   "loadType": {
-    "concentrated_deformation": "Osamělé přetvoření",
     "concentrated": "Osamělá síla",
     "udl": "Spojité rovnoměrné zatížení",
     "trapezoidal": "Lineárně proměnné zatížení",
     "temperature": "Změna teploty",
-    "loadType": "Typ zatížení"
+    "loadType": "Typ zatížení",
+    "concentrated_deformation": "Osamělé přetvoření"
   },
   "dimensioning": {
     "add_dimension": "Přidat kótu",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "Vyberte prosím materiál a průřez.",
     "labelInUse": "Označení {label} je již použito.",
     "noMaterialOrCrossSection": "Prvek nemá zadaný materiál nebo průřez.",
-    "elementMissing": "Prvek {label} už neexistuje."
+    "elementMissing": "Prvek {label} už neexistuje.",
+    "nodeMissing": "Uzel {label} už neexistuje."
   },
   "help": {
     "aria": "Zobrazit nápovědu",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "Materiály",
-      "body": "Materiál nese modul pružnosti, modul ve smyku, hustotu a teplotní roztažnost. Pro běžný statický výpočet stačí E a průřez."
+      "body": "Materiál nese modul pružnosti, modul ve smyku, hustotu a teplotní roztažnost. Statický výpočet používá E, G pro smykové deformace a α pro změnu teploty; hustota do něj nevstupuje."
     },
     "crossSections": {
       "title": "Průřezy",
@@ -757,8 +812,8 @@
         "blurb": "Konzola délky 4 m zatížená svislou uzlovou silou 18 kN směrem dolů – ukazuje křivost a průhyb volného konce."
       },
       "pratt": {
-        "title": "Prattův příhradový nosník",
-        "blurb": "Jednoduchý Prattův příhradový nosník se styčníkovými silami 8 kN – ukazuje rozdělení normálových sil a posunutí."
+        "title": "Warrenův příhradový nosník",
+        "blurb": "Jednoduchý Warrenův příhradový nosník se styčníkovými silami 8 kN – ukazuje rozdělení normálových sil a posunutí."
       },
       "continuous": {
         "title": "Spojitý nosník o třech polích",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "Teplotní zatížení",
         "blurb": "Prostě uložený nosník délky 8 m s rovnoměrnou a nerovnoměrnou změnou teploty."
+      },
+      "massOnCantilever": {
+        "title": "Hmota na konzole",
+        "blurb": "Hmota 500 kg na lehké konzole délky 3 m: jeden vlastní tvar napříč, ověřitelný ručně, ω² = 3EI/mL³."
+      },
+      "shearFrame": {
+        "title": "Dvoupodlažní rám",
+        "blurb": "Tuhé stropy po 4 t na poddajných sloupech: 1. tvar kmitají patra spolu, 2. tvar proti sobě."
+      },
+      "beamOwnMass": {
+        "title": "Nosník s vlastní hmotou",
+        "blurb": "Prostý nosník 6 m s hmotou 50 kg/m: vlastní tvary jsou půlvlny sinusovky, (nπ/L)²√(EI/μ)."
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "Nahrazeno úlohou „první nosník“",
       "restore": "Nahrazeno obnovenou konstrukcí"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "Ocel",
+      "steelHss": "Ocel HSS",
+      "stainlessSteel": "Nerezová ocel",
+      "aluminum": "Hliník",
+      "concrete": "Beton",
+      "timber": "Dřevo",
+      "castIron": "Litina",
+      "copper": "Měď",
+      "brass": "Mosaz",
+      "bronze": "Bronz",
+      "titanium": "Titan",
+      "glass": "Sklo",
+      "polycarbonate": "Polykarbonát",
+      "rect": "Obdélník",
+      "square": "Čtverec",
+      "circular": "Kruh"
+    },
+    "qualifier": {
+      "gray": "šedá",
+      "lightweight": "lehký",
+      "sodaLime": "sodnovápenaté",
+      "quasiIsotropic": "kvaziizotropní",
+      "rigid": "tvrdé",
+      "acrylic": "akrylát",
+      "approx": "přibl."
+    }
+  },
+  "report": {
+    "column": "Pod sebou",
+    "row": "Vedle sebe",
+    "no_results": "Zobrazí se po vyřešení konstrukce",
+    "guides": "Pomocné čáry",
+    "print": "Tisk",
+    "paper": "Papír",
+    "portrait": "Na výšku",
+    "landscape": "Na šířku"
+  },
+  "languageOffer": {
+    "message": "EduBeam je k dispozici v češtině.",
+    "switch": "Přepnout do češtiny",
+    "dismiss": "Ne, děkuji"
+  },
+  "analysis": {
+    "title": "Analýza",
+    "static": "Lineární statika",
+    "modal": "Modální analýza",
+    "mode": "Vlastní tvar",
+    "modeOf": "Vlastní tvar {n} z {count}",
+    "previousMode": "Předchozí vlastní tvar",
+    "nextMode": "Další vlastní tvar",
+    "play": "Přehrát",
+    "pause": "Pozastavit",
+    "noMass": "Umístěte hmotu do uzlu nebo na prvek a uvidíte, jak konstrukce kmitá.",
+    "modeShape": "Vlastní tvar",
+    "masses": "Hmoty",
+    "noModes": "Hmoty jsou jen tam, kde se nic nepohne: umístěte hmotu tam, kde konstrukce může kmitat.",
+    "shapeNote": "Tvar {n} v uzlech, škálovaný tak, aby největší posun byl 1; pootočení stejným poměrem.",
+    "modes": "Vlastní tvary",
+    "influence": "Příčinkové čáry"
   },
   "freeBody": {
     "elementTab": "Uvolněný prut",

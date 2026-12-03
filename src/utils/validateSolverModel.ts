@@ -1,4 +1,4 @@
-import { DofID, type LinearStaticSolver, type Node } from '@edubeam/fem';
+import { DofID, type CrossSection, type LinearStaticSolver, type Material, type Node } from '@edubeam/fem';
 import { i18n } from '@/plugins/i18n';
 import { axisLetters } from './axisConvention';
 import { coincide } from './drawableBeam';
@@ -46,6 +46,10 @@ const shownLabel = (label: string) => (label === '' ? '?' : label);
 const t = (key: string, params: Record<string, unknown> = {}) =>
   i18n.global.t(`solveDiagnostics.issues.${key}`, { ...axisLetters(), ...params });
 
+/** A message naming a list of nodes, worded for one node or for several ("node 2" / "nodes 2, 3"). */
+const tNodes = (key: string, nodes: readonly string[]) =>
+  i18n.global.t(`solveDiagnostics.issues.${key}`, { ...axisLetters(), nodes: formatNodeList(nodes) }, nodes.length);
+
 /**
  * Builds an issue whose message is translated when it is read, not when the model is solved,
  * so switching the language relabels the diagnostics already on screen.
@@ -73,6 +77,58 @@ export const solveIssue = (
 };
 
 const isFiniteNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
+
+/**
+ * The stiffness properties a member needs above zero, named by their symbols. A zero A, Iy, E, G or k
+ * divides by zero inside the solver: with a hinge in the model it threw "Static condensation needs a
+ * member with a hinge", without one it gave a singular system or NaN results (EDUBEAM-APP-FW).
+ */
+const MATERIAL_STIFFNESS = [
+  ['e', 'E'],
+  ['g', 'G'],
+] as const satisfies readonly (readonly [keyof Material, string])[];
+const CROSS_SECTION_STIFFNESS = [
+  ['a', 'A'],
+  ['iy', 'Iy'],
+  ['k', 'k'],
+] as const satisfies readonly (readonly [keyof CrossSection, string])[];
+
+/** Above zero; Infinity passes, as a shear factor that large is how a shear-rigid section is written. */
+const isPositive = (value: number) => value > 0;
+
+/** An issue for each property of the materials and cross-sections in use that is not above zero. */
+const appendStiffnessIssues = (solver: LinearStaticSolver, diagnostics: SolveDiagnostics) => {
+  const { domain } = solver;
+  const used = (key: 'mat' | 'cs') =>
+    new Set([...domain.elements.values()].map((element) => toLabel((element as { mat?: unknown; cs?: unknown })[key])));
+  // A missing material or section is reported by the element checks above
+
+  for (const label of used('mat')) {
+    const material = domain.materials.get(label);
+    for (const [key, property] of MATERIAL_STIFFNESS) {
+      if (material && !isPositive(material[key])) {
+        diagnostics.errors.push(
+          solveIssue('error', 'MATERIAL_NOT_POSITIVE', () =>
+            t('materialNotPositive', { material: shownLabel(label), property })
+          )
+        );
+      }
+    }
+  }
+
+  for (const label of used('cs')) {
+    const section = domain.crossSections.get(label);
+    for (const [key, property] of CROSS_SECTION_STIFFNESS) {
+      if (section && !isPositive(section[key])) {
+        diagnostics.errors.push(
+          solveIssue('error', 'CROSS_SECTION_NOT_POSITIVE', () =>
+            t('crossSectionNotPositive', { crossSection: shownLabel(label), property })
+          )
+        );
+      }
+    }
+  }
+};
 
 export const validateSolverModel = (solver: LinearStaticSolver): SolveDiagnostics => {
   const diagnostics = emptyDiagnostics();
@@ -204,6 +260,8 @@ export const validateSolverModel = (solver: LinearStaticSolver): SolveDiagnostic
     }
   }
 
+  appendStiffnessIssues(solver, diagnostics);
+
   // Stability is a question about well-formed elements. Asked of a beam with no length or a missing
   // node, it answered with a mechanism the broken beam made up, piled on top of the real error.
   if (domain.nodes.size > 0 && domain.elements.size > 0 && diagnostics.errors.length === 0) {
@@ -220,7 +278,7 @@ const PLANAR_DOFS: DofID[] = [DofID.Dx, DofID.Dz, DofID.Ry];
 const RIGID_BODY_DOFS = 3;
 
 /** Renders a node list for a message, truncated so a large floating part stays readable. */
-const formatNodeList = (labels: string[], limit = 6) => {
+const formatNodeList = (labels: readonly string[], limit = 6) => {
   const sorted = [...labels].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   return sorted.length > limit ? `${sorted.slice(0, limit).join(', ')}, …` : sorted.join(', ');
@@ -662,10 +720,10 @@ const appendKinematicIssues = (solver: LinearStaticSolver, part: string[], diagn
   const nodes = mechanism.hinges.length > 0 ? mechanism.hinges : supportedNodes(solver, part);
 
   diagnostics.errors.push(
-    solveIssue('error', 'HINGE_MECHANISM', () => t('hingeMechanism', { nodes: formatNodeList(nodes) }), {
+    solveIssue('error', 'HINGE_MECHANISM', () => tNodes('hingeMechanism', nodes), {
       nodes,
       motion: mechanism.motion,
-      summary: () => t('hingeMechanismShort', { nodes: formatNodeList(nodes) }),
+      summary: () => tNodes('hingeMechanismShort', nodes),
     })
   );
 };

@@ -3,7 +3,7 @@
     "viewer": "뷰어",
     "settings": "설정",
     "results": "결과",
-    "influence": "영향선"
+    "report": "보고서"
   },
   "common": {
     "label": "이름",
@@ -83,7 +83,11 @@
     "addNode": "절점 추가",
     "editNode": "절점 편집",
     "defineSupports": "지지조건",
-    "lcsAngle": "절점 좌표계 각도"
+    "lcsAngle": "절점 좌표계 각도",
+    "equilibrium": "절점 평형",
+    "equilibriumOf": "절점 {label}의 평형",
+    "equilibriumSymbols": "기호",
+    "equilibriumValues": "값"
   },
   "supports": {
     "free": "자유",
@@ -104,7 +108,8 @@
     "hingeEnd": "끝단 힌지",
     "hinge": "힌지",
     "from": "시작",
-    "to": "끝"
+    "to": "끝",
+    "splitInHalf": "반으로 나누기"
   },
   "loads": {
     "addNodalLoad": "절점하중 추가",
@@ -116,6 +121,7 @@
     "addPrescribedDisplacement": "강제변위 지정",
     "UDL": "등분포하중",
     "forceMoment": "힘/모멘트",
+    "moment": "모멘트",
     "editLoad": "하중 편집",
     "loadPositionOnBeam": "시작 절점 기준 하중 위치",
     "temperatureAxial": "ΔT<sub>b</sub>-ΔT<sub>t</sub> ... 하연 온도 변화에서 상연 온도 변화를 뺀 값",
@@ -124,6 +130,14 @@
     "temperatureDeltaTs": "ΔT<sub>c</sub>",
     "temperatureDeltaTsNoHTML": "ΔTc",
     "temperatureDeltaTbtNoHTML": "ΔTb-ΔTt",
+    "globalAxes": "전체 좌표축",
+    "nodeAxes": "절점 좌표축",
+    "alongSupportAxes": "지점 자체의 좌표축 방향입니다.",
+    "nodalMass": "절점 질량",
+    "elementMass": "요소 질량",
+    "addNodalMass": "절점 질량 추가",
+    "addElementMass": "요소 질량 추가",
+    "mass": "질량",
     "active": "켜짐",
     "switchOn": "이 하중 켜기",
     "switchOff": "이 하중 끄기",
@@ -230,6 +244,16 @@
     "result_label_orientation": "결과 레이블 방향",
     "result_label_orientation_axis": "다이어그램에 수직",
     "result_label_orientation_horizontal": "항상 수평",
+    "theme": "테마",
+    "theme_system": "시스템",
+    "theme_light": "라이트",
+    "theme_dark": "다크",
+    "theme_toDark": "다크 테마",
+    "theme_toLight": "라이트 테마",
+    "renderer": "렌더러",
+    "renderer_classic": "기존",
+    "renderer_plot": "새 버전 (베타)",
+    "show_readout": "포인터 위치의 값 표시",
     "result_labels": "결과 레이블",
     "diagrams": {
       "title": "단면력도",
@@ -246,9 +270,7 @@
       "fillNone": "없음",
       "degrees": "구간별 차수",
       "dashedHint": "각 요소를 따라 그려진 점선은 하연을 나타냅니다."
-    },
-    "workspaces": "작업 공간",
-    "show_influence_workspace": "영향선 탭 표시"
+    }
   },
   "sideSettings": {
     "showDeformedShape": "변형 형상",
@@ -266,7 +288,13 @@
     "boxSelect": "영역 선택",
     "centerContent": "가운데 맞춤",
     "fitContent": "화면에 맞추기",
-    "holdCtrl": "Ctrl 키를 누른 채 마우스로 추가"
+    "holdCtrl": "Ctrl 키를 누른 채 마우스로 추가",
+    "select": "선택",
+    "tools": "도구",
+    "snapMiddle": "중점",
+    "snapThird": "3등분점",
+    "snapOnElement": "요소 {label} 위",
+    "placeFreely": "Alt 키를 누른 채 자유롭게 배치"
   },
   "dofs": {
     "bcs": "구속 자유도"
@@ -352,7 +380,8 @@
       "comingSoon": "출시 예정",
       "tryIt": "사용해 보기",
       "tried": {
-        "diagramStyles": "구간별 다항식 차수가 표시된 해칭 다이어그램이 켜졌습니다."
+        "diagramStyles": "구간별 다항식 차수가 표시된 해칭 다이어그램이 켜졌습니다.",
+        "newDrawing": "해칭 다이어그램의 새 도면이 켜졌습니다."
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "이 단면은 골조 평면에 대해 대칭이 아닙니다. 2D 해석은 부재가 전체 길이에 걸쳐 횡방향 처짐(화면 밖 방향)과 비틀림에 대해 구속된 경우에만 정확합니다. 예를 들어 슬래브나 촘촘한 가새가 이런 구속을 제공합니다. 절점의 지점만으로는 충분하지 않습니다. 구속되지 않은 부재는 하중이 전단중심을 벗어나 작용하므로 비틀리기도 하며, 이 비틀림은 처짐에 포함되지 않습니다.",
       "outOfPlaneRestrained": "전체 길이에 걸쳐 횡방향 변위와 비틀림 구속: {inertia}",
       "outOfPlaneFree": "횡방향 처짐 자유 (비틀림은 여전히 미포함): {inertia}"
+    },
+    "mass": {
+      "edit": "질량 편집"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "내 화면 그대로 보기",
     "shareLayersHint": "링크를 열면 현재 켜 둔 단면력도, 하중, 레이블이 그대로 표시됩니다."
   },
+  "shortcuts": {
+    "title": "키보드 단축키",
+    "drawing": "도면",
+    "editing": "편집",
+    "cancel": "선택으로 돌아가기, 배치 취소",
+    "placeFreely": "스냅 없이 자유롭게 배치(누른 채로)",
+    "grid": "그리드 표시 또는 숨기기",
+    "snap": "그리드 스냅 켜기 또는 끄기",
+    "zoom": "확대 및 축소",
+    "selectAll": "모두 선택",
+    "save": "프로젝트 저장",
+    "exportImage": "이미지 내보내기"
+  },
   "tour": {
     "menu": {
       "title": "메뉴",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "실행 취소 및 다시 실행",
       "description": "변경 내용을 한 단계씩 되돌리거나 다시 적용합니다. Ctrl+Z와 Ctrl+Shift+Z도 같은 기능을 합니다."
+    },
+    "tools": {
+      "title": "도구",
+      "description": "도면에서 바로 절점, 요소, 지점, 하중을 추가하세요. 도구를 길게 누르거나 모서리를 클릭하면 지점이나 하중의 종류를 고를 수 있습니다. 점은 절점과 요소의 중점·3등분점에 스냅되며, Alt 키를 누른 채로 자유롭게 배치할 수 있습니다. 키: V 선택, N 절점, E 요소, U 지점, L 하중, D 치수, Esc 선택으로 돌아가기.",
+      "descriptionTouch": "도면에서 바로 절점, 요소, 지점, 하중을 추가하세요. 도구를 탭한 다음 놓을 위치를 탭하고, 끝나면 화살표를 탭합니다. 지점과 하중 도구를 누르면 종류 목록이 열립니다. 점은 절점과 요소의 중점·3등분점에 스냅됩니다. 한 손가락으로 화면을 이동하고 두 손가락으로 확대·축소합니다. 절점은 끌어서 옮기고, 하중은 길게 눌러 들어 올리며, 다른 곳을 길게 누르면 메뉴가 열립니다."
     },
     "viewerControls": {
       "title": "뷰어 버튼",
@@ -548,7 +598,9 @@
     "dimension": "치수선",
     "nodal-load": "절점하중",
     "element-load": "요소하중",
-    "prescribedbc-load": "강제변위"
+    "prescribedbc-load": "강제변위",
+    "nodal-mass": "절점 질량",
+    "element-mass": "요소 질량"
   },
   "validators": {
     "enterValue": "값을 입력하세요",
@@ -585,6 +637,8 @@
       "elementMissingNode": "요소 {element}에서 참조하는 절점 {node}이(가) 없습니다.",
       "elementMissingMaterial": "요소 {element}에서 참조하는 재료 {material}이(가) 없습니다.",
       "elementMissingCrossSection": "요소 {element}에서 참조하는 단면 {crossSection}이(가) 없습니다.",
+      "materialNotPositive": "재료 {material}: {property} 값은 0보다 커야 합니다.",
+      "crossSectionNotPositive": "단면 {crossSection}: {property} 값은 0보다 커야 합니다.",
       "nodalLoadMissingNode": "절점하중 #{index}에서 참조하는 절점 {node}이(가) 없습니다.",
       "nodalLoadInvalid": "절점하중 #{index}에 잘못된 값이 있습니다.",
       "prescribedMissingNode": "강제변위 #{index}에서 참조하는 절점 {node}이(가) 없습니다.",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "재료와 단면을 선택하세요.",
     "labelInUse": "이름 {label}은(는) 이미 사용 중입니다.",
     "noMaterialOrCrossSection": "요소에 재료 또는 단면이 지정되지 않았습니다.",
-    "elementMissing": "요소 {label}이(가) 더 이상 존재하지 않습니다."
+    "elementMissing": "요소 {label}이(가) 더 이상 존재하지 않습니다.",
+    "nodeMissing": "절점 {label}이(가) 더 이상 존재하지 않습니다."
   },
   "help": {
     "aria": "도움말 보기",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "재료",
-      "body": "재료에는 탄성계수, 전단탄성계수, 밀도, 열팽창계수가 있습니다. 일반적인 정적 해석에는 E와 단면만 영향을 줍니다."
+      "body": "재료에는 탄성계수, 전단탄성계수, 밀도, 열팽창계수가 있습니다. 정적 해석에는 E, 전단 변형에 G, 온도하중에 α가 쓰이며 밀도는 쓰이지 않습니다."
     },
     "crossSections": {
       "title": "단면",
@@ -757,8 +812,8 @@
         "blurb": "아래 방향 18 kN 절점하중을 받는 4 m 캔틸레버로, 곡률과 자유단 처짐을 보여 줍니다."
       },
       "pratt": {
-        "title": "프랫 트러스",
-        "blurb": "8 kN 절점하중을 받는 단순한 프랫 트러스로, 축력 분포와 변위를 보여 줍니다."
+        "title": "워렌 트러스",
+        "blurb": "8 kN 절점하중을 받는 단순한 워렌 트러스로, 축력 분포와 변위를 보여 줍니다."
       },
       "continuous": {
         "title": "3경간 연속보",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "온도하중",
         "blurb": "균일 및 불균일 온도하중을 받는 경간 8 m 단순보입니다."
+      },
+      "massOnCantilever": {
+        "title": "캔틸레버 위의 질량",
+        "blurb": "가벼운 3 m 캔틸레버 끝의 500 kg 질량: 손으로 확인할 수 있는 횡방향 모드 하나, ω² = 3EI/mL³."
+      },
+      "shearFrame": {
+        "title": "2층 전단 골조",
+        "blurb": "유연한 기둥 위의 4 t 강성 바닥: 1차 모드에서는 층이 함께, 2차 모드에서는 서로 반대로 흔들립니다."
+      },
+      "beamOwnMass": {
+        "title": "자중 질량을 가진 보",
+        "blurb": "50 kg/m인 6 m 단순보: 모드는 반파장 사인파, (nπ/L)²√(EI/μ)."
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "첫 번째 보 과제로 대체됨",
       "restore": "복원한 구조물로 대체됨"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "강재",
+      "steelHss": "강재 HSS",
+      "stainlessSteel": "스테인리스강",
+      "aluminum": "알루미늄",
+      "concrete": "콘크리트",
+      "timber": "목재",
+      "castIron": "주철",
+      "copper": "구리",
+      "brass": "황동",
+      "bronze": "청동",
+      "titanium": "티타늄",
+      "glass": "유리",
+      "polycarbonate": "폴리카보네이트",
+      "rect": "직사각형",
+      "square": "정사각형",
+      "circular": "원형"
+    },
+    "qualifier": {
+      "gray": "회색",
+      "lightweight": "경량",
+      "sodaLime": "소다석회",
+      "quasiIsotropic": "준등방성",
+      "rigid": "경질",
+      "acrylic": "아크릴",
+      "approx": "근사"
+    }
+  },
+  "report": {
+    "column": "세로로",
+    "row": "가로로",
+    "no_results": "구조물 해석 후 표시됩니다",
+    "guides": "보조선",
+    "print": "인쇄",
+    "paper": "용지",
+    "portrait": "세로",
+    "landscape": "가로"
+  },
+  "languageOffer": {
+    "message": "EduBeam을 한국어로 사용할 수 있습니다.",
+    "switch": "한국어로 전환",
+    "dismiss": "괜찮습니다"
+  },
+  "analysis": {
+    "title": "해석",
+    "static": "선형 정적",
+    "modal": "고유치",
+    "mode": "모드",
+    "modeOf": "모드 {n} / {count}",
+    "previousMode": "이전 모드",
+    "nextMode": "다음 모드",
+    "play": "재생",
+    "pause": "일시정지",
+    "noMass": "절점이나 요소를 따라 질량을 배치하면 구조물이 어떻게 진동하는지 볼 수 있습니다.",
+    "modeShape": "모드 형상",
+    "masses": "질량",
+    "noModes": "질량이 움직일 수 없는 곳에만 있습니다. 구조물이 진동할 수 있는 곳에 질량을 배치하세요.",
+    "shapeNote": "절점에서의 모드 {n}, 최대 변위가 1이 되도록 정규화; 회전도 같은 비율로.",
+    "modes": "모드",
+    "influence": "영향선"
   },
   "freeBody": {
     "elementTab": "자유물체",

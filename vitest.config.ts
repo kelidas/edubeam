@@ -23,9 +23,12 @@ export default defineConfig({
     // The flag only exists from Node 22.
     execArgv: Number(process.versions.node.split('.')[0]) >= 22 ? ['--no-experimental-webstorage'] : [],
     // Vuetify components import their own CSS, which Vite has to transform for a test that mounts one.
-    server: { deps: { inline: ['vuetify'] } },
+    // The solver may be a symlink to a checkout, which Vite transforms: plot has to be too, or the two
+    // hold different copies of it and no `instanceof` in plot matches.
+    server: { deps: { inline: ['vuetify', /@edubeam/] } },
   },
   resolve: {
+    dedupe: ['@edubeam/fem', 'vue'],
     alias: {
       '@': resolve(__dirname, './src'),
       // vite-plugin-pwa is not in this config, so its virtual modules do not exist here. A stub

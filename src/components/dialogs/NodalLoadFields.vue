@@ -1,4 +1,20 @@
 <template>
+  <!-- On a turned node a force can be given in its own axes; a settlement always is -->
+  <v-btn-toggle
+    v-if="loadType === 'force' && turnedNode"
+    :model-value="inNodeAxes"
+    class="axes-toggle mb-2"
+    color="primary"
+    density="compact"
+    variant="outlined"
+    divided
+    mandatory
+    @update:model-value="setInNodeAxes"
+  >
+    <v-btn :value="false" size="small">{{ $t('loads.globalAxes') }}</v-btn>
+    <v-btn :value="true" size="small">{{ $t('loads.nodeAxes') }}</v-btn>
+  </v-btn-toggle>
+  <p v-if="loadType === 'displacement' && turnedNode" class="axes-note mb-2">{{ $t('loads.alongSupportAxes') }}</p>
   <v-row no-gutters>
     <v-col cols="6" align-self="center">
       <div class="d-flex justify-center">
@@ -8,6 +24,7 @@
           :my="realMy"
           :type="loadType === 'force' ? 'force' : 'displacement'"
           :label="nodeId"
+          :axes-angle="axesAngle"
         />
       </div>
     </v-col>
@@ -30,7 +47,7 @@
         <v-col cols="12">
           <v-text-field
             v-model="fx"
-            :label="`${mainLabel}x`"
+            :label="`${mainLabel}x${mark}`"
             hide-details="auto"
             :rules="numberRules"
             :suffix="mainUnits"
@@ -42,7 +59,7 @@
         <v-col cols="12">
           <v-text-field
             v-model="fz"
-            :label="`${mainLabel}${appStore.axes.v}`"
+            :label="`${mainLabel}${appStore.axes.v}${mark}`"
             hide-details="auto"
             :rules="numberRules"
             :suffix="mainUnits"
@@ -94,6 +111,11 @@ const {
   realFx,
   realFz,
   realMy,
+  inNodeAxes,
+  setInNodeAxes,
+  turnedNode,
+  mark,
+  axesAngle,
   setFromLoad,
   applyToLoad,
   createLoad,
@@ -101,3 +123,20 @@ const {
 
 defineExpose({ nodeBcs, setFromLoad, applyToLoad, createLoad });
 </script>
+
+<style scoped>
+.axes-toggle {
+  height: 30px;
+}
+
+.axes-toggle .v-btn {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.axes-note {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), 0.64);
+}
+</style>

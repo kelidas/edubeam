@@ -3,7 +3,7 @@
     "viewer": "Tampilan",
     "settings": "Pengaturan",
     "results": "Hasil",
-    "influence": "Garis pengaruh"
+    "report": "Laporan"
   },
   "common": {
     "label": "Label",
@@ -83,7 +83,11 @@
     "addNode": "Tambah joint",
     "editNode": "Edit joint",
     "defineSupports": "Tumpuan joint",
-    "lcsAngle": "Sudut LCS joint"
+    "lcsAngle": "Sudut LCS joint",
+    "equilibrium": "Keseimbangan joint",
+    "equilibriumOf": "Keseimbangan joint {label}",
+    "equilibriumSymbols": "Simbol",
+    "equilibriumValues": "Nilai"
   },
   "supports": {
     "free": "Bebas",
@@ -104,7 +108,8 @@
     "hingeEnd": "Sendi akhir",
     "hinge": "Sendi",
     "from": "Dari",
-    "to": "Ke"
+    "to": "Ke",
+    "splitInHalf": "Bagi dua di tengah"
   },
   "loads": {
     "addNodalLoad": "Tambah beban joint",
@@ -116,6 +121,7 @@
     "addPrescribedDisplacement": "Tetapkan perpindahan",
     "UDL": "Merata",
     "forceMoment": "Gaya/Momen",
+    "moment": "Momen",
     "editLoad": "Edit beban",
     "loadPositionOnBeam": "Posisi beban dari joint awal",
     "temperatureAxial": "ΔT<sub>b</sub>-ΔT<sub>t</sub> ... Perubahan suhu serat bawah dikurangi serat atas",
@@ -124,6 +130,14 @@
     "temperatureDeltaTs": "ΔT<sub>c</sub>",
     "temperatureDeltaTsNoHTML": "ΔTc",
     "temperatureDeltaTbtNoHTML": "ΔTb-ΔTt",
+    "globalAxes": "Sumbu global",
+    "nodeAxes": "Sumbu titik",
+    "alongSupportAxes": "Searah sumbu tumpuan itu sendiri.",
+    "nodalMass": "Massa nodal",
+    "elementMass": "Massa elemen",
+    "addNodalMass": "Tambah massa nodal",
+    "addElementMass": "Tambah massa elemen",
+    "mass": "Massa",
     "active": "Aktif",
     "switchOn": "Aktifkan beban ini",
     "switchOff": "Nonaktifkan beban ini",
@@ -230,6 +244,16 @@
     "result_label_orientation": "Orientasi label hasil",
     "result_label_orientation_axis": "Tegak lurus diagram",
     "result_label_orientation_horizontal": "Selalu horizontal",
+    "theme": "Tema",
+    "theme_system": "Sistem",
+    "theme_light": "Terang",
+    "theme_dark": "Gelap",
+    "theme_toDark": "Tema gelap",
+    "theme_toLight": "Tema terang",
+    "renderer": "Perender",
+    "renderer_classic": "Klasik",
+    "renderer_plot": "Baru (beta)",
+    "show_readout": "Tampilkan nilai di penunjuk",
     "result_labels": "Label hasil",
     "diagrams": {
       "title": "Diagram gaya dalam",
@@ -246,9 +270,7 @@
       "fillNone": "Tanpa",
       "degrees": "Derajat tiap segmen",
       "dashedHint": "Garis putus-putus di sepanjang tiap elemen menandai serat bawahnya."
-    },
-    "workspaces": "Ruang kerja",
-    "show_influence_workspace": "Tampilkan tab garis pengaruh"
+    }
   },
   "sideSettings": {
     "showDeformedShape": "Bentuk deformasi",
@@ -266,7 +288,13 @@
     "boxSelect": "Pilih dengan kotak",
     "centerContent": "Pusatkan model",
     "fitContent": "Sesuaikan dengan layar",
-    "holdCtrl": "Tahan Ctrl untuk menambah dengan mouse"
+    "holdCtrl": "Tahan Ctrl untuk menambah dengan mouse",
+    "select": "Pilih",
+    "tools": "Alat",
+    "snapMiddle": "Titik tengah",
+    "snapThird": "Titik sepertiga",
+    "snapOnElement": "Pada elemen {label}",
+    "placeFreely": "Tahan Alt untuk menempatkan bebas"
   },
   "dofs": {
     "bcs": "DOF yang ditahan"
@@ -352,7 +380,8 @@
       "comingSoon": "Segera hadir",
       "tryIt": "Coba",
       "tried": {
-        "diagramStyles": "Diagram berarsir dengan derajat tiap segmen telah aktif."
+        "diagramStyles": "Diagram berarsir dengan derajat tiap segmen telah aktif.",
+        "newDrawing": "Gambar baru dengan diagram berarsir telah aktif."
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "Penampang ini tidak simetris terhadap bidang portal. Analisis 2D hanya eksak jika batang ditahan terhadap lendutan ke samping (keluar dari layar) dan terhadap puntir di sepanjang batang, misalnya oleh pelat atau bresing yang rapat; tumpuan di joint saja tidak cukup. Batang yang bebas juga akan terpuntir karena beban bekerja di luar pusat gesernya, dan puntir itu tidak diperhitungkan dalam lendutan.",
       "outOfPlaneRestrained": "Ditahan ke samping dan terhadap puntir di sepanjang batang: {inertia}",
       "outOfPlaneFree": "Bebas melendut ke samping (puntir tetap tidak diperhitungkan): {inertia}"
+    },
+    "mass": {
+      "edit": "Ubah massa"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "Tampilkan yang saya lihat",
     "shareLayersHint": "Tautan terbuka dengan diagram, beban, dan label yang Anda aktifkan."
   },
+  "shortcuts": {
+    "title": "Pintasan keyboard",
+    "drawing": "Gambar",
+    "editing": "Pengeditan",
+    "cancel": "Kembali ke pilih, batalkan penempatan",
+    "placeFreely": "Tempatkan bebas tanpa penjajaran (tahan)",
+    "grid": "Tampilkan atau sembunyikan grid",
+    "snap": "Aktifkan atau nonaktifkan penjajaran ke grid",
+    "zoom": "Perbesar dan perkecil",
+    "selectAll": "Pilih semua",
+    "save": "Simpan proyek",
+    "exportImage": "Ekspor gambar"
+  },
   "tour": {
     "menu": {
       "title": "Menu",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "Urungkan dan ulangi",
       "description": "Mundur dan maju melalui perubahan Anda. Ctrl+Z dan Ctrl+Shift+Z melakukan hal yang sama."
+    },
+    "tools": {
+      "title": "Alat",
+      "description": "Tambahkan joint, elemen, tumpuan, dan beban langsung pada gambar. Tahan sebuah alat atau klik sudutnya untuk memilih jenis tumpuan atau beban. Titik menempel ke joint serta ke tengah dan sepertiga elemen; tahan Alt untuk menempatkan bebas. Tombol: V pilih, N joint, E elemen, U tumpuan, L beban, D dimensi, Esc kembali ke pilih.",
+      "descriptionTouch": "Tambahkan joint, elemen, tumpuan, dan beban langsung pada gambar: ketuk sebuah alat, lalu ketuk tempatnya, dan ketuk panah setelah selesai. Alat tumpuan dan beban membuka daftar jenisnya. Titik menempel ke joint serta ke tengah dan sepertiga elemen. Satu jari menggeser tampilan, dua jari memperbesar. Seret joint untuk memindahkannya, tahan beban untuk mengangkatnya, atau tahan di tempat lain untuk membuka menu."
     },
     "viewerControls": {
       "title": "Tombol tampilan",
@@ -548,7 +598,9 @@
     "dimension": "Garis dimensi",
     "nodal-load": "Beban joint",
     "element-load": "Beban elemen",
-    "prescribedbc-load": "Perpindahan tumpuan"
+    "prescribedbc-load": "Perpindahan tumpuan",
+    "nodal-mass": "Massa nodal",
+    "element-mass": "Massa elemen"
   },
   "validators": {
     "enterValue": "Masukkan nilai",
@@ -585,6 +637,8 @@
       "elementMissingNode": "Elemen {element} merujuk joint {node} yang tidak ada.",
       "elementMissingMaterial": "Elemen {element} merujuk material {material} yang tidak ada.",
       "elementMissingCrossSection": "Elemen {element} merujuk penampang {crossSection} yang tidak ada.",
+      "materialNotPositive": "Material {material}: {property} harus lebih besar dari nol.",
+      "crossSectionNotPositive": "Penampang {crossSection}: {property} harus lebih besar dari nol.",
       "nodalLoadMissingNode": "Beban joint #{index} merujuk joint {node} yang tidak ada.",
       "nodalLoadInvalid": "Beban joint #{index} berisi nilai yang tidak valid.",
       "prescribedMissingNode": "Perpindahan tumpuan #{index} merujuk joint {node} yang tidak ada.",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "Pilih material dan penampang.",
     "labelInUse": "Label {label} sudah digunakan.",
     "noMaterialOrCrossSection": "Elemen tidak memiliki material atau penampang.",
-    "elementMissing": "Elemen {label} sudah tidak ada."
+    "elementMissing": "Elemen {label} sudah tidak ada.",
+    "nodeMissing": "Joint {label} sudah tidak ada."
   },
   "help": {
     "aria": "Tampilkan bantuan",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "Material",
-      "body": "Material memiliki modulus elastisitas, modulus geser, massa jenis, dan koefisien muai panas. Untuk analisis statis biasa, hanya E dan penampang yang berpengaruh."
+      "body": "Material memiliki modulus elastisitas, modulus geser, massa jenis, dan koefisien muai panas. Analisis statis menggunakan E, G untuk deformasi geser, dan α untuk beban suhu; massa jenis tidak digunakan."
     },
     "crossSections": {
       "title": "Penampang",
@@ -757,8 +812,8 @@
         "blurb": "Kantilever 4 m yang memikul beban joint 18 kN ke bawah, menyoroti kelengkungan dan lendutan ujung."
       },
       "pratt": {
-        "title": "Rangka batang Pratt",
-        "blurb": "Rangka batang Pratt sederhana dengan beban joint 8 kN yang menunjukkan distribusi gaya aksial dan perpindahan."
+        "title": "Rangka batang Warren",
+        "blurb": "Rangka batang Warren sederhana dengan beban joint 8 kN yang menunjukkan distribusi gaya aksial dan perpindahan."
       },
       "continuous": {
         "title": "Balok menerus tiga bentang",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "Beban suhu",
         "blurb": "Balok sederhana 8 m dengan beban suhu merata dan tidak merata."
+      },
+      "massOnCantilever": {
+        "title": "Massa pada kantilever",
+        "blurb": "Massa 500 kg pada kantilever ringan 3 m: satu mode melintang yang bisa diperiksa manual, ω² = 3EI/mL³."
+      },
+      "shearFrame": {
+        "title": "Portal dua lantai",
+        "blurb": "Pelat lantai kaku 4 t di atas kolom fleksibel: pada mode 1 lantai bergoyang bersama, pada mode 2 berlawanan."
+      },
+      "beamOwnMass": {
+        "title": "Balok dengan massanya sendiri",
+        "blurb": "Balok sederhana 6 m dengan 50 kg/m: mode-modenya berupa setengah gelombang sinus, (nπ/L)²√(EI/μ)."
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "Diganti oleh tugas balok pertama",
       "restore": "Diganti oleh struktur yang dipulihkan"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "Baja",
+      "steelHss": "Baja HSS",
+      "stainlessSteel": "Baja tahan karat",
+      "aluminum": "Aluminium",
+      "concrete": "Beton",
+      "timber": "Kayu",
+      "castIron": "Besi tuang",
+      "copper": "Tembaga",
+      "brass": "Kuningan",
+      "bronze": "Perunggu",
+      "titanium": "Titanium",
+      "glass": "Kaca",
+      "polycarbonate": "Polikarbonat",
+      "rect": "Persegi panjang",
+      "square": "Persegi",
+      "circular": "Lingkaran"
+    },
+    "qualifier": {
+      "gray": "kelabu",
+      "lightweight": "ringan",
+      "sodaLime": "soda-kapur",
+      "quasiIsotropic": "kuasi-isotropik",
+      "rigid": "kaku",
+      "acrylic": "akrilik",
+      "approx": "perkiraan"
+    }
+  },
+  "report": {
+    "column": "Bersusun",
+    "row": "Berjajar",
+    "no_results": "Ditampilkan setelah struktur diselesaikan",
+    "guides": "Garis bantu",
+    "print": "Cetak",
+    "paper": "Kertas",
+    "portrait": "Potret",
+    "landscape": "Lanskap"
+  },
+  "languageOffer": {
+    "message": "EduBeam tersedia dalam Bahasa Indonesia.",
+    "switch": "Beralih ke Bahasa Indonesia",
+    "dismiss": "Tidak, terima kasih"
+  },
+  "analysis": {
+    "title": "Analisis",
+    "static": "Statik linear",
+    "modal": "Modal",
+    "mode": "Mode",
+    "modeOf": "Mode {n} dari {count}",
+    "previousMode": "Mode sebelumnya",
+    "nextMode": "Mode berikutnya",
+    "play": "Putar",
+    "pause": "Jeda",
+    "noMass": "Letakkan massa pada nodal atau sepanjang elemen untuk melihat bagaimana struktur bergetar.",
+    "modeShape": "Bentuk mode",
+    "masses": "Massa",
+    "noModes": "Massa berada di tempat yang tidak dapat bergerak: letakkan massa di tempat struktur dapat bergetar.",
+    "shapeNote": "Mode {n} di nodal, diskalakan agar perpindahan terbesar bernilai 1; rotasi dengan faktor yang sama.",
+    "modes": "Mode",
+    "influence": "Garis pengaruh"
   },
   "freeBody": {
     "elementTab": "Benda bebas",

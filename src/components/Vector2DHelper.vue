@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { useAppStore } from '../store/app';
 import { computed, useId } from 'vue';
-import { formatScientificNumber } from '../utils';
+import { formatDisplacementLabel } from '@/utils/numberDisplay';
+import type { PlotLayer, PlotLoad, PlotModel, PlotNode } from '@edubeam/plot';
+import PlotFigure from './PlotFigure.vue';
+import { useProjectStore } from '@/store/project';
+import { useViewerStore } from '@/store/viewer';
+import { plotNodeOf } from '@/utils/plotDrawing';
 
 const props = withDefaults(
   defineProps<{
@@ -12,14 +17,64 @@ const props = withDefaults(
     type?: 'force' | 'displacement';
     /** The node the load acts on, drawn and named the way the element preview names its own. */
     label?: string | number;
+    /**
+     * Degrees the components' axes are turned from the global ones (x towards z, as a turned
+     * support's are); the arrow and its component legs turn with them.
+     */
+    axesAngle?: number;
   }>(),
   {
     type: 'force',
     label: undefined,
+    axesAngle: 0,
   }
 );
 
 const appStore = useAppStore();
+
+/* ── With the plot renderer on: the node and what acts on it, as the drawing will show them ──── */
+const viewerStore = useViewerStore();
+const projectStore = useProjectStore();
+const plotOn = computed(() => viewerStore.renderer === 'plot');
+
+/** Every value zero: nothing typed yet */
+const valuesEmpty = computed(() => !props.fx && !props.fz && !props.my);
+
+const plotModel = computed((): PlotModel => {
+  const id = props.label === undefined ? 'node' : String(props.label);
+  const real = props.label === undefined ? undefined : projectStore.solver.domain.nodes.get(String(props.label));
+  // At the origin, with its support and its axes as they are
+  const node: PlotNode = real
+    ? { ...plotNodeOf(real, id), x: 0, z: 0 }
+    : { id, x: 0, z: 0, fixity: { dx: false, dz: false, ry: false }, angle: 0 };
+  const loads: PlotLoad[] = [];
+  // Nothing typed yet: a grey stand-in of the kind, down the screen (see PlotFigure's ghostLoads)
+  if (valuesEmpty.value) {
+    loads.push(
+      props.type === 'displacement'
+        ? { kind: 'prescribed', node: id, dz: 1 }
+        : { kind: 'nodalForce', node: id, fx: 0, fz: 1 }
+    );
+    return { nodes: [node], members: [], loads };
+  }
+  if (props.type === 'displacement') {
+    // In the node's own axes, as a prescribed displacement always is
+    if (props.fx !== 0 || props.fz !== 0 || props.my !== 0) {
+      loads.push({ kind: 'prescribed', node: id, dx: props.fx, dz: props.fz, ry: props.my });
+    }
+  } else {
+    // Given in axes turned by `axesAngle` (x towards z): the global components the drawing takes
+    const a = (props.axesAngle * Math.PI) / 180;
+    const fx = props.fx * Math.cos(a) - props.fz * Math.sin(a);
+    const fz = props.fx * Math.sin(a) + props.fz * Math.cos(a);
+    if (fx !== 0 || fz !== 0) loads.push({ kind: 'nodalForce', node: id, fx, fz });
+    if (props.my !== 0) loads.push({ kind: 'nodalMoment', node: id, my: props.my });
+  }
+  return { nodes: [node], members: [], loads };
+});
+const plotLayers = computed(
+  () => new Set<PlotLayer>(['supports', 'loads', ...(props.label === undefined ? [] : (['nodeLabels'] as const))])
+);
 
 const uid = useId();
 const arrowheadId = computed(() => `${uid}-arrowhead`);
@@ -49,7 +104,11 @@ const convertMain = (value: number) =>
 /** A prescribed rotation is stored and shown in radians, a moment in the selected moment unit. */
 const convertRotational = (value: number) => (isDisplacement.value ? value : appStore.convertMoment(value));
 
-const formatValue = (value: number) => (isDisplacement.value ? formatScientificNumber(value, 2) : value.toFixed(2));
+// As the drawing labels them, with the language's decimal separator.
+const formatValue = (value: number) =>
+  isDisplacement.value
+    ? formatDisplacementLabel(value, appStore.numberFormatter)
+    : appStore.numberFormatter.format(value);
 
 const loadNodeValueFxInUnits = computed(() => convertMain(props.fx));
 
@@ -93,6 +152,12 @@ const center2 = computed(() => {
   return { x: center.value.x + x * 10, y: center.value.y + y * 10 };
 });
 
+/** A point of the arrow in the turned axes, where it lands on the preview (y down, like z). */
+const turned = (p: { x: number; y: number }) => {
+  const r = (props.axesAngle * Math.PI) / 180;
+  return { x: p.x * Math.cos(r) - p.y * Math.sin(r), y: p.x * Math.sin(r) + p.y * Math.cos(r) };
+};
+
 /** Frame whatever is actually drawn - the arrow, the arc, or both - instead of a fixed window. */
 const vbox = computed(() => {
   let minX = 0;
@@ -101,10 +166,13 @@ const vbox = computed(() => {
   let maxY = 0;
 
   if (hasVector.value) {
-    minX = Math.min(minX, end.value.x);
-    maxX = Math.max(maxX, end.value.x);
-    minY = Math.min(minY, end.value.y);
-    maxY = Math.max(maxY, end.value.y);
+    // The arrow's head and the corner its component legs meet at, as turned
+    for (const p of [turned(end.value), turned({ x: end.value.x, y: 0 })]) {
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
+    }
   }
 
   if (hasRotational.value) {
@@ -180,7 +248,7 @@ const hasLabel = computed(() => props.label !== undefined && String(props.label)
  * moment marker at the node's own coordinates, arrowhead included, and centred on the tail the
  * two read as unrelated pictures.
  */
-const nodeAt = computed(() => (hasVector.value ? end.value : { x: 0, y: 0 }));
+const nodeAt = computed(() => (hasVector.value ? turned(end.value) : { x: 0, y: 0 }));
 
 /**
  * The value belongs at the arrowhead, which is where the eye goes and which says which way the
@@ -194,7 +262,15 @@ const strokeDash = computed(() => (isDisplacement.value ? '4 3' : undefined));
 </script>
 
 <template>
-  <svg width="160" height="160" :viewBox="vbox" xmlns="http://www.w3.org/2000/svg">
+  <PlotFigure
+    v-if="plotOn"
+    :model="plotModel"
+    :layers="plotLayers"
+    :height="160"
+    :ghost-loads="valuesEmpty"
+    style="min-width: 160px"
+  />
+  <svg v-else width="160" height="160" :viewBox="vbox" xmlns="http://www.w3.org/2000/svg">
     <!-- Arrowhead marker definition -->
     <defs>
       <marker
@@ -206,18 +282,18 @@ const strokeDash = computed(() => (isDisplacement.value ? '4 3' : undefined));
         refY="3.5"
         orient="auto"
       >
-        <polygon points="3 1, 10 3.5, 3 6" vector-effect="non-scaling-stroke" fill="black" />
+        <polygon points="3 1, 10 3.5, 3 6" vector-effect="non-scaling-stroke" fill="currentColor" />
       </marker>
     </defs>
 
-    <g v-if="hasVector">
+    <g v-if="hasVector" :transform="`rotate(${props.axesAngle})`">
       <!-- Arrow -->
       <line
         x1="0"
         y1="0"
         :x2="end.x"
         :y2="end.y"
-        stroke="black"
+        stroke="currentColor"
         stroke-width="2"
         :stroke-dasharray="strokeDash"
         vector-effect="non-scaling-stroke"
@@ -273,7 +349,7 @@ const strokeDash = computed(() => (isDisplacement.value ? '4 3' : undefined));
       <text
         :x="center2.x"
         :y="center2.y"
-        fill="black"
+        fill="currentColor"
         font-size="10"
         text-anchor="middle"
         :transform="`rotate(${props.fx < 0 ? 180 + angle : angle}, ${center2.x}, ${center2.y})`"
@@ -287,13 +363,20 @@ const strokeDash = computed(() => (isDisplacement.value ? '4 3' : undefined));
       <path
         :d="arcPath"
         fill="none"
-        stroke="black"
+        stroke="currentColor"
         stroke-width="2"
         :stroke-dasharray="strokeDash"
         vector-effect="non-scaling-stroke"
         :marker-end="`url(#${arrowheadId})`"
       />
-      <text :x="rotationLabel.x" :y="rotationLabel.y" fill="black" font-size="10" text-anchor="middle" dy="0.35em">
+      <text
+        :x="rotationLabel.x"
+        :y="rotationLabel.y"
+        fill="currentColor"
+        font-size="10"
+        text-anchor="middle"
+        dy="0.35em"
+      >
         {{ formatValue(Math.abs(loadNodeValueMyInUnits)) }}
       </text>
     </g>
@@ -302,7 +385,7 @@ const strokeDash = computed(() => (isDisplacement.value ? '4 3' : undefined));
     <g v-if="hasLabel" class="node" :transform="`translate(${nodeAt.x} ${nodeAt.y})`">
       <polyline
         points="-0.5,0 0.5,0"
-        stroke="#000"
+        stroke="currentColor"
         :stroke-width="NODE_STROKE"
         stroke-linecap="square"
         vector-effect="non-scaling-stroke"
@@ -310,8 +393,8 @@ const strokeDash = computed(() => (isDisplacement.value ? '4 3' : undefined));
       <g :transform="`translate(${-LABEL_OFFSET - (String(props.label).length - 1) * 2} ${-LABEL_OFFSET})`">
         <circle
           :r="1 + 5 * (1 + Math.pow(String(props.label).length - 1, 1.7) * 0.3)"
-          fill="rgba(255, 255, 255, 0.8)"
-          stroke="black"
+          style="fill: rgb(var(--v-theme-surface)); fill-opacity: 0.8"
+          stroke="currentColor"
           vector-effect="non-scaling-stroke"
         />
         <text font-size="10" font-weight="normal" text-anchor="middle" dy="0.35em">

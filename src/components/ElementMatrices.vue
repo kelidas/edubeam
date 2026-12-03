@@ -359,7 +359,7 @@ const copy = () => {
             color="primary"
             label
           >
-            {{ $t('tabView.influence') }}
+            {{ $t('analysis.influence') }}
           </v-chip>
           <!--
             The matrices are the solver's, and the solver has one system whatever the reader has

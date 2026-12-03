@@ -1,6 +1,7 @@
 import {
-  LinearStaticSolver,
+  type Solver,
   Beam2D,
+  type NodalLoad,
   BeamElementUniformEdgeLoad,
   BeamConcentratedLoad,
   BeamConcentratedDeformation,
@@ -35,6 +36,17 @@ const loadMeta = (load: { active?: boolean; label?: string; from?: number; to?: 
   if (load.to !== undefined) meta.to = load.to;
 
   return Object.keys(meta).length ? [meta] : [];
+};
+
+/**
+ * A nodal load: its node, its values, and where needed whether they are in the node's own axes and
+ * the rest of what it carries. The axes come first, where links without the rest have them.
+ */
+const nodalLoadRow = (load: NodalLoad) => {
+  const meta = loadMeta(load);
+
+  if (meta.length) return [load.target, load.values, load.lcs === true, ...meta];
+  return load.lcs ? [load.target, load.values, true] : [load.target, load.values];
 };
 
 /** The other side of it: anything the model does not say stays at the default. */
@@ -104,6 +116,9 @@ const isRowList = (v: unknown, check: (row: unknown[]) => boolean) =>
   v === undefined ||
   (Array.isArray(v) && v.length <= MAX_ENTITIES && v.every((row) => Array.isArray(row) && check(row)));
 
+/** Our own links once kept a nodal load's switch and name (see loadMeta) where its axes now are. */
+const isLoadMeta = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
+
 /**
  * Structural validation of a decoded model. Rejects anything that would put NaN,
  * non-arrays or absurd counts into the solver; referential integrity (element → node,
@@ -149,8 +164,15 @@ export const isValidSerializedModel = (tmp: unknown): boolean => {
         (r[2] === undefined || isNumberArray(r[2], 2)) &&
         isOptionalBool(r[3])
     ) &&
-    isRowList(m.nl, (r) => isLabel(r[0]) && isDofValues(r[1])) &&
+    isRowList(m.nl, (r) => isLabel(r[0]) && isDofValues(r[1]) && (isOptionalBool(r[2]) || isLoadMeta(r[2]))) &&
+    [m.edl, m.icd].every((rows) =>
+      isRowList(rows, (r) => isLabel(r[0]) && isNumberArray(r[1], 4) && isOptionalBool(r[2]))
+    ) &&
+    isRowList(m.ipd, (r) => isLabel(r[0]) && isDofValues(r[1])) &&
     isRowList(m.pd, (r) => isLabel(r[0]) && isDofValues(r[1])) &&
+    // A mass is positive: none or a negative one would make no structure that can vibrate
+    isRowList(m.nm, (r) => isLabel(r[0]) && isFiniteNumber(r[1]) && (r[1] as number) > 0) &&
+    isRowList(m.em, (r) => isLabel(r[0]) && isFiniteNumber(r[1]) && (r[1] as number) > 0) &&
     (m.d === undefined || (Array.isArray(m.d) && m.d.length <= MAX_ENTITIES))
   );
 };
@@ -218,7 +240,7 @@ export const fromShareParam = (param: string): string | null => {
   }
 };
 
-export const serializeModel = (ls: LinearStaticSolver, dims: DimensionLine[]) => {
+export const serializeModel = (ls: Solver, dims: DimensionLine[]) => {
   const _nodes = [];
   const _elements = [];
   const _materials = [];
@@ -284,8 +306,9 @@ export const serializeModel = (ls: LinearStaticSolver, dims: DimensionLine[]) =>
       etraploads.push([load.target, load.startValues, load.endValues, load.lcs, ...loadMeta(load)]);
     });
 
+  // A third entry only for a load in the node's own axes, so links without one stay as they were
   ls.loadCases[0].nodalLoadList.forEach((load) => {
-    nloads.push([load.target, load.values, ...loadMeta(load)]);
+    nloads.push(nodalLoadRow(load));
   });
 
   ls.loadCases[0].prescribedBC.forEach((load) => {
@@ -310,6 +333,10 @@ export const serializeModel = (ls: LinearStaticSolver, dims: DimensionLine[]) =>
     });
   }
 
+  // Masses for the dynamic analysis: [node, kg] and [member, kg/m]
+  const nmasses = ls.loadCases[0].nodalMassList.map((m) => [m.target, m.mass]);
+  const emasses = ls.loadCases[0].elementMassList.map((m) => [m.target, m.mass]);
+
   const obj: {
     n?: unknown[];
     e?: unknown[];
@@ -325,6 +352,8 @@ export const serializeModel = (ls: LinearStaticSolver, dims: DimensionLine[]) =>
     etr?: unknown[];
     icd?: unknown[];
     ipd?: unknown[];
+    nm?: unknown[];
+    em?: unknown[];
   } = {};
 
   if (_nodes.length > 0) obj.n = _nodes;
@@ -340,6 +369,8 @@ export const serializeModel = (ls: LinearStaticSolver, dims: DimensionLine[]) =>
   if (pd.length > 0) obj.pd = pd;
   if (icd.length > 0) obj.icd = icd;
   if (ipd.length > 0) obj.ipd = ipd;
+  if (nmasses.length > 0) obj.nm = nmasses;
+  if (emasses.length > 0) obj.em = emasses;
 
   obj.d = dims.map((e) => {
     const id = ensureDimensionId(e);
@@ -360,7 +391,7 @@ export const serializeModel = (ls: LinearStaticSolver, dims: DimensionLine[]) =>
  * Loads a serialized model into `ls`. Returns `false` (and leaves the solver untouched)
  * when the payload is malformed, so callers never end up with a half-cleared model.
  */
-export const deserializeModel = (base64String: string, ls: LinearStaticSolver, dims): boolean => {
+export const deserializeModel = (base64String: string, ls: Solver, dims): boolean => {
   const tmp = parseSerializedModel(base64String);
 
   if (tmp === null) return false;
@@ -439,7 +470,9 @@ export const deserializeModel = (base64String: string, ls: LinearStaticSolver, d
 
   if ('nl' in tmp) {
     for (const e of tmp.nl) {
-      applyLoadMeta(ls.loadCases[0].createNodalLoad(e[0], e[1]), e[2]);
+      // A third entry that is not `true` - absent, or the switch and name older links of ours kept
+      // there - is a load in the global axes
+      applyLoadMeta(ls.loadCases[0].createNodalLoad(e[0], e[1], e[2] === true), typeof e[2] === 'object' ? e[2] : e[3]);
     }
   }
 
@@ -460,6 +493,14 @@ export const deserializeModel = (base64String: string, ls: LinearStaticSolver, d
     for (const e of tmp.ipd ?? []) {
       applyLoadMeta(influence.createPrescribedDisplacement(e[0], e[1]), e[2]);
     }
+  }
+
+  if ('nm' in tmp) {
+    for (const e of tmp.nm) ls.loadCases[0].createNodalMass(e[0], e[1]);
+  }
+
+  if ('em' in tmp) {
+    for (const e of tmp.em) ls.loadCases[0].createBeamMass(e[0], e[1]);
   }
 
   if ('d' in tmp) {

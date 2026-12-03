@@ -1,14 +1,17 @@
 import {
   Beam2D,
+  BeamMass,
   BeamConcentratedLoad,
   BeamConcentratedDeformation,
   BeamElementUniformEdgeLoad,
   BeamElementTrapezoidalEdgeLoad,
   BeamTemperatureLoad,
   DofID,
+  Element,
   LinearStaticSolver,
   Load,
   NodalLoad,
+  NodalMass,
   Node,
   PrescribedDisplacement,
 } from '@edubeam/fem';
@@ -54,6 +57,8 @@ type ProjectSnapshot = {
     nodalLoads: number[];
     elementLoads: number[];
     prescribedBC: number[];
+    nodalMasses: number[];
+    elementMasses: number[];
     dimensions: string[];
   };
 };
@@ -71,6 +76,8 @@ const captureProjectSnapshot = (): ProjectSnapshot => {
       nodalLoads: [...projectStore.selection2.nodalLoads],
       elementLoads: [...projectStore.selection2.elementLoads],
       prescribedBC: [...projectStore.selection2.prescribedBC],
+      nodalMasses: [...projectStore.selection2.nodalMasses],
+      elementMasses: [...projectStore.selection2.elementMasses],
       dimensions: [...projectStore.selection2.dimensions],
     },
   };
@@ -93,6 +100,8 @@ const restoreProjectSnapshot = (snapshot: ProjectSnapshot) => {
   projectStore.selection2.nodalLoads = [...snapshot.selection2.nodalLoads];
   projectStore.selection2.elementLoads = [...snapshot.selection2.elementLoads];
   projectStore.selection2.prescribedBC = [...snapshot.selection2.prescribedBC];
+  projectStore.selection2.nodalMasses = [...snapshot.selection2.nodalMasses];
+  projectStore.selection2.elementMasses = [...snapshot.selection2.elementMasses];
   projectStore.selection2.dimensions = [...snapshot.selection2.dimensions];
   projectStore.pruneSelection2();
 
@@ -156,6 +165,8 @@ export const resetModel = ({ materials = true, crossSections = true } = {}) => {
     loadCase.prescribedBC = [];
     loadCase.nodalLoadList = [];
     loadCase.elementLoadList = [];
+    loadCase.nodalMassList = [];
+    loadCase.elementMassList = [];
   }
 
   projectStore.solver.domain.elements.clear();
@@ -260,8 +271,9 @@ export const checkNumber = (e: KeyboardEvent) => {
   if (e.key === 'Escape') if ('activeElement' in document) (document.activeElement as HTMLElement).blur();
 
   // Android soft keyboards and IMEs report 'Unidentified' or 'Process' and deliver the text
-  // separately; blocking those keys would block typing itself. Let them through unjudged.
-  if (e.key === 'Unidentified' || e.key === 'Process' || e.isComposing) return;
+  // separately; blocking those keys would block typing itself. Let them through unjudged. So does
+  // an event with no key at all, as Chrome's autofill and some input methods send.
+  if (typeof e.key !== 'string' || e.key === 'Unidentified' || e.key === 'Process' || e.isComposing) return;
 
   // Only a typed character can be wrong. Keys that type nothing - arrows, Tab, Enter, Backspace -
   // and every shortcut, Ctrl/Cmd+Z included, are left to the field.
@@ -334,6 +346,8 @@ export const exportJSON = () => {
         return {
           target: nl.target,
           values: nl.values,
+          // Only for a load in the node's own axes; files without it are in the global axes
+          ...(nl.lcs ? { lcs: true } : {}),
         };
       }),
       elementLoads: lc.elementLoadList.map((el) => {
@@ -362,6 +376,13 @@ export const exportJSON = () => {
           prescribedValues: pbc.prescribedValues,
         };
       }),
+      // Only when there are any, so files without masses stay as they were
+      ...(lc.nodalMassList.length > 0
+        ? { nodalMasses: lc.nodalMassList.map((m) => ({ target: m.target, mass: m.mass })) }
+        : {}),
+      ...(lc.elementMassList.length > 0
+        ? { elementMasses: lc.elementMassList.map((m) => ({ target: m.target, mass: m.mass })) }
+        : {}),
     };
   });
 
@@ -445,7 +466,7 @@ export const importJSON = (json: any) => {
       useProjectStore().loadCase.label = loadCase.label;
 
       for (const nl of loadCase.nodalLoads) {
-        useProjectStore().loadCase.createNodalLoad(nl.target, nl.values);
+        useProjectStore().loadCase.createNodalLoad(nl.target, nl.values, nl.lcs === true);
       }
 
       for (const el of loadCase.elementLoads) {
@@ -473,6 +494,25 @@ export const importJSON = (json: any) => {
 
       for (const pbc of loadCase.prescribedBC) {
         useProjectStore().loadCase.createPrescribedDisplacement(pbc.target, pbc.prescribedValues);
+      }
+
+      // Files from before masses have neither list; an entry without a finite mass is left out
+      const masses = (list: unknown): { target: string; mass: number }[] =>
+        (Array.isArray(list) ? (list as unknown[]) : []).flatMap((m: unknown) => {
+          if (typeof m !== 'object' || m === null || !('target' in m) || !('mass' in m)) return [];
+          const { target, mass } = m;
+          return (typeof target === 'string' || typeof target === 'number') &&
+            typeof mass === 'number' &&
+            Number.isFinite(mass) &&
+            mass > 0
+            ? [{ target: String(target), mass }]
+            : [];
+        });
+      for (const m of masses(loadCase.nodalMasses)) {
+        useProjectStore().solver.loadCases[0].createNodalMass(m.target, m.mass);
+      }
+      for (const m of masses(loadCase.elementMasses)) {
+        useProjectStore().solver.loadCases[0].createBeamMass(m.target, m.mass);
       }
     }
   }
@@ -538,6 +578,18 @@ export const readStoredAppSettings = (): Record<string, unknown> | null | undefi
   }
 };
 
+/**
+ * Whether a store has saved its settings in this browser before, under its id: no on a first visit.
+ * Storage that cannot be read counts as a first visit, which only means the defaults are offered.
+ */
+export const hasStoredSettings = (storeId: string): boolean => {
+  try {
+    return localStorage.getItem(storeId) !== null;
+  } catch {
+    return false;
+  }
+};
+
 /** App locale of a browser language tag, matched on the language alone so cs-CZ opens Czech. */
 const appLocaleOf = (tag: string): string | undefined => {
   let locale: Intl.Locale;
@@ -553,14 +605,13 @@ const appLocaleOf = (tag: string): string | undefined => {
   return availableLocales.some((l) => l.code === locale.language) ? locale.language : undefined;
 };
 
-export const suggestLanguage = (languages: readonly string[] = navigator.languages ?? [navigator.language]) => {
-  for (const tag of languages) {
-    const locale = appLocaleOf(tag);
-    if (locale) return locale;
-  }
+/** The app locales a browser asks for, in its order of preference, each once. */
+export const browserAppLocales = (languages: readonly string[]): string[] => [
+  ...new Set(languages.map(appLocaleOf).filter((locale): locale is string => !!locale)),
+];
 
-  return 'en';
-};
+export const suggestLanguage = (languages: readonly string[] = navigator.languages ?? [navigator.language]) =>
+  browserAppLocales(languages)[0] ?? 'en';
 
 /**
  * A dialog field's value while it is being typed, for previews: what cannot be read yet (an empty
@@ -583,10 +634,35 @@ export const solve = () => {
 };
 
 export const swapNodes = (el: Beam2D) => {
-  el.nodes = el.nodes.reverse();
+  executeModelMutationWithUndo(() => {
+    setUnsolved();
+    el.nodes = el.nodes.reverse();
+    el.hinges = [el.hinges[1], el.hinges[0]];
+  });
+};
 
-  el.hinges = [el.hinges[1], el.hinges[0]];
-  solve();
+/** Connects one end of an element to another node, as an undoable edit. */
+export const changeElementNode = (el: Element, end: 0 | 1, node: string | number) => {
+  const label = String(node);
+  if (el.nodes[end] === label) return;
+
+  executeModelMutationWithUndo(() => {
+    setUnsolved();
+    el.nodes[end] = label;
+  });
+};
+
+/**
+ * Gives an element another material or cross section, as an undoable edit. Labels stay text: the
+ * domain keys both by the label as a string.
+ */
+export const changeElementProperty = (el: Element, property: 'mat' | 'cs', label: string) => {
+  if (el[property] === label) return;
+
+  executeModelMutationWithUndo(() => {
+    setUnsolved();
+    el[property] = label;
+  });
 };
 
 /**
@@ -698,9 +774,19 @@ export const rangeRule =
     return i18n.global.t('validators.between', { min: show(min), max: `${show(max)} ${unit}` });
   };
 
-export const changeItem = (item: object, value: string, el?: HTMLInputElement, formatter?: (v: number) => number) => {
+/**
+ * Commits a number typed into an inline field. `positive` is for a stiffness (E, G, A, Iy, h, k), which
+ * the Add dialogs already require above zero: typed into the table, a zero made the solver crash.
+ */
+export const changeItem = (
+  item: object,
+  value: string,
+  el?: HTMLInputElement,
+  formatter?: (v: number) => number,
+  { positive = false }: { positive?: boolean } = {}
+) => {
   const val = parseNumberInput(el.value);
-  if (!Number.isFinite(val)) return restoreRenderedValue(el, item[value]);
+  if (!Number.isFinite(val) || (positive && val <= 0)) return restoreRenderedValue(el, item[value]);
 
   executeModelMutationWithUndo(() => {
     setUnsolved();
@@ -783,6 +869,10 @@ const relabel = (map: string, item: EntityWithLabel, label: string) => {
       for (const bc of loadCase.prescribedBC) {
         if (bc.target == prevId) bc.target = label;
       }
+
+      for (const mass of loadCase.nodalMassList) {
+        if (mass.target == prevId) mass.target = label;
+      }
     }
 
     for (const dim of projectStore.dimensions) {
@@ -796,6 +886,10 @@ const relabel = (map: string, item: EntityWithLabel, label: string) => {
     for (const loadCase of projectStore.solver.loadCases) {
       for (const load of loadCase.elementLoadList) {
         if (load.target == prevId) load.target = label;
+      }
+
+      for (const mass of loadCase.elementMassList) {
+        if (mass.target == prevId) mass.target = label;
       }
     }
   }
@@ -856,10 +950,21 @@ export const toggleBoolean = (item: unknown, value: string) => {
   });
 };
 
+/** Moves a load to another node or element, as one undoable step. */
+export const changeLoadTarget = (load: { target: string }, target: string | number) => {
+  const label = String(target);
+  if (load.target === label) return;
+
+  executeModelMutationWithUndo(() => {
+    setUnsolved();
+    load.target = label;
+  });
+};
+
 const removeElementFromModel = (id: string) => {
   setUnsolved();
 
-  // delete element load
+  // delete element load, and its masses
   for (const lc of useProjectStore().solver.loadCases) {
     for (let i = 0; i < lc.elementLoadList.length; i++) {
       if (lc.elementLoadList[i].target === id) {
@@ -867,6 +972,7 @@ const removeElementFromModel = (id: string) => {
         i--;
       }
     }
+    lc.elementMassList = lc.elementMassList.filter((mass) => mass.target !== id);
   }
 
   // Remove from selections
@@ -925,6 +1031,8 @@ const removeNodeFromModel = (id: string) => {
         loadCase.prescribedBC.splice(i, 1);
       }
     }
+
+    loadCase.nodalMassList = loadCase.nodalMassList.filter((mass) => mass.target !== id);
   }
 
   // Remove from selections
@@ -963,7 +1071,7 @@ export const elementsUsingCrossSection = (id: string) =>
 export const deleteMaterial = (id: string, trackHistory = true) => {
   const used = elementsUsingMaterial(id);
   if (used.length > 0) {
-    alert(i18n.global.t('validators.materialInUse', { elements: used.join(', ') }));
+    alert(i18n.global.t('validators.materialInUse', { elements: used.join(', ') }, used.length));
     return false;
   }
 
@@ -985,7 +1093,7 @@ const removeCrossSectionFromModel = (id: string) => {
 export const deleteCrossSection = (id: string, trackHistory = true) => {
   const used = elementsUsingCrossSection(id);
   if (used.length > 0) {
-    alert(i18n.global.t('validators.crossSectionInUse', { elements: used.join(', ') }));
+    alert(i18n.global.t('validators.crossSectionInUse', { elements: used.join(', ') }, used.length));
     return false;
   }
 
@@ -1047,6 +1155,14 @@ export const deletePrescribedDisplacement = (load: unknown, _id?: number, trackH
   executeModelMutationWithUndo(() => removePrescribedDisplacementFromModel(load));
 };
 
+/** Deletes a mass of the modal analysis, on a node or along a member, as one undoable step. */
+export const deleteMass = (mass: NodalMass | BeamMass) => {
+  const lc = useProjectStore().solver.loadCases[0];
+  executeModelMutationWithUndo(() =>
+    removeLoadFromList(mass instanceof NodalMass ? lc.nodalMassList : lc.elementMassList, mass)
+  );
+};
+
 export const nameBeamForce = (dof: number) => {
   if (dof === 0) return 'X';
   if (dof === 1) return axisLetters().v.toUpperCase();
@@ -1085,15 +1201,22 @@ export function float2String(v: number) {
   return v;
 }
 
+/**
+ * A window too small for the drawing to share: narrower than 600 px, a phone held upright, or lower
+ * than 500 px, one held sideways. Measured, so a phone asking for the desktop site counts too.
+ */
+export const compactScreen = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia('(max-width: 599.98px), (max-height: 499.98px)').matches;
+
+/** A phone or a tablet, or a window too narrow or too low to give the bottom bar room as well */
 export function isMobile(): boolean {
   const userAgent = navigator.userAgent;
   const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
   const screenWidth = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth;
 
-  // Adjust this value as per your requirements
   const mobileScreenWidthThreshold = 768;
 
-  return isMobile || screenWidth < mobileScreenWidthThreshold;
+  return isMobile || screenWidth < mobileScreenWidthThreshold || compactScreen();
 }
 
 export const copyNode = (n: Node, d: { x: number; z: number }) => {

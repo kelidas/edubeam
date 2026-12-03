@@ -7,6 +7,7 @@ import {
   type LoadCase,
   type Solver,
 } from '@edubeam/fem';
+import { actingInGlobalAxes } from './nodalLcs';
 import { endForcesLocal } from './elementMatrices';
 
 /**
@@ -179,8 +180,10 @@ export const nodeEquilibrium = (solver: Solver, nodeLabel: string, loadCase: Loa
   for (const load of loadCase.nodalLoadList) {
     if (String(load.target) !== nodeLabel || !isActive(load)) continue;
 
-    // a nodal load is global even on a rotated support - only its reactions are in the support's axes
-    const values = dofs.map((dof) => load.values[dof] ?? 0);
+    // in the global axes, even on a rotated support, unless it is given in the support's own
+    const { x, z } = actingInGlobalAxes(node, load.values, load.lcs === true);
+    const global: Partial<Record<DofID, number>> = { ...load.values, [DofID.Dx]: x, [DofID.Dz]: z };
+    const values = dofs.map((dof) => global[dof as DofID] ?? 0);
 
     contributions.push({ kind: 'load', ...byDof(dofs, values) });
   }

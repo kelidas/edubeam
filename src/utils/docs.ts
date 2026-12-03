@@ -1,13 +1,15 @@
 import { i18n } from '../plugins/i18n';
 
 /**
- * Documentation site (VitePress). The app itself lives on run.edubeam.app.
+ * The guide on the EduBeam website (its own repository, @edubeam/web). The app itself lives on
+ * run.edubeam.app.
  */
 export const DOCS_BASE = 'https://www.edubeam.app';
 
 /** Locales the documentation is translated to. Everything else falls back to English. */
 const DOCS_LOCALES = new Set([
   'cs',
+  'sk',
   'de',
   'es',
   'fr',
@@ -24,6 +26,9 @@ const DOCS_LOCALES = new Set([
   'id',
   'ja',
   'ko',
+  'hu',
+  'ro',
+  'el',
 ]);
 
 /** App locale codes that differ from the documentation ones. */

@@ -1,9 +1,9 @@
 {
   "tabView": {
-    "influence": "Líneas de influencia",
     "viewer": "Estructura",
     "settings": "Configuración",
-    "results": "Resultados"
+    "results": "Resultados",
+    "report": "Informe"
   },
   "common": {
     "label": "Etiqueta",
@@ -31,16 +31,6 @@
     "copy": "Copiar",
     "delete": "Eliminar",
     "stiffnessMatrix": "Matriz de rigidez",
-    "elementMatrices": "Matrices y vectores",
-    "endForces": "Fuerzas en extremos",
-    "condensed": "Condensada",
-    "condensedNoHinge": "Condensada (sin rótula)",
-    "freeBlockOnly": "Solo bloque libre",
-    "selectedElementsOnly": "Solo barras seleccionadas",
-    "structureMatrix": "Matriz de la estructura",
-    "transformationHint": "filas local, columnas global",
-    "solverAxesHint": "Las matrices son las del solucionador, en sus ejes: x hacia la derecha y z hacia abajo, sea cual sea el sistema en el que se lee el resto de la aplicación.",
-    "notSolved": "Aún no resuelto.",
     "normalForce": "Fuerza normal",
     "shearForce": "Fuerza cortante",
     "bendingMoment": "Momento flector",
@@ -55,6 +45,20 @@
     "addNew": "Añadir",
     "whatisnew": "¿Qué hay de nuevo?",
     "reverse_orientation": "Invertir cota",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "ok": "Aceptar",
+    "close": "Cerrar",
+    "elementMatrices": "Matrices y vectores",
+    "endForces": "Fuerzas en extremos",
+    "condensed": "Condensada",
+    "condensedNoHinge": "Condensada (sin rótula)",
+    "freeBlockOnly": "Solo bloque libre",
+    "selectedElementsOnly": "Solo barras seleccionadas",
+    "structureMatrix": "Matriz de la estructura",
+    "transformationHint": "filas local, columnas global",
+    "solverAxesHint": "Las matrices son las del solucionador, en sus ejes: x hacia la derecha y z hacia abajo, sea cual sea el sistema en el que se lee el resto de la aplicación.",
+    "notSolved": "Aún no resuelto.",
     "sectionResults": "Resultados en secciones",
     "divisions": "Divisiones",
     "atPosition": "En",
@@ -64,9 +68,6 @@
     "emptyRowsHidden": "{n} vacías ocultas",
     "step": "Paso",
     "move": "Mover",
-    "undo": "Deshacer",
-    "redo": "Rehacer",
-    "ok": "Aceptar",
     "name": "Nombre",
     "structureK": "Structure K",
     "structureF": "Structure F",
@@ -76,14 +77,17 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Viga completa",
-    "close": "Cerrar"
+    "wholeBeam": "Viga completa"
   },
   "nodes": {
     "addNode": "Añadir nodo",
     "editNode": "Editar nodo",
     "defineSupports": "Apoyos del nodo",
-    "lcsAngle": "Ángulo del SCL nodal"
+    "lcsAngle": "Ángulo del SCL nodal",
+    "equilibrium": "Equilibrio del nodo",
+    "equilibriumOf": "Equilibrio del nodo {label}",
+    "equilibriumSymbols": "Símbolos",
+    "equilibriumValues": "Valores"
   },
   "supports": {
     "free": "Libre",
@@ -104,7 +108,8 @@
     "hingeEnd": "Rótula al final",
     "hinge": "Rótula",
     "from": "Desde",
-    "to": "Hasta"
+    "to": "Hasta",
+    "splitInHalf": "Dividir por la mitad"
   },
   "loads": {
     "addNodalLoad": "Añadir carga nodal",
@@ -116,6 +121,7 @@
     "addPrescribedDisplacement": "Imponer desplazamiento",
     "UDL": "UDL",
     "forceMoment": "Fuerza/Momento",
+    "moment": "Momento",
     "editLoad": "Editar carga",
     "loadPositionOnBeam": "Posición de carga desde el nodo inicial",
     "temperatureAxial": "ΔT<sub>b</sub>-ΔT<sub>t</sub> ... Cambio de temperatura de las fibras inferiores menos superiores",
@@ -124,6 +130,14 @@
     "temperatureDeltaTs": "ΔT<sub>c</sub>",
     "temperatureDeltaTsNoHTML": "ΔTc",
     "temperatureDeltaTbtNoHTML": "ΔTb-ΔTt",
+    "globalAxes": "Ejes globales",
+    "nodeAxes": "Ejes del nudo",
+    "alongSupportAxes": "Según los ejes propios del apoyo.",
+    "nodalMass": "Masa nodal",
+    "elementMass": "Masa de elemento",
+    "addNodalMass": "Añadir masa nodal",
+    "addElementMass": "Añadir masa de elemento",
+    "mass": "Masa",
     "active": "Act.",
     "switchOn": "Activar esta carga",
     "switchOff": "Desactivar esta carga",
@@ -230,9 +244,17 @@
     "result_label_orientation": "Orientación de las etiquetas de resultados",
     "result_label_orientation_axis": "Perpendicular al diagrama",
     "result_label_orientation_horizontal": "Siempre horizontales",
+    "theme": "Tema",
+    "theme_system": "Sistema",
+    "theme_light": "Claro",
+    "theme_dark": "Oscuro",
+    "theme_toDark": "Tema oscuro",
+    "theme_toLight": "Tema claro",
+    "renderer": "Motor de renderizado",
+    "renderer_classic": "Clásico",
+    "renderer_plot": "Nuevo (beta)",
+    "show_readout": "Mostrar valores junto al puntero",
     "result_labels": "Etiquetas de resultados",
-    "workspaces": "Espacios de trabajo",
-    "show_influence_workspace": "Mostrar la pestaña de líneas de influencia",
     "diagrams": {
       "title": "Diagramas de esfuerzos internos",
       "moment": "Momento flector",
@@ -266,7 +288,13 @@
     "boxSelect": "Selección por rectángulo",
     "centerContent": "Centrar contenido",
     "fitContent": "Ajustar contenido a la pantalla",
-    "holdCtrl": "Mantenga Ctrl para añadir con el ratón"
+    "holdCtrl": "Mantenga Ctrl para añadir con el ratón",
+    "select": "Seleccionar",
+    "tools": "Herramientas",
+    "snapMiddle": "Punto medio",
+    "snapThird": "Tercio",
+    "snapOnElement": "En el elemento {label}",
+    "placeFreely": "Mantén Alt para colocar libremente"
   },
   "dofs": {
     "bcs": "Grados de libertad restringidos"
@@ -352,7 +380,8 @@
       "comingSoon": "Próximamente",
       "tryIt": "Probar",
       "tried": {
-        "diagramStyles": "Los diagramas rayados con el grado de cada tramo están activados."
+        "diagramStyles": "Los diagramas rayados con el grado de cada tramo están activados.",
+        "newDrawing": "El nuevo dibujo con diagramas rayados está activado."
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "La sección no es simétrica respecto al plano del pórtico. Un análisis 2D solo es exacto si la barra está restringida frente al desplazamiento lateral (fuera de la pantalla) y al giro por torsión en toda su longitud, por ejemplo por una losa o por arriostramientos poco espaciados; los apoyos en los nudos no bastan. Una barra libre además se tuerce porque las cargas no actúan en su centro de cortante, y esa torsión no se incluye en las deformaciones.",
       "outOfPlaneRestrained": "Restringida lateralmente y a torsión en toda su longitud: {inertia}",
       "outOfPlaneFree": "Libre de desplazarse lateralmente (la torsión sigue sin incluirse): {inertia}"
+    },
+    "mass": {
+      "edit": "Editar masa"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "Mostrar lo que veo",
     "shareLayersHint": "El enlace se abre con los diagramas, cargas y etiquetas que tiene activados."
   },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "drawing": "Dibujo",
+    "editing": "Edición",
+    "cancel": "Volver a seleccionar, cancelar lo que se coloca",
+    "placeFreely": "Colocar libremente, sin ajuste (mantener)",
+    "grid": "Mostrar u ocultar la cuadrícula",
+    "snap": "Activar o desactivar el ajuste a la cuadrícula",
+    "zoom": "Acercar y alejar",
+    "selectAll": "Seleccionar todo",
+    "save": "Guardar el proyecto",
+    "exportImage": "Exportar una imagen"
+  },
   "tour": {
     "menu": {
       "title": "Menú",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "Deshacer y rehacer",
       "description": "Avanza y retrocede por tus cambios. Ctrl+Z y Ctrl+Mayús+Z hacen lo mismo."
+    },
+    "tools": {
+      "title": "Herramientas",
+      "description": "Añada nodos, elementos, apoyos y cargas directamente en el dibujo. Mantenga pulsada una herramienta o haga clic en su esquina para elegir el tipo de apoyo o de carga. Los puntos se ajustan a los nodos y al centro y los tercios de un elemento; mantenga Alt para colocar libremente. Teclas: V seleccionar, N nodo, E elemento, U apoyo, L carga, D cota, Esc volver a seleccionar.",
+      "descriptionTouch": "Añada nodos, elementos, apoyos y cargas directamente en el dibujo: toque una herramienta, luego el lugar donde va y, al terminar, la flecha. Las herramientas de apoyos y cargas abren una lista de tipos. Los puntos se ajustan a los nodos y al centro y los tercios de un elemento. Un dedo desplaza la vista y dos dedos hacen zoom. Arrastre un nodo para moverlo, mantenga pulsada una carga para levantarla o mantenga pulsado en otro lugar para abrir el menú."
     },
     "viewerControls": {
       "title": "Botones del visor",
@@ -548,7 +598,9 @@
     "dimension": "Línea de cota",
     "nodal-load": "Carga nodal",
     "element-load": "Carga de elemento",
-    "prescribedbc-load": "Desplazamiento impuesto"
+    "prescribedbc-load": "Desplazamiento impuesto",
+    "nodal-mass": "Masa nodal",
+    "element-mass": "Masa de elemento"
   },
   "validators": {
     "enterValue": "Introduzca un valor",
@@ -556,8 +608,8 @@
     "positiveNumber": "Introduzca un número mayor que cero",
     "between": "Introduzca un valor entre {min} y {max}",
     "sameNodes": "Un elemento debe unir dos nodos distintos",
-    "materialInUse": "El material lo usan los elementos {elements}. Reasígnelos antes de eliminarlo.",
-    "crossSectionInUse": "La sección transversal la usan los elementos {elements}. Reasígnelos antes de eliminarla."
+    "materialInUse": "El material lo usa el elemento {elements}. Reasígnelo antes de eliminar el material. | El material lo usan los elementos {elements}. Reasígnelos antes de eliminarlo.",
+    "crossSectionInUse": "La sección transversal la usa el elemento {elements}. Reasígnelo antes de eliminar la sección. | La sección transversal la usan los elementos {elements}. Reasígnelos antes de eliminarla."
   },
   "solveDiagnostics": {
     "summaryErrors": "Errores en el modelo: {errors}",
@@ -585,6 +637,8 @@
       "elementMissingNode": "El elemento {element} hace referencia al nodo inexistente {node}.",
       "elementMissingMaterial": "El elemento {element} hace referencia al material inexistente {material}.",
       "elementMissingCrossSection": "El elemento {element} hace referencia a la sección transversal inexistente {crossSection}.",
+      "materialNotPositive": "Material {material}: {property} debe ser mayor que cero.",
+      "crossSectionNotPositive": "Sección transversal {crossSection}: {property} debe ser mayor que cero.",
       "nodalLoadMissingNode": "La carga nodal #{index} hace referencia al nodo inexistente {node}.",
       "nodalLoadInvalid": "La carga nodal #{index} contiene valores no válidos.",
       "prescribedMissingNode": "El desplazamiento impuesto #{index} hace referencia al nodo inexistente {node}.",
@@ -600,8 +654,8 @@
       "mechanismShort": "Los apoyos no sujetan la estructura: todavía puede {motion}.",
       "partMechanism": "Una parte independiente de la estructura (nodos {nodes}) tiene suficientes apoyos, pero no la sujetan: todavía puede {motion}. Si todos los apoyos son paralelos o sus líneas de acción se cortan en un punto, la estructura queda libre para moverse.",
       "partMechanismShort": "La parte con los nudos {nodes} no está sujeta: todavía puede {motion}.",
-      "hingeMechanism": "Los apoyos sujetan la estructura, pero sigue siendo un mecanismo: sus barras pueden girar alrededor de las articulaciones del nudo {nodes}. Quita una articulación o añade una barra o un apoyo que impida el movimiento.",
-      "hingeMechanismShort": "Las articulaciones del nudo {nodes} permiten que la estructura se mueva.",
+      "hingeMechanism": "Los apoyos sujetan la estructura, pero sigue siendo un mecanismo: sus barras pueden girar alrededor de las articulaciones del nudo {nodes}. Quita una articulación o añade una barra o un apoyo que impida el movimiento. | Los apoyos sujetan la estructura, pero sigue siendo un mecanismo: sus barras pueden girar alrededor de las articulaciones de los nudos {nodes}. Quita una articulación o añade una barra o un apoyo que impida el movimiento.",
+      "hingeMechanismShort": "Las articulaciones del nudo {nodes} permiten que la estructura se mueva. | Las articulaciones de los nudos {nodes} permiten que la estructura se mueva.",
       "motion": {
         "horizontal": "desplazarse horizontalmente",
         "vertical": "moverse verticalmente",
@@ -624,11 +678,11 @@
   },
   "loadType": {
     "loadType": "Tipo de carga",
-    "concentrated_deformation": "Deformación concentrada",
     "concentrated": "Carga concentrada",
     "trapezoidal": "Carga trapezoidal",
     "udl": "Carga uniformemente distribuida",
-    "temperature": "Carga térmica"
+    "temperature": "Carga térmica",
+    "concentrated_deformation": "Deformación concentrada"
   },
   "dimensioning": {
     "add_dimension": "Añadir cota",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "Seleccione un material y una sección transversal.",
     "labelInUse": "La etiqueta {label} ya está en uso.",
     "noMaterialOrCrossSection": "El elemento no tiene material o sección transversal.",
-    "elementMissing": "El elemento {label} ya no existe."
+    "elementMissing": "El elemento {label} ya no existe.",
+    "nodeMissing": "El nodo {label} ya no existe."
   },
   "help": {
     "aria": "Mostrar ayuda",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "Materiales",
-      "body": "Un material guarda el módulo de Young, el de cortante, la densidad y la dilatación térmica. En un análisis estático solo importan E y la sección."
+      "body": "Un material guarda el módulo de Young, el de cortante, la densidad y la dilatación térmica. Un análisis estático usa E, G para la deformación por cortante y α para las cargas térmicas; la densidad no interviene."
     },
     "crossSections": {
       "title": "Secciones",
@@ -757,8 +812,8 @@
         "blurb": "Voladizo de 4 m con una carga nodal de 18 kN hacia abajo, que muestra la curvatura y la flecha en el extremo."
       },
       "pratt": {
-        "title": "Celosía Pratt",
-        "blurb": "Celosía Pratt sencilla con cargas de 8 kN en los nudos que muestra la distribución de axiles y los desplazamientos."
+        "title": "Celosía Warren",
+        "blurb": "Celosía Warren sencilla con cargas de 8 kN en los nudos que muestra la distribución de axiles y los desplazamientos."
       },
       "continuous": {
         "title": "Viga continua de tres vanos",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "Carga térmica",
         "blurb": "Viga biapoyada de 8 m con carga térmica uniforme y no uniforme."
+      },
+      "massOnCantilever": {
+        "title": "Masa en un voladizo",
+        "blurb": "Una masa de 500 kg en un voladizo ligero de 3 m: un modo transversal que se comprueba a mano, ω² = 3EI/mL³."
+      },
+      "shearFrame": {
+        "title": "Pórtico de dos plantas",
+        "blurb": "Forjados rígidos de 4 t sobre pilares flexibles: en el 1.er modo las plantas oscilan juntas, en el 2.º en oposición."
+      },
+      "beamOwnMass": {
+        "title": "Viga con masa propia",
+        "blurb": "Viga biapoyada de 6 m con 50 kg/m: sus modos son semiondas senoidales, (nπ/L)²√(EI/μ)."
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "Reemplazada por la tarea «primera viga»",
       "restore": "Reemplazada por una estructura restaurada"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "Acero",
+      "steelHss": "Acero HSS",
+      "stainlessSteel": "Acero inoxidable",
+      "aluminum": "Aluminio",
+      "concrete": "Hormigón",
+      "timber": "Madera",
+      "castIron": "Fundición",
+      "copper": "Cobre",
+      "brass": "Latón",
+      "bronze": "Bronce",
+      "titanium": "Titanio",
+      "glass": "Vidrio",
+      "polycarbonate": "Policarbonato",
+      "rect": "Rectángulo",
+      "square": "Cuadrado",
+      "circular": "Circular"
+    },
+    "qualifier": {
+      "gray": "gris",
+      "lightweight": "ligero",
+      "sodaLime": "sodocálcico",
+      "quasiIsotropic": "cuasiisótropo",
+      "rigid": "rígido",
+      "acrylic": "acrílico",
+      "approx": "aprox."
+    }
+  },
+  "report": {
+    "column": "En columna",
+    "row": "En fila",
+    "no_results": "Se muestra una vez resuelta la estructura",
+    "guides": "Líneas guía",
+    "print": "Imprimir",
+    "paper": "Papel",
+    "portrait": "Vertical",
+    "landscape": "Horizontal"
+  },
+  "languageOffer": {
+    "message": "EduBeam está disponible en español.",
+    "switch": "Cambiar a español",
+    "dismiss": "No, gracias"
+  },
+  "analysis": {
+    "title": "Análisis",
+    "static": "Estático lineal",
+    "modal": "Modal",
+    "mode": "Modo",
+    "modeOf": "Modo {n} de {count}",
+    "previousMode": "Modo anterior",
+    "nextMode": "Modo siguiente",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "noMass": "Coloque una masa en un nudo o a lo largo de un elemento para ver cómo vibra la estructura.",
+    "modeShape": "Forma modal",
+    "masses": "Masas",
+    "noModes": "Las masas están donde nada se puede mover: coloque una donde la estructura pueda vibrar.",
+    "shapeNote": "Modo {n} en los nudos, escalado para que el mayor desplazamiento sea 1; los giros en la misma proporción.",
+    "modes": "Modos",
+    "influence": "Líneas de influencia"
   },
   "freeBody": {
     "elementTab": "Cuerpo libre",

@@ -3,11 +3,11 @@
     <div v-if="!appStore.inViewerMode">
       <div class="" style="border-bottom: 1px solid rgba(0, 0, 0, 0.12)">
         <v-tabs v-model="appStore.tab" height="36" bg-color="secondary">
-          <!-- Named after what it opens, so the tour can point at one of them. -->
           <v-tab
             v-for="(item, index) in appStore.tabs"
             :id="item.props.id ? `tab-${item.props.id}` : undefined"
             :key="item.title"
+            :value="item.value"
             :class="{ 'pr-0': item.closable }"
           >
             {{ $t(item.title) }}
@@ -45,6 +45,7 @@
       <v-window-item
         v-for="item in appStore.tabs"
         :key="item.title"
+        :value="item.value"
         class="fill-height"
         :class="item.scrolls ? 'overflow-y-auto' : 'overflow-hidden'"
         :transition="false"

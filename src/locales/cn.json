@@ -1,9 +1,9 @@
 {
   "tabView": {
-    "influence": "影响线",
     "viewer": "结构",
     "settings": "设置",
-    "results": "结果"
+    "results": "结果",
+    "report": "报告"
   },
   "common": {
     "label": "标签",
@@ -31,16 +31,6 @@
     "copy": "复制",
     "delete": "删除",
     "stiffnessMatrix": "刚度矩阵",
-    "elementMatrices": "矩阵与向量",
-    "endForces": "杆端力",
-    "condensed": "凝聚",
-    "condensedNoHinge": "凝聚（无铰）",
-    "freeBlockOnly": "仅自由块",
-    "selectedElementsOnly": "仅选定杆件",
-    "structureMatrix": "结构矩阵",
-    "transformationHint": "行为局部，列为整体",
-    "solverAxesHint": "矩阵来自求解器，采用其自身的坐标轴：x 向右、z 向下，与应用其余部分所用的坐标系无关。",
-    "notSolved": "尚未求解。",
     "normalForce": "轴力",
     "shearForce": "剪力",
     "bendingMoment": "弯矩",
@@ -55,6 +45,20 @@
     "addNew": "新增",
     "whatisnew": "更新内容",
     "reverse_orientation": "翻转标注",
+    "undo": "撤销",
+    "redo": "重做",
+    "ok": "确定",
+    "close": "关闭",
+    "elementMatrices": "矩阵与向量",
+    "endForces": "杆端力",
+    "condensed": "凝聚",
+    "condensedNoHinge": "凝聚（无铰）",
+    "freeBlockOnly": "仅自由块",
+    "selectedElementsOnly": "仅选定杆件",
+    "structureMatrix": "结构矩阵",
+    "transformationHint": "行为局部，列为整体",
+    "solverAxesHint": "矩阵来自求解器，采用其自身的坐标轴：x 向右、z 向下，与应用其余部分所用的坐标系无关。",
+    "notSolved": "尚未求解。",
     "sectionResults": "截面结果",
     "divisions": "分段数",
     "atPosition": "位置",
@@ -64,9 +68,6 @@
     "emptyRowsHidden": "已隐藏 {n} 个空行",
     "step": "步长",
     "move": "移动",
-    "undo": "撤销",
-    "redo": "重做",
-    "ok": "确定",
     "name": "名称",
     "structureK": "Structure K",
     "structureF": "Structure F",
@@ -76,14 +77,17 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "整根梁",
-    "close": "关闭"
+    "wholeBeam": "整根梁"
   },
   "nodes": {
     "addNode": "添加节点",
     "editNode": "编辑节点",
     "defineSupports": "节点支座",
-    "lcsAngle": "节点局部坐标系角度"
+    "lcsAngle": "节点局部坐标系角度",
+    "equilibrium": "节点平衡",
+    "equilibriumOf": "节点 {label} 的平衡",
+    "equilibriumSymbols": "符号",
+    "equilibriumValues": "数值"
   },
   "supports": {
     "free": "自由",
@@ -104,7 +108,8 @@
     "hingeEnd": "终点铰接",
     "hinge": "铰接",
     "from": "起点",
-    "to": "终点"
+    "to": "终点",
+    "splitInHalf": "从中点等分"
   },
   "loads": {
     "addNodalLoad": "添加节点荷载",
@@ -116,6 +121,7 @@
     "addPrescribedDisplacement": "施加位移约束",
     "UDL": "UDL",
     "forceMoment": "力/力矩",
+    "moment": "力矩",
     "editLoad": "编辑荷载",
     "loadPositionOnBeam": "距起始节点的荷载位置",
     "temperatureAxial": "ΔT<sub>b</sub>-ΔT<sub>t</sub> ... 下缘与上缘纤维温差",
@@ -124,6 +130,14 @@
     "temperatureDeltaTs": "ΔT<sub>c</sub>",
     "temperatureDeltaTsNoHTML": "ΔTc",
     "temperatureDeltaTbtNoHTML": "ΔTb-ΔTt",
+    "globalAxes": "整体坐标轴",
+    "nodeAxes": "节点坐标轴",
+    "alongSupportAxes": "沿支座自身的坐标轴。",
+    "nodalMass": "节点质量",
+    "elementMass": "单元质量",
+    "addNodalMass": "添加节点质量",
+    "addElementMass": "添加单元质量",
+    "mass": "质量",
     "active": "启用",
     "switchOn": "启用此荷载",
     "switchOff": "停用此荷载",
@@ -230,9 +244,17 @@
     "result_label_orientation": "结果标签方向",
     "result_label_orientation_axis": "垂直于图表",
     "result_label_orientation_horizontal": "始终水平",
+    "theme": "主题",
+    "theme_system": "跟随系统",
+    "theme_light": "浅色",
+    "theme_dark": "深色",
+    "theme_toDark": "深色主题",
+    "theme_toLight": "浅色主题",
+    "renderer": "渲染器",
+    "renderer_classic": "经典",
+    "renderer_plot": "新版（测试版）",
+    "show_readout": "在指针处显示数值",
     "result_labels": "结果标签",
-    "workspaces": "工作区",
-    "show_influence_workspace": "显示影响线标签页",
     "diagrams": {
       "title": "内力图",
       "moment": "弯矩",
@@ -266,7 +288,13 @@
     "boxSelect": "框选",
     "centerContent": "内容居中",
     "fitContent": "适配屏幕",
-    "holdCtrl": "按住 Ctrl 可用鼠标添加"
+    "holdCtrl": "按住 Ctrl 可用鼠标添加",
+    "select": "选择",
+    "tools": "工具",
+    "snapMiddle": "中点",
+    "snapThird": "三分点",
+    "snapOnElement": "在单元 {label} 上",
+    "placeFreely": "按住 Alt 自由放置"
   },
   "dofs": {
     "bcs": "受约束自由度"
@@ -352,7 +380,8 @@
       "comingSoon": "即将推出",
       "tryIt": "试一试",
       "tried": {
-        "diagramStyles": "已开启带有各段多项式次数的阴影内力图。"
+        "diagramStyles": "已开启带有各段多项式次数的阴影内力图。",
+        "newDrawing": "已开启带阴影内力图的新版绘图。"
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "该截面关于框架平面不对称。只有当构件沿全长受到侧向（垂直于屏幕）变形和扭转约束时，例如由楼板或间距较小的支撑约束，二维分析才是精确的；仅靠节点处的支座是不够的。自由构件还会发生扭转，因为荷载未作用于剪切中心，而这部分扭转未计入变形结果。",
       "outOfPlaneRestrained": "沿全长侧向及扭转约束：{inertia}",
       "outOfPlaneFree": "侧向自由变形（仍未计入扭转）：{inertia}"
+    },
+    "mass": {
+      "edit": "编辑质量"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "显示我看到的内容",
     "shareLayersHint": "链接打开时将显示您当前开启的内力图、荷载和标签。"
   },
+  "shortcuts": {
+    "title": "键盘快捷键",
+    "drawing": "图面",
+    "editing": "编辑",
+    "cancel": "返回选择，取消放置",
+    "placeFreely": "自由放置，不吸附（按住）",
+    "grid": "显示或隐藏网格",
+    "snap": "开启或关闭网格吸附",
+    "zoom": "放大和缩小",
+    "selectAll": "全选",
+    "save": "保存项目",
+    "exportImage": "导出图像"
+  },
   "tour": {
     "menu": {
       "title": "菜单",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "撤销和重做",
       "description": "在修改记录中前后移动。Ctrl+Z 和 Ctrl+Shift+Z 功能相同。"
+    },
+    "tools": {
+      "title": "工具",
+      "description": "直接在图上添加节点、单元、支座和荷载。按住工具或点击其角落可选择支座或荷载的类型。点会吸附到节点以及单元的中点和三分点；按住 Alt 可自由放置。按键：V 选择、N 节点、E 单元、U 支座、L 荷载、D 尺寸、Esc 返回选择。",
+      "descriptionTouch": "直接在图上添加节点、单元、支座和荷载：点按工具，再点按要放置的位置，完成后点按箭头。支座和荷载工具会打开类型列表。点会吸附到节点以及单元的中点和三分点。单指平移视图，双指缩放。拖动节点可移动它，长按荷载可将其拿起，长按其他位置可打开菜单。"
     },
     "viewerControls": {
       "title": "视图按钮",
@@ -548,7 +598,9 @@
     "dimension": "尺寸标注",
     "nodal-load": "节点荷载",
     "element-load": "单元荷载",
-    "prescribedbc-load": "位移约束"
+    "prescribedbc-load": "位移约束",
+    "nodal-mass": "节点质量",
+    "element-mass": "单元质量"
   },
   "validators": {
     "enterValue": "请输入数值",
@@ -556,8 +608,8 @@
     "positiveNumber": "请输入大于零的数",
     "between": "请输入 {min} 到 {max} 之间的数值",
     "sameNodes": "单元必须连接两个不同的节点",
-    "materialInUse": "该材料正被单元 {elements} 使用。删除前请先为这些单元重新指定材料。",
-    "crossSectionInUse": "该截面正被单元 {elements} 使用。删除前请先为这些单元重新指定截面。"
+    "materialInUse": "该材料正被单元 {elements} 使用。删除前请先为该单元重新指定材料。 | 该材料正被单元 {elements} 使用。删除前请先为这些单元重新指定材料。",
+    "crossSectionInUse": "该截面正被单元 {elements} 使用。删除前请先为该单元重新指定截面。 | 该截面正被单元 {elements} 使用。删除前请先为这些单元重新指定截面。"
   },
   "solveDiagnostics": {
     "summaryErrors": "模型有 {errors} 个错误。",
@@ -585,6 +637,8 @@
       "elementMissingNode": "单元 {element} 引用了不存在的节点 {node}。",
       "elementMissingMaterial": "单元 {element} 引用了不存在的材料 {material}。",
       "elementMissingCrossSection": "单元 {element} 引用了不存在的截面 {crossSection}。",
+      "materialNotPositive": "材料 {material}：{property} 必须大于零。",
+      "crossSectionNotPositive": "截面 {crossSection}：{property} 必须大于零。",
       "nodalLoadMissingNode": "节点荷载 #{index} 引用了不存在的节点 {node}。",
       "nodalLoadInvalid": "节点荷载 #{index} 包含无效数值。",
       "prescribedMissingNode": "位移约束 #{index} 引用了不存在的节点 {node}。",
@@ -624,11 +678,11 @@
   },
   "loadType": {
     "loadType": "荷载类型",
-    "concentrated_deformation": "集中变形",
     "concentrated": "集中荷载",
     "trapezoidal": "梯形分布荷载",
     "udl": "均布荷载",
-    "temperature": "温度荷载"
+    "temperature": "温度荷载",
+    "concentrated_deformation": "集中变形"
   },
   "dimensioning": {
     "add_dimension": "添加标注",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "请选择材料和截面。",
     "labelInUse": "标签 {label} 已被使用。",
     "noMaterialOrCrossSection": "单元未指定材料或截面。",
-    "elementMissing": "单元 {label} 已不存在。"
+    "elementMissing": "单元 {label} 已不存在。",
+    "nodeMissing": "节点 {label} 已不存在。"
   },
   "help": {
     "aria": "显示帮助",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "材料",
-      "body": "材料包含弹性模量、剪切模量、密度和热膨胀系数。普通静力分析只用到 E 和截面。"
+      "body": "材料包含弹性模量、剪切模量、密度和热膨胀系数。静力分析使用 E、用于剪切变形的 G 以及用于温度荷载的 α；不使用密度。"
     },
     "crossSections": {
       "title": "截面",
@@ -757,8 +812,8 @@
         "blurb": "4 m 悬臂梁承受 18 kN 向下的节点荷载，突出显示曲率和自由端挠度。"
       },
       "pratt": {
-        "title": "普拉特桁架",
-        "blurb": "承受 8 kN 节点荷载的简单普拉特桁架，展示轴力分布和位移。"
+        "title": "华伦桁架",
+        "blurb": "承受 8 kN 节点荷载的简单华伦桁架，展示轴力分布和位移。"
       },
       "continuous": {
         "title": "三跨连续梁",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "温度荷载",
         "blurb": "8 m 简支梁承受均匀和非均匀温度荷载。"
+      },
+      "massOnCantilever": {
+        "title": "悬臂梁上的质量",
+        "blurb": "3 m 轻质悬臂梁端部的 500 kg 质量：一个可手算校核的横向振型，ω² = 3EI/mL³。"
+      },
+      "shearFrame": {
+        "title": "两层剪切框架",
+        "blurb": "柔性柱上的 4 t 刚性楼板：第一振型各层同向摆动，第二振型反向摆动。"
+      },
+      "beamOwnMass": {
+        "title": "带自身质量的梁",
+        "blurb": "6 m 简支梁，质量 50 kg/m：振型为半波正弦，(nπ/L)²√(EI/μ)。"
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "被“第一根梁”任务替换",
       "restore": "被恢复的结构替换"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "钢材",
+      "steelHss": "钢材 HSS",
+      "stainlessSteel": "不锈钢",
+      "aluminum": "铝合金",
+      "concrete": "混凝土",
+      "timber": "木材",
+      "castIron": "铸铁",
+      "copper": "铜",
+      "brass": "黄铜",
+      "bronze": "青铜",
+      "titanium": "钛合金",
+      "glass": "玻璃",
+      "polycarbonate": "聚碳酸酯",
+      "rect": "矩形",
+      "square": "正方形",
+      "circular": "圆形"
+    },
+    "qualifier": {
+      "gray": "灰口",
+      "lightweight": "轻质",
+      "sodaLime": "钠钙",
+      "quasiIsotropic": "准各向同性",
+      "rigid": "硬质",
+      "acrylic": "亚克力",
+      "approx": "近似"
+    }
+  },
+  "report": {
+    "column": "纵向排列",
+    "row": "横向排列",
+    "no_results": "结构求解后显示",
+    "guides": "辅助线",
+    "print": "打印",
+    "paper": "纸张",
+    "portrait": "纵向",
+    "landscape": "横向"
+  },
+  "languageOffer": {
+    "message": "EduBeam 提供中文界面。",
+    "switch": "切换到中文",
+    "dismiss": "不用了"
+  },
+  "analysis": {
+    "title": "分析",
+    "static": "线性静力",
+    "modal": "模态",
+    "mode": "振型",
+    "modeOf": "振型 {n} / {count}",
+    "previousMode": "上一振型",
+    "nextMode": "下一振型",
+    "play": "播放",
+    "pause": "暂停",
+    "noMass": "在节点上或沿单元放置质量，即可查看结构如何振动。",
+    "modeShape": "振型",
+    "masses": "质量",
+    "noModes": "质量都位于无法移动的位置：请把质量放在结构可以振动的地方。",
+    "shapeNote": "节点处的振型 {n}，按最大位移为 1 归一化；转角按同一比例。",
+    "modes": "振型",
+    "influence": "影响线"
   },
   "freeBody": {
     "elementTab": "隔离体",

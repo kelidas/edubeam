@@ -1,9 +1,9 @@
 {
   "tabView": {
-    "influence": "Linie wpływu",
     "viewer": "Konstrukcja",
     "settings": "Ustawienia",
-    "results": "Wyniki"
+    "results": "Wyniki",
+    "report": "Raport"
   },
   "common": {
     "label": "Etykieta",
@@ -31,16 +31,6 @@
     "copy": "Kopiuj",
     "delete": "Usuń",
     "stiffnessMatrix": "Macierz sztywności",
-    "elementMatrices": "Macierze i wektory",
-    "endForces": "Siły końcowe",
-    "condensed": "Skondensowana",
-    "condensedNoHinge": "Skondensowana (bez przegubu)",
-    "freeBlockOnly": "Tylko blok swobodny",
-    "selectedElementsOnly": "Tylko wybrane pręty",
-    "structureMatrix": "Macierz układu",
-    "transformationHint": "wiersze lokalnie, kolumny globalnie",
-    "solverAxesHint": "Macierze pochodzą z solvera i są w jego osiach: x w prawo i z w dół, niezależnie od układu, w którym czytana jest reszta aplikacji.",
-    "notSolved": "Jeszcze nie rozwiązano.",
     "normalForce": "Siła normalna",
     "shearForce": "Siła tnąca",
     "bendingMoment": "Moment zginający",
@@ -55,6 +45,20 @@
     "addNew": "Dodaj nowy",
     "whatisnew": "Co nowego?",
     "reverse_orientation": "Odwróć wymiar",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "ok": "OK",
+    "close": "Zamknij",
+    "elementMatrices": "Macierze i wektory",
+    "endForces": "Siły końcowe",
+    "condensed": "Skondensowana",
+    "condensedNoHinge": "Skondensowana (bez przegubu)",
+    "freeBlockOnly": "Tylko blok swobodny",
+    "selectedElementsOnly": "Tylko wybrane pręty",
+    "structureMatrix": "Macierz układu",
+    "transformationHint": "wiersze lokalnie, kolumny globalnie",
+    "solverAxesHint": "Macierze pochodzą z solvera i są w jego osiach: x w prawo i z w dół, niezależnie od układu, w którym czytana jest reszta aplikacji.",
+    "notSolved": "Jeszcze nie rozwiązano.",
     "sectionResults": "Wyniki w przekrojach",
     "divisions": "Podziały",
     "atPosition": "W",
@@ -64,9 +68,6 @@
     "emptyRowsHidden": "ukryto pustych: {n}",
     "step": "Krok",
     "move": "Przenieś",
-    "undo": "Cofnij",
-    "redo": "Ponów",
-    "ok": "OK",
     "name": "Nazwa",
     "structureK": "Structure K",
     "structureF": "Structure F",
@@ -76,14 +77,17 @@
     "bHint": "What the free block is solved against: f minus the prescribed block's contribution.",
     "rHint": "The solved displacement: free equations and prescribed ones alike.",
     "couplingHint": "K[free,prescribed] times r[prescribed]: what a settlement couples back into the free block. b = F minus this.",
-    "wholeBeam": "Cała belka",
-    "close": "Zamknij"
+    "wholeBeam": "Cała belka"
   },
   "nodes": {
     "addNode": "Dodaj węzeł",
     "editNode": "Edytuj węzeł",
     "defineSupports": "Podpory węzła",
-    "lcsAngle": "Kąt lokalnego układu"
+    "lcsAngle": "Kąt lokalnego układu",
+    "equilibrium": "Równowaga węzła",
+    "equilibriumOf": "Równowaga węzła {label}",
+    "equilibriumSymbols": "Symbole",
+    "equilibriumValues": "Wartości"
   },
   "supports": {
     "free": "Swobodny",
@@ -104,7 +108,8 @@
     "hingeEnd": "Przegub na końcu",
     "hinge": "Przegub",
     "from": "Od",
-    "to": "Do"
+    "to": "Do",
+    "splitInHalf": "Podziel na pół"
   },
   "loads": {
     "addNodalLoad": "Dodaj obciążenie węzłowe",
@@ -116,6 +121,7 @@
     "addPrescribedDisplacement": "Zadaj przemieszczenie",
     "UDL": "Obciążenie równomiernie rozłożone",
     "forceMoment": "Siła/Moment",
+    "moment": "Moment",
     "editLoad": "Edytuj obciążenie",
     "loadPositionOnBeam": "Pozycja obciążenia od węzła początkowego",
     "temperatureAxial": "ΔT<sub>b</sub>-ΔT<sub>t</sub> ... Zmiana temperatury dolnych minus górnych włókien",
@@ -124,6 +130,14 @@
     "temperatureDeltaTs": "ΔT<sub>c</sub>",
     "temperatureDeltaTsNoHTML": "ΔTc",
     "temperatureDeltaTbtNoHTML": "ΔTb-ΔTt",
+    "globalAxes": "Osie globalne",
+    "nodeAxes": "Osie węzła",
+    "alongSupportAxes": "Wzdłuż własnych osi podpory.",
+    "nodalMass": "Masa węzłowa",
+    "elementMass": "Masa elementu",
+    "addNodalMass": "Dodaj masę węzłową",
+    "addElementMass": "Dodaj masę elementu",
+    "mass": "Masa",
     "active": "Wł.",
     "switchOn": "Włącz to obciążenie",
     "switchOff": "Wyłącz to obciążenie",
@@ -230,9 +244,17 @@
     "result_label_orientation": "Orientacja etykiet wyników",
     "result_label_orientation_axis": "Prostopadle do wykresu",
     "result_label_orientation_horizontal": "Zawsze poziomo",
+    "theme": "Motyw",
+    "theme_system": "Systemowy",
+    "theme_light": "Jasny",
+    "theme_dark": "Ciemny",
+    "theme_toDark": "Ciemny motyw",
+    "theme_toLight": "Jasny motyw",
+    "renderer": "Renderowanie",
+    "renderer_classic": "Klasyczne",
+    "renderer_plot": "Nowe (beta)",
+    "show_readout": "Pokaż wartości przy kursorze",
     "result_labels": "Etykiety wyników",
-    "workspaces": "Przestrzenie robocze",
-    "show_influence_workspace": "Pokaż zakładkę linii wpływu",
     "diagrams": {
       "title": "Wykresy sił wewnętrznych",
       "moment": "Moment zginający",
@@ -266,7 +288,13 @@
     "boxSelect": "Zaznaczanie prostokątem",
     "centerContent": "Wyśrodkuj widok",
     "fitContent": "Dopasuj do ekranu",
-    "holdCtrl": "Przytrzymaj Ctrl, aby dodawać myszą"
+    "holdCtrl": "Przytrzymaj Ctrl, aby dodawać myszą",
+    "select": "Zaznacz",
+    "tools": "Narzędzia",
+    "snapMiddle": "Środek",
+    "snapThird": "Jedna trzecia",
+    "snapOnElement": "Na elemencie {label}",
+    "placeFreely": "Przytrzymaj Alt, aby umieścić swobodnie"
   },
   "dofs": {
     "bcs": "Podparte stopnie swobody"
@@ -352,7 +380,8 @@
       "comingSoon": "Wkrótce",
       "tryIt": "Wypróbuj",
       "tried": {
-        "diagramStyles": "Kreskowane wykresy ze stopniem wielomianu na odcinkach są włączone."
+        "diagramStyles": "Kreskowane wykresy ze stopniem wielomianu na odcinkach są włączone.",
+        "newDrawing": "Nowy rysunek z kreskowanymi wykresami jest włączony."
       }
     },
     "polygonSection": {
@@ -404,6 +433,9 @@
       "outOfPlaneNote": "Przekrój nie jest symetryczny względem płaszczyzny ramy. Analiza 2D jest dokładna tylko wtedy, gdy pręt jest na całej długości zabezpieczony przed przemieszczeniem bocznym (poza ekran) i skręceniem, np. przez płytę lub gęsto rozmieszczone stężenia; same podpory w węzłach nie wystarczą. Swobodny pręt dodatkowo się skręca, ponieważ obciążenia nie działają w środku ścinania, a to skręcenie nie jest uwzględnione w przemieszczeniach.",
       "outOfPlaneRestrained": "Stężony bocznie i przeciw skręceniu na całej długości: {inertia}",
       "outOfPlaneFree": "Swobodny w kierunku bocznym (skręcenie nadal nieuwzględnione): {inertia}"
+    },
+    "mass": {
+      "edit": "Edytuj masę"
     }
   },
   "tooltip": {
@@ -433,6 +465,19 @@
     "shareLayers": "Pokaż to, co widzę",
     "shareLayersHint": "Link otworzy się z wykresami, obciążeniami i etykietami, które masz włączone."
   },
+  "shortcuts": {
+    "title": "Skróty klawiszowe",
+    "drawing": "Rysunek",
+    "editing": "Edycja",
+    "cancel": "Powrót do zaznaczania, anulowanie wstawiania",
+    "placeFreely": "Umieszczanie swobodne, bez przyciągania (przytrzymaj)",
+    "grid": "Pokaż lub ukryj siatkę",
+    "snap": "Włącz lub wyłącz przyciąganie do siatki",
+    "zoom": "Powiększanie i pomniejszanie",
+    "selectAll": "Zaznacz wszystko",
+    "save": "Zapisz projekt",
+    "exportImage": "Eksportuj obraz"
+  },
   "tour": {
     "menu": {
       "title": "Menu",
@@ -441,6 +486,11 @@
     "undoRedo": {
       "title": "Cofnij i ponów",
       "description": "Przechodź wstecz i naprzód przez swoje zmiany. Ctrl+Z i Ctrl+Shift+Z robią to samo."
+    },
+    "tools": {
+      "title": "Narzędzia",
+      "description": "Dodawaj węzły, elementy, podpory i obciążenia bezpośrednio na rysunku. Przytrzymaj narzędzie lub kliknij jego róg, aby wybrać rodzaj podpory lub obciążenia. Punkty przyciągają się do węzłów oraz do środka i trzecich części elementu; przytrzymaj Alt, aby umieścić swobodnie. Klawisze: V zaznaczanie, N węzeł, E element, U podpora, L obciążenie, D wymiar, Esc powrót do zaznaczania.",
+      "descriptionTouch": "Dodawaj węzły, elementy, podpory i obciążenia bezpośrednio na rysunku: dotknij narzędzia, potem miejsca, w którym ma się znaleźć, a na koniec strzałki. Narzędzia podpór i obciążeń otwierają listę rodzajów. Punkty przyciągają się do węzłów oraz do środka i trzecich części elementu. Jeden palec przesuwa widok, dwa palce przybliżają. Przeciągnij węzeł, aby go przesunąć, przytrzymaj obciążenie, aby je podnieść, albo przytrzymaj w innym miejscu, aby otworzyć menu."
     },
     "viewerControls": {
       "title": "Przyciski widoku",
@@ -548,7 +598,9 @@
     "dimension": "Linia wymiarowa",
     "nodal-load": "Obciążenie węzłowe",
     "element-load": "Obciążenie elementu",
-    "prescribedbc-load": "Zadane przemieszczenie"
+    "prescribedbc-load": "Zadane przemieszczenie",
+    "nodal-mass": "Masa węzłowa",
+    "element-mass": "Masa elementu"
   },
   "validators": {
     "enterValue": "Wprowadź wartość",
@@ -556,8 +608,8 @@
     "positiveNumber": "Wprowadź liczbę większą od zera",
     "between": "Wprowadź wartość od {min} do {max}",
     "sameNodes": "Element musi łączyć dwa różne węzły",
-    "materialInUse": "Materiał jest używany przez elementy: {elements}. Przed usunięciem przypisz im inny materiał.",
-    "crossSectionInUse": "Przekrój jest używany przez elementy: {elements}. Przed usunięciem przypisz im inny przekrój."
+    "materialInUse": "Materiał jest używany przez element {elements}. Przed usunięciem przypisz mu inny materiał. | Materiał jest używany przez elementy: {elements}. Przed usunięciem przypisz im inny materiał.",
+    "crossSectionInUse": "Przekrój jest używany przez element {elements}. Przed usunięciem przypisz mu inny przekrój. | Przekrój jest używany przez elementy: {elements}. Przed usunięciem przypisz im inny przekrój."
   },
   "solveDiagnostics": {
     "summaryErrors": "Błędy w modelu: {errors}",
@@ -585,6 +637,8 @@
       "elementMissingNode": "Element {element} odwołuje się do nieistniejącego węzła {node}.",
       "elementMissingMaterial": "Element {element} odwołuje się do nieistniejącego materiału {material}.",
       "elementMissingCrossSection": "Element {element} odwołuje się do nieistniejącego przekroju {crossSection}.",
+      "materialNotPositive": "Materiał {material}: wartość {property} musi być większa od zera.",
+      "crossSectionNotPositive": "Przekrój {crossSection}: wartość {property} musi być większa od zera.",
       "nodalLoadMissingNode": "Obciążenie węzłowe #{index} odwołuje się do nieistniejącego węzła {node}.",
       "nodalLoadInvalid": "Obciążenie węzłowe #{index} zawiera nieprawidłowe wartości.",
       "prescribedMissingNode": "Zadane przemieszczenie #{index} odwołuje się do nieistniejącego węzła {node}.",
@@ -600,8 +654,8 @@
       "mechanismShort": "Podpory nie utrzymują konstrukcji: nadal może {motion}.",
       "partMechanism": "Oddzielna część konstrukcji (węzły {nodes}) ma wystarczającą liczbę podpór, ale nie utrzymują jej one: nadal może {motion}. Podpory, które są wszystkie równoległe lub których kierunki działania przecinają się w jednym punkcie, pozwalają konstrukcji się przemieszczać.",
       "partMechanismShort": "Część z węzłami {nodes} nie jest utrzymana: nadal może {motion}.",
-      "hingeMechanism": "Podpory utrzymują konstrukcję, ale nadal jest ona mechanizmem: jej pręty mogą się obracać wokół przegubów w węźle {nodes}. Usuń przegub lub dodaj pręt albo podporę, która zatrzyma ruch.",
-      "hingeMechanismShort": "Przeguby w węźle {nodes} pozwalają konstrukcji się poruszać.",
+      "hingeMechanism": "Podpory utrzymują konstrukcję, ale nadal jest ona mechanizmem: jej pręty mogą się obracać wokół przegubów w węźle {nodes}. Usuń przegub lub dodaj pręt albo podporę, która zatrzyma ruch. | Podpory utrzymują konstrukcję, ale nadal jest ona mechanizmem: jej pręty mogą się obracać wokół przegubów w węzłach {nodes}. Usuń przegub lub dodaj pręt albo podporę, która zatrzyma ruch.",
+      "hingeMechanismShort": "Przeguby w węźle {nodes} pozwalają konstrukcji się poruszać. | Przeguby w węzłach {nodes} pozwalają konstrukcji się poruszać.",
       "motion": {
         "horizontal": "przesuwać się poziomo",
         "vertical": "przemieszczać się pionowo",
@@ -624,11 +678,11 @@
   },
   "loadType": {
     "loadType": "Typ obciążenia",
-    "concentrated_deformation": "Odkształcenie skupione",
     "concentrated": "Obciążenie skupione",
     "trapezoidal": "Obciążenie trapezowe",
     "udl": "Obciążenie równomiernie rozłożone",
-    "temperature": "Obciążenie termiczne"
+    "temperature": "Obciążenie termiczne",
+    "concentrated_deformation": "Odkształcenie skupione"
   },
   "dimensioning": {
     "add_dimension": "Dodaj wymiar",
@@ -645,7 +699,8 @@
     "selectMaterialAndCrossSection": "Wybierz materiał i przekrój.",
     "labelInUse": "Etykieta {label} jest już używana.",
     "noMaterialOrCrossSection": "Element nie ma określonego materiału lub przekroju.",
-    "elementMissing": "Element {label} już nie istnieje."
+    "elementMissing": "Element {label} już nie istnieje.",
+    "nodeMissing": "Węzeł {label} już nie istnieje."
   },
   "help": {
     "aria": "Pokaż pomoc",
@@ -678,7 +733,7 @@
     },
     "materials": {
       "title": "Materiały",
-      "body": "Materiał przechowuje moduł Younga, moduł Kirchhoffa, gęstość i rozszerzalność termiczną. W zwykłej statyce liczą się tylko E i przekrój."
+      "body": "Materiał przechowuje moduł Younga, moduł Kirchhoffa, gęstość i rozszerzalność termiczną. Obliczenia statyczne korzystają z E, z G dla odkształceń od ścinania i z α dla obciążeń termicznych; gęstość nie ma w nich znaczenia."
     },
     "crossSections": {
       "title": "Przekroje",
@@ -757,8 +812,8 @@
         "blurb": "Wspornik o długości 4 m obciążony siłą węzłową 18 kN skierowaną w dół – krzywizna i ugięcie końca."
       },
       "pratt": {
-        "title": "Kratownica Pratta",
-        "blurb": "Prosta kratownica Pratta z obciążeniami węzłowymi 8 kN – rozkład sił osiowych i przemieszczenia."
+        "title": "Kratownica Warrena",
+        "blurb": "Prosta kratownica Warrena z obciążeniami węzłowymi 8 kN – rozkład sił osiowych i przemieszczenia."
       },
       "continuous": {
         "title": "Belka ciągła trzyprzęsłowa",
@@ -771,6 +826,18 @@
       "temperature": {
         "title": "Obciążenie termiczne",
         "blurb": "Belka swobodnie podparta o rozpiętości 8 m z równomiernym i nierównomiernym obciążeniem termicznym."
+      },
+      "massOnCantilever": {
+        "title": "Masa na wsporniku",
+        "blurb": "Masa 500 kg na lekkim wsporniku 3 m: jedna postać poprzeczna do sprawdzenia ręcznie, ω² = 3EI/mL³."
+      },
+      "shearFrame": {
+        "title": "Rama dwukondygnacyjna",
+        "blurb": "Sztywne stropy po 4 t na podatnych słupach: w 1. postaci kondygnacje drgają razem, w 2. przeciwnie."
+      },
+      "beamOwnMass": {
+        "title": "Belka z masą własną",
+        "blurb": "Belka swobodnie podparta 6 m o masie 50 kg/m: jej postacie to półfale sinusoidy, (nπ/L)²√(EI/μ)."
       }
     }
   },
@@ -791,6 +858,68 @@
       "firstBeam": "Zastąpiony zadaniem „pierwsza belka”",
       "restore": "Zastąpiony przywróconym modelem"
     }
+  },
+  "library": {
+    "name": {
+      "steel": "Stal",
+      "steelHss": "Stal HSS",
+      "stainlessSteel": "Stal nierdzewna",
+      "aluminum": "Aluminium",
+      "concrete": "Beton",
+      "timber": "Drewno",
+      "castIron": "Żeliwo",
+      "copper": "Miedź",
+      "brass": "Mosiądz",
+      "bronze": "Brąz",
+      "titanium": "Tytan",
+      "glass": "Szkło",
+      "polycarbonate": "Poliwęglan",
+      "rect": "Prostokąt",
+      "square": "Kwadrat",
+      "circular": "Koło"
+    },
+    "qualifier": {
+      "gray": "szare",
+      "lightweight": "lekki",
+      "sodaLime": "sodowo-wapniowe",
+      "quasiIsotropic": "quasi-izotropowy",
+      "rigid": "twardy",
+      "acrylic": "akryl",
+      "approx": "przybl."
+    }
+  },
+  "report": {
+    "column": "W kolumnie",
+    "row": "W wierszu",
+    "no_results": "Wyświetlane po rozwiązaniu konstrukcji",
+    "guides": "Linie pomocnicze",
+    "print": "Drukuj",
+    "paper": "Papier",
+    "portrait": "Pionowo",
+    "landscape": "Poziomo"
+  },
+  "languageOffer": {
+    "message": "EduBeam jest dostępny po polsku.",
+    "switch": "Przełącz na polski",
+    "dismiss": "Nie, dziękuję"
+  },
+  "analysis": {
+    "title": "Analiza",
+    "static": "Statyka liniowa",
+    "modal": "Modalna",
+    "mode": "Postać",
+    "modeOf": "Postać {n} z {count}",
+    "previousMode": "Poprzednia postać",
+    "nextMode": "Następna postać",
+    "play": "Odtwórz",
+    "pause": "Wstrzymaj",
+    "noMass": "Umieść masę w węźle lub wzdłuż elementu, aby zobaczyć, jak drga konstrukcja.",
+    "modeShape": "Postać drgań własnych",
+    "masses": "Masy",
+    "noModes": "Masy są tam, gdzie nic nie może się poruszyć: umieść masę tam, gdzie konstrukcja może drgać.",
+    "shapeNote": "Postać {n} w węzłach, przeskalowana tak, by największe przemieszczenie wynosiło 1; obroty w tej samej proporcji.",
+    "modes": "Postacie",
+    "influence": "Linie wpływu"
   },
   "freeBody": {
     "elementTab": "Pręt wycięty",

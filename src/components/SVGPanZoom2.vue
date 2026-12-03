@@ -20,6 +20,11 @@ const props = withDefaults(
     fitReserve?: number | Partial<Padding>;
     panButton?: number;
     zoomEnabled?: boolean;
+    /**
+     * The fitted view, worked out by the caller for a viewport of this size, px, and this padding,
+     * instead of measured off what is drawn: for a drawing that knows its own extents exactly.
+     */
+    fitView?: ((width: number, height: number, padding: number) => ViewBox | null) | null;
   }>(),
   {
     padding: 0,
@@ -30,6 +35,7 @@ const props = withDefaults(
     fitReserve: (): number | Partial<Padding> => 0,
     panButton: 4,
     zoomEnabled: true,
+    fitView: null,
   }
 );
 
@@ -99,11 +105,19 @@ const zoom = (mx: number, my: number, deltaY: number): void => {
   updateMatrix(true);
 };
 
+/*
+ * Without zoom the drawing is a preview, and the wheel and touches belong to the page around it:
+ * the wheel and one finger scroll the page, and a tap reaches a link the preview sits in.
+ */
 const onMouseWheel = (event: WheelEvent): void => {
+  if (!props.zoomEnabled) return;
+  event.preventDefault();
   zoom(event.offsetX, event.offsetY, Math.sign(event.deltaY) * 0.05);
 };
 
 const onTouchStart = (event: TouchEvent): void => {
+  if (!props.zoomEnabled) return;
+  event.preventDefault();
   if (event.touches.length === 1) {
     touchPointer.value.x = event.touches[0].clientX;
     touchPointer.value.y = event.touches[0].clientY;
@@ -128,12 +142,16 @@ const onTouchStart = (event: TouchEvent): void => {
   }
 };
 
-const onTouchEnd = (): void => {
+const onTouchEnd = (event: TouchEvent): void => {
+  if (!props.zoomEnabled) return;
+  event.preventDefault();
   touchPointer.value.move = false;
   touchPointer.value.pinch = false;
 };
 
 const onTouchMove = (event: TouchEvent): void => {
+  if (!props.zoomEnabled) return;
+  event.preventDefault();
   //console.log({ touchmove: event.touches.length, pointer: JSON.stringify(touchPointer) })
   if (event.touches.length === 1 && touchPointer.value.move) {
     autoFit.value = false;
@@ -245,6 +263,23 @@ const fitContent = async (): Promise<FitContentResult | null> => {
   if (typeof document !== 'undefined' && document.fonts?.ready) await document.fonts.ready;
   if (version !== fitVersion || svgRef.value !== svgEl) return null;
 
+  const padding = window.innerWidth > 768 ? props.padding : props.mobilePadding;
+
+  if (props.fitView) {
+    const width = svgEl.clientWidth;
+    const box = props.fitView(width, svgEl.clientHeight, padding);
+    // A view that cannot be shown (a NaN place, an endless zoom) is not taken
+    if (!box || !(box.w > 0) || !(box.h > 0) || !Number.isFinite(box.x) || !Number.isFinite(box.y)) return null;
+
+    viewBox = { ...box };
+    scale.value = width / box.w;
+    updateMatrix(true);
+    fitted.value = true;
+    autoFit.value = true;
+
+    return { viewBox: { ...box }, scale: scale.value, converged: true, iterations: 1 };
+  }
+
   const result = await fitSvgContent(
     {
       svg: svgEl,
@@ -257,7 +292,7 @@ const fitContent = async (): Promise<FitContentResult | null> => {
       isCancelled: () => version !== fitVersion || svgRef.value !== svgEl,
     },
     {
-      padding: window.innerWidth > 768 ? props.padding : props.mobilePadding,
+      padding,
       reserve: props.fitReserve,
       modelBounds: props.modelBounds?.() ?? null,
       viewBox,
@@ -312,11 +347,11 @@ defineExpose({ scale, fitted, centerContent, fitContent, setViewBox, updateMatri
   <div
     ref="rootRef"
     class="w-100 fill-height"
-    style="touch-action: none"
-    @touchstart.prevent="onTouchStart"
-    @touchmove.prevent="onTouchMove"
-    @touchend.prevent="onTouchEnd"
-    @wheel.prevent="onMouseWheel"
+    :style="{ touchAction: zoomEnabled ? 'none' : 'auto' }"
+    @touchstart="onTouchStart"
+    @touchmove="onTouchMove"
+    @touchend="onTouchEnd"
+    @wheel="onMouseWheel"
     @mousedown.prevent="onMouseDown"
     @mouseup.prevent="onMouseUp"
     @mousemove.prevent="onMouseMove"

@@ -665,7 +665,7 @@ const copy = () => {
           :label="`${$t('common.wholeBeam')} (${run.length})`"
         />
         <v-chip v-if="appStore.workspace === 'influence'" size="x-small" color="primary" label>
-          {{ $t('tabView.influence') }}
+          {{ $t('analysis.influence') }}
         </v-chip>
         <v-btn
           icon="mdi-content-copy"

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { Matrix, multiply } from 'mathjs';
-import { Node, DofID, LoadCase } from '@edubeam/fem';
+import { Node, DofID, LoadCase, type LinearStaticSolver } from '@edubeam/fem';
+import { isNumbered } from '@/utils/exportResults';
 import { computed } from 'vue';
 
 const props = withDefaults(
@@ -219,6 +220,10 @@ const isSupportedAtAll = computed(() => {
 });
 
 const getReaction = (node: Node, dof: DofID) => {
+  // Drawn between an edit and the solve after it, a support the last solve did not number has no
+  // reaction yet - only the next solve gives it one
+  if ([...node.bcs].some((d) => !isNumbered(node.domain.solver as LinearStaticSolver, node, d))) return 0;
+
   const r = node.getReactions(props.loadCase, !node.hasLcs());
   const i = r.dofs.findIndex((e) => e === dof);
 
@@ -432,6 +437,7 @@ const emit = defineEmits(['nodemousemove', 'nodepointerdown', 'nodepointerup', '
         class="handle"
         :data-node-id="node.label"
         @mousemove="emit('nodedefomousemove', $event, node)"
+        @pointerdown="emit('nodepointerdown', $event, node)"
       />
     </g>
 
@@ -444,8 +450,7 @@ const emit = defineEmits(['nodemousemove', 'nodepointerdown', 'nodepointerup', '
         :cx="node.coords[0]"
         :cy="node.coords[2]"
         :r="(1 + (fontSize / 2) * (1 + Math.pow(node.label.toString().length - 1, 1.7) * 0.3)) / scale"
-        fill="rgba(255, 255, 255, 0.8)"
-        stroke="black"
+        style="fill: var(--eb-paper, #fff); fill-opacity: 0.8; stroke: var(--eb-ink, black)"
         vector-effect="non-scaling-stroke"
       ></circle>
       <text
