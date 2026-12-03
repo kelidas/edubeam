@@ -18,7 +18,7 @@ import ReloadPrompt from './components/ReloadPrompt.vue';
 import { buildStarterModel } from './utils/starterModel';
 import { fromShareParam } from './utils/serializeModel';
 import { isEduBeamSession, parseEduBeamSession } from './utils/edubeamSession';
-import { applyLayers, decodeLayers } from './utils/viewLayers';
+import { decodeLayers } from './utils/viewLayers';
 import { dismissTriedFeature, triedFeature, undoTriedFeature } from './utils/tryIt';
 
 export default {
@@ -62,7 +62,6 @@ const steps = computed(() => [
     attachTo: { element: '#appMenu' },
     content: { title: t('tour.menu.title'), description: t('tour.menu.description') },
   },
-  // the two workspaces first: everything after this is shown in one of them
   {
     attachTo: { element: '#tab-viewer' },
     content: {
@@ -70,18 +69,14 @@ const steps = computed(() => [
       description: t('tour.viewer.description'),
     },
   },
-  // the influence tab may be switched off in Settings, and then there is nothing to point at
-  ...(appStore.showInfluenceWorkspace
-    ? [
-        {
-          attachTo: { element: '#tab-influence' },
-          content: {
-            title: t('tour.influence.title'),
-            description: t('tour.influence.description'),
-          },
-        },
-      ]
-    : []),
+  // the analyses, influence lines among them
+  {
+    attachTo: { element: '#analysisSelect' },
+    content: {
+      title: t('tour.influence.title'),
+      description: t('tour.influence.description'),
+    },
+  },
   {
     attachTo: { element: '#undoRedo' },
     content: { title: t('tour.undoRedo.title'), description: t('tour.undoRedo.description') },
@@ -271,7 +266,7 @@ onMounted(() => {
     appStore.locale = lang;
   }
 
-  if (show !== null) applyLayers(viewerStore, decodeLayers(show));
+  if (show !== null) Object.assign(viewerStore, decodeLayers(show));
 
   if (inViewerMode) {
     appStore.inViewerMode = true;

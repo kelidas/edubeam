@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { nextTick } from 'vue';
 import { DofID } from 'ts-fem';
+import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
 
@@ -32,7 +33,7 @@ const build = () => {
 const workspaceTab = (id: 'viewer' | 'influence') => {
   const appStore = useAppStore();
 
-  appStore.tab = appStore.tabs.findIndex((t) => t.props.id === id);
+  useViewerStore().analysis = id === 'influence' ? 'influence' : 'static';
   expect(appStore.workspace).toBe(id === 'influence' ? 'influence' : 'loads');
 };
 

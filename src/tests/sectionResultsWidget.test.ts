@@ -6,6 +6,7 @@ import * as components from 'vuetify/components';
 import * as directives from 'vuetify/directives';
 import { DofID } from 'ts-fem';
 import { useProjectStore } from '@/store/project';
+import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import SectionResults from '@/components/SectionResults.vue';
 import { axisConvention } from '@/utils/axisConvention';
@@ -240,7 +241,7 @@ describe.runIf(hasWorkspaces())('which load case the widget reads', () => {
     const w = widget();
     const loads = momentColumn(w);
 
-    app.tab = app.tabs.findIndex((t) => t.props?.id === 'influence');
+    useViewerStore().analysis = 'influence';
     await w.vm.$nextTick();
 
     expect(app.workspace).toBe('influence');
@@ -257,9 +258,9 @@ describe.runIf(hasWorkspaces())('which load case the widget reads', () => {
     const w = widget();
     const loads = momentColumn(w);
 
-    app.tab = app.tabs.findIndex((t) => t.props?.id === 'influence');
+    useViewerStore().analysis = 'influence';
     await w.vm.$nextTick();
-    app.tab = app.tabs.findIndex((t) => t.props?.id === 'viewer');
+    useViewerStore().analysis = 'static';
     await w.vm.$nextTick();
 
     expect(momentColumn(w)).toEqual(loads);

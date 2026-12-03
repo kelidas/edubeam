@@ -11,16 +11,14 @@ const TRY_IT = {
   /** Hatched diagrams with the degree of each segment, on the bending moment. */
   diagramStyles: () => {
     const viewer = useViewerStore();
-    // the structure's own results: the influence lines keep a set of their own
-    const results = viewer.resultsFor('viewer');
-    const before = { style: { ...viewer.diagramStyle }, showBendingMoment: results.showBendingMoment };
+    const before = { style: { ...viewer.diagramStyle }, showBendingMoment: viewer.showBendingMoment };
 
     Object.assign(viewer.diagramStyle, { fill: 'hatch', showDegrees: true });
-    results.showBendingMoment = true;
+    viewer.showBendingMoment = true;
 
     return () => {
       Object.assign(viewer.diagramStyle, before.style);
-      results.showBendingMoment = before.showBendingMoment;
+      viewer.showBendingMoment = before.showBendingMoment;
     };
   },
 } satisfies Record<string, () => () => void>;

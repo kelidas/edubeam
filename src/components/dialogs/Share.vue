@@ -94,7 +94,7 @@
 
 <script setup lang="ts">
 import { useViewerStore } from '@/store/viewer';
-import { encodeLayers, layersOf } from '@/utils/viewLayers';
+import { encodeLayers } from '@/utils/viewLayers';
 import HelpTip from '../HelpTip.vue';
 import { computed, ref } from 'vue';
 import { closeModal } from 'jenesius-vue-modal';
@@ -123,7 +123,7 @@ const val = computed(() => {
   // Plain is the format every copy of the app reads, so it is also the fallback.
   const param = (appStore.shortShareLinks && toShareParam(model)) || model;
   modelURL.searchParams.set('model', param);
-  if (appStore.shareLayers) modelURL.searchParams.set('show', encodeLayers(layersOf(viewerStore)));
+  if (appStore.shareLayers) modelURL.searchParams.set('show', encodeLayers(viewerStore));
 
   return modelURL.toString();
 });

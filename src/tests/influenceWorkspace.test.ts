@@ -3,6 +3,7 @@ import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { DofID, Beam2D } from 'ts-fem';
 import { useProjectStore } from '@/store/project';
+import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 
 const buildBeam = () => {
@@ -21,14 +22,14 @@ const buildBeam = () => {
 describe('influence line workspace', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
-  it('follows the open tab', async () => {
+  it('follows the analysis', async () => {
     const projectStore = buildBeam();
     const appStore = useAppStore();
 
     expect(appStore.workspace).toBe('loads');
     expect(projectStore.loadCase).toBe(projectStore.solver.loadCases[0]);
 
-    appStore.tab = appStore.tabs.findIndex((t) => t.props?.id === 'influence');
+    useViewerStore().analysis = 'influence';
     await nextTick();
 
     expect(appStore.workspace).toBe('influence');
@@ -119,11 +120,10 @@ describe('before the influence case exists', () => {
     const projectStore = buildBeam();
     const appStore = useAppStore();
 
-    // the influence tab can be read before anything has created its case
+    // the influence analysis can be read before anything has created its case
     expect(projectStore.solver.loadCases).toHaveLength(1);
 
-    appStore.tabs.push({ title: 'x', component: {}, props: { id: 'influence' }, closable: false });
-    appStore.tab = appStore.tabs.length - 1;
+    useViewerStore().analysis = 'influence';
 
     expect(projectStore.loadCase).toBe(projectStore.solver.loadCases[0]);
   });

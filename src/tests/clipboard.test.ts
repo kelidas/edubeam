@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { BeamConcentratedDeformation, DofID } from 'ts-fem';
 import { useProjectStore } from '@/store/project';
 import { useClipboardStore } from '@/store/clipboard';
+import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import { deleteNode } from '@/utils';
 
@@ -114,10 +115,9 @@ describe('clipboard', () => {
   it('copies and pastes on the workspace open at the time, not always the structure case', () => {
     build();
     const appStore = useAppStore();
-    const influence = appStore.tabs.findIndex((t) => t.props.id === 'influence');
     const influenceLoadCase = useProjectStore().influenceLoadCase();
 
-    appStore.tab = influence;
+    useViewerStore().analysis = 'influence';
     influenceLoadCase.createPrescribedDisplacement('2', { [DofID.Dz]: 1 });
 
     const clipboard = useClipboardStore();

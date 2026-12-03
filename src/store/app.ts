@@ -1,6 +1,6 @@
 // Utilities
 import { defineStore } from 'pinia';
-import { reactive, ref, markRaw, type Ref, watch, Raw, Component, computed, nextTick } from 'vue';
+import { reactive, ref, markRaw, type Ref, watch, Raw, Component, computed, nextTick, type ComputedRef } from 'vue';
 
 import SVGViewer from '../components/SVGViewer.vue';
 // import Results from "../components/Results.vue";
@@ -22,7 +22,6 @@ import {
 } from '@/utils/unitSystems';
 import { angle, axisConvention, axisLetters, vertical } from '@/utils/axisConvention';
 import { useProjectStore } from './project';
-import { useClipboardStore } from './clipboard';
 import { useViewerStore } from './viewer';
 import { gridStepAfterUnitChange } from '@/utils/grid';
 
@@ -230,7 +229,6 @@ export const useAppStore = defineStore(
       }[]
     > = ref([
       { title: 'tabView.viewer', component: markRaw(SVGViewer), props: { id: 'viewer' }, closable: false },
-      { title: 'tabView.influence', component: markRaw(SVGViewer), props: { id: 'influence' }, closable: false },
       //{ title: "tabView.results", component: markRaw(Results), props: {}, closable: true },
       /*
        * Not closable: closing it was a one way door, since nothing ever put it back - the gear opens
@@ -249,46 +247,13 @@ export const useAppStore = defineStore(
     const openedTab = computed(() => tabs.value[tab.value] || null);
 
     /**
-     * Whether the influence-lines tab has a place in the tab strip at all.
-     *
-     * The tab itself stays in `tabs` - and the case it works on stays in the model - so turning
-     * this back on returns to whatever was already built there. Only what is rendered changes,
-     * through the item's own `v-if` rather than by filtering `tabs`, so every other tab keeps the
-     * fixed position `tab` already addresses it by.
-     */
-    const showInfluenceWorkspace = ref(true);
-
-    watch(showInfluenceWorkspace, (visible) => {
-      if (!visible && openedTab.value?.props?.id === 'influence') {
-        tab.value = tabs.value.findIndex((t) => t.props.id === 'viewer');
-      }
-    });
-
-    /**
      * What the app is editing: the real loads, or the unit dislocations whose deflected shape is
-     * an influence line. Everything reading the "current" load case keys off this.
+     * an influence line. Everything reading the "current" load case keys off this. Read lazily: the
+     * viewer store is built from this one.
      */
-    const workspace = computed(() => (openedTab.value?.props?.id === 'influence' ? 'influence' : 'loads'));
-
-    watch(workspace, () => {
-      // The influence case exists from the moment its tab opens, and a re-solve makes the result
-      // scaling follow the case now on screen.
-      useProjectStore().influenceLoadCase();
-      // a selection or a copied load made on the other tab indexes into the other case
-      useProjectStore().clearSelection();
-      useProjectStore().clearSelection2();
-      useClipboardStore().select({
-        nodes: [],
-        elements: [],
-        nodalLoads: [],
-        elementLoads: [],
-        prescribedBC: [],
-        dimensions: [],
-      });
-      // before the first frame of the workspace arriving, or its results are drawn to the other
-      // case's scale - see solveNow
-      useProjectStore().solveNow();
-    });
+    const workspace: ComputedRef<'influence' | 'loads'> = computed(() =>
+      useViewerStore().analysis === 'influence' ? 'influence' : 'loads'
+    );
 
     const openSettings = (tab: SettingsTab = 'lang') => {
       openModal(SettingsModal, { tab });
@@ -352,7 +317,6 @@ export const useAppStore = defineStore(
       openedTab,
       workspace,
       tabs,
-      showInfluenceWorkspace,
       bottomBarTab,
       mouseMode,
       mouse,
@@ -420,7 +384,6 @@ export const useAppStore = defineStore(
         'units.Angle',
         'momentUnits',
         'axisConvention',
-        'showInfluenceWorkspace',
         'shortShareLinks',
         'shareLayers',
       ],

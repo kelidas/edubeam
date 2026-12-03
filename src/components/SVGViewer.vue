@@ -5,7 +5,7 @@ import SvgGrid from './SVGGrid.vue';
 import Crosshair from './Crosshair.vue';
 import SvgViewerDefs from './SVGViewerDefs.vue';
 import { useProjectStore } from '../store/project';
-import { ref, onMounted, onActivated, computed, nextTick, watch, reactive, onUnmounted, provide } from 'vue';
+import { ref, onMounted, computed, nextTick, watch, reactive, onUnmounted, provide } from 'vue';
 import { useViewerStore } from '../store/viewer';
 import { useAppStore } from '@/store/app';
 
@@ -105,19 +105,11 @@ const props = defineProps<{
   resultLabelMode?: 'axis' | 'horizontal';
 }>();
 
-/**
- * The case this instance draws and edits: the influence line tab owns the second one, where unit
- * dislocations live so they never combine with the real loads.
- */
-/** This instance is the influence line workspace, which reads its curve rather than its forces. */
-const isInfluenceViewer = computed(() => props.id === 'influence');
+/** The influence line analysis, which reads the structure's curve rather than its forces. */
+const isInfluenceViewer = computed(() => appStore.workspace === 'influence');
 
-const viewerLoadCase = computed(() => {
-  const cases = projectStore.solver.loadCases;
-
-  // The influence case is created on demand, so fall back until it exists
-  return cases[props.id === 'influence' ? 1 : 0] ?? cases[0];
-});
+/** The case drawn and edited: the influence lines own the second one, so dislocations never meet the real loads. */
+const viewerLoadCase = computed(() => projectStore.loadCase);
 
 let mouseStartX = 0;
 let mouseStartY = 0;
@@ -141,15 +133,14 @@ const appStore = useAppStore();
 const projectStore = useProjectStore();
 const viewerStore = useViewerStore();
 
-/**
- * The results this viewer shows and how tall, independent of the other viewer's. Resolved once:
- * a viewer's id does not change under it, and the set it points at is reactive on its own.
- */
-const results = viewerStore.resultsFor(props.id ?? 'viewer');
+/** The deflected shape, of the loads or of the influence line's dislocations, each with its own switch and scale. */
+const showShape = computed(() => viewerStore.drawDeformedShape || viewerStore.drawInfluenceShape);
+type ResultScaleKey = 'deformedShape' | 'influenceShape' | 'normalForce' | 'shearForce' | 'bendingMoment';
 
-/** Tabs keep every instance mounted; only the one on the open tab may answer global events. */
-// before a tab has been opened the structure is what is on screen, as `appStore.workspace` also has it
-const isActiveViewer = () => (appStore.openedTab?.props?.id ?? 'viewer') === props.id;
+const shapeKey = computed<ResultScaleKey>(() => (isInfluenceViewer.value ? 'influenceShape' : 'deformedShape'));
+const shapeScale = computed(
+  () => projectStore.defoScale * viewerStore.resultsScalePx_ * viewerStore.resultScale[shapeKey.value]
+);
 
 const layoutStore = useLayoutStore();
 
@@ -315,8 +306,6 @@ const hideTooltip = (clearHoverState = true) => {
 };
 
 const zoom = (e: KeyboardEvent) => {
-  if (!isActiveViewer()) return;
-
   if (hasShortcutModifier(e) && e.code === 'Equal') {
     panZoom.value?.zoom(svg.value.clientWidth / 2, svg.value.clientHeight / 2, -0.1);
     e.preventDefault();
@@ -334,8 +323,6 @@ const resetAndFit = () => {
 
 /** Answers EventType.REQUEST_VIEWER_SVG so exports can reach the element we own. */
 const provideSvgForExport = (respond: (svg: SVGSVGElement | null) => void) => {
-  if (!isActiveViewer()) return;
-
   respond((svg.value as SVGSVGElement) ?? null);
 };
 
@@ -355,25 +342,6 @@ onMounted(() => {
   window.setTimeout(() => {
     //fitContent();
   }, 100);
-});
-
-/**
- * Tabs keep every viewer mounted, and one that has never been shown has never been measured: its
- * view is empty and its scale meaningless. Fit once it is on screen and has a size to fit into.
- *
- * Once, and only once. Fitting on every return threw away wherever the reader had panned to, and it
- * happened a frame after the tab appeared - so the drawing came up at the old view and then jumped,
- * which is the flicker between the two workspaces. A viewer that has been shown before keeps the
- * view it was left at, which is both steadier and what a reader expects of a tab.
- */
-const hasBeenShown = ref(false);
-
-onActivated(async () => {
-  if (hasBeenShown.value) return;
-
-  hasBeenShown.value = true;
-  await nextTick();
-  fitContent();
 });
 
 const setUnsolved = () => {
@@ -505,37 +473,34 @@ const LOAD_DECORATION_PX = 60;
 const scalableResults = computed(() =>
   [
     {
-      key: 'deformedShape' as const,
+      key: shapeKey.value,
       label: `u<sub>x</sub>,&nbsp;u<sub>${appStore.axes.v}</sub>`,
-      shown: results.showDeformedShape,
+      shown: showShape.value,
     },
-    { key: 'rotation' as const, label: '\u03c6&nbsp;(x)', shown: results.showRotation },
-    { key: 'normalForce' as const, label: 'N&nbsp;(x)', shown: results.showNormalForce },
+    { key: 'normalForce' as const, label: 'N&nbsp;(x)', shown: viewerStore.drawNormalForce },
     {
       key: 'shearForce' as const,
       label: `V<sub>${appStore.axes.v}</sub>&nbsp;(x)`,
-      shown: results.showShearForce,
+      shown: viewerStore.drawShearForce,
     },
     {
       key: 'bendingMoment' as const,
       label: `M<sub>${appStore.axes.r}</sub>&nbsp;(x)`,
-      shown: results.showBendingMoment,
+      shown: viewerStore.drawBendingMoment,
     },
   ].filter((row) => row.shown)
 );
-
-type ResultScaleKey = 'deformedShape' | 'rotation' | 'normalForce' | 'shearForce' | 'bendingMoment';
 
 /** A quarter up or down per step, and never past a factor of a thousand either way. */
 const STEP = 1.25;
 
 const setResultScale = (key: ResultScaleKey, value: number) => {
-  results.resultScale[key] = Math.min(Math.max(value, 1e-3), 1e3);
+  viewerStore.resultScale[key] = Math.min(Math.max(value, 1e-3), 1e3);
 };
 
 /** One button press: one step. */
 const stepResultScale = (key: ResultScaleKey, direction: number) => {
-  setResultScale(key, results.resultScale[key] * (direction > 0 ? STEP : 1 / STEP));
+  setResultScale(key, viewerStore.resultScale[key] * (direction > 0 ? STEP : 1 / STEP));
 };
 
 /** What one notch of a mouse wheel reports, and what a line and a page are worth in its place. */
@@ -555,7 +520,7 @@ const scaleResultByWheel = (key: ResultScaleKey, event: WheelEvent) => {
   // a fast wheel can arrive as one large number; a few notches at once is as much as anyone means by it
   const notches = Math.max(-3, Math.min(3, -distance / WHEEL_NOTCH));
 
-  setResultScale(key, results.resultScale[key] * STEP ** notches);
+  setResultScale(key, viewerStore.resultScale[key] * STEP ** notches);
 };
 
 const fitReserve = computed(() => Math.max(viewerStore.resultsScalePx_, LOAD_DECORATION_PX) + viewerStore.fontSize + 8);
@@ -608,7 +573,6 @@ const toggleSnapToGrid = () => {
 const isReadOnly = () => appStore.inViewerMode;
 
 const isShortcutBlocked = () => {
-  if (!isActiveViewer()) return true;
   // the keys this guards are the ones that change a model; panning and fitting stay
   if (isReadOnly()) return true;
 
@@ -788,7 +752,7 @@ const finishWindowPick = (box: { x: number; y: number; w: number; h: number } | 
 };
 
 watch(escape, (v) => {
-  if (v && isActiveViewer()) {
+  if (v) {
     cancelActiveMode();
 
     //viewerStore.settingsOpen = false;
@@ -2561,7 +2525,7 @@ defineExpose({ centerContent, fitContent });
           factor doubles as a reset button.
         -->
         <div
-          v-if="results.showScalePanel && scalableResults.length > 0"
+          v-if="viewerStore.showScalePanel && scalableResults.length > 0"
           id="resultScales"
           class="bg-grey-lighten-5 elevation-1 rounded pa-1 pr-2 d-flex flex-column ga-1"
         >
@@ -2583,9 +2547,9 @@ defineExpose({ centerContent, fitContent });
               variant="text"
               class="px-1"
               style="min-width: 48px"
-              @click="results.resultScale[row.key] = 1"
+              @click="viewerStore.resultScale[row.key] = 1"
             >
-              {{ appStore.numberFormatter.format(results.resultScale[row.key]) }}&times;
+              {{ appStore.numberFormatter.format(viewerStore.resultScale[row.key]) }}&times;
             </v-btn>
             <v-btn icon variant="tonal" class="scale-step" @click="stepResultScale(row.key, 1)">
               <v-icon icon="mdi-plus" size="16" />
@@ -2676,9 +2640,9 @@ defineExpose({ centerContent, fitContent });
                 v-bind="tooltipProps"
                 density="compact"
                 class="pa-0 justify-center"
-                :class="results.showScalePanel ? 'text-black' : 'text-grey'"
+                :class="viewerStore.showScalePanel ? 'text-black' : 'text-grey'"
                 style="min-width: 28px"
-                @click="results.showScalePanel = !results.showScalePanel"
+                @click="viewerStore.showScalePanel = !viewerStore.showScalePanel"
               >
                 <v-icon size="16" icon="mdi-arrow-expand-vertical" />
               </v-chip>
@@ -3259,27 +3223,21 @@ defineExpose({ centerContent, fitContent });
               :show-results="false"
               :element="element"
               :scale="scale"
-              :show-deformed-shape="!isZooming && results.showDeformedShape"
-              :show-rotation="!isZooming && results.showRotation"
-              :rotation-multiplier="
-                projectStore.rotationScale * viewerStore.resultsScalePx_ * results.resultScale.rotation
-              "
-              :show-normal-force="!isZooming && results.showNormalForce"
-              :show-shear-force="!isZooming && results.showShearForce"
-              :show-bending-moment="!isZooming && results.showBendingMoment"
+              :show-deformed-shape="!isZooming && showShape"
+              :show-normal-force="!isZooming && viewerStore.drawNormalForce"
+              :show-shear-force="!isZooming && viewerStore.drawShearForce"
+              :show-bending-moment="!isZooming && viewerStore.drawBendingMoment"
               :show-label="!isZooming && viewerStore.showElementLabels"
               :load-case="viewerLoadCase"
-              :deformed-shape-multiplier="
-                projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape
-              "
+              :deformed-shape-multiplier="shapeScale"
               :normal-force-multiplier="
-                projectStore.normalForceScale * viewerStore.resultsScalePx_ * results.resultScale.normalForce
+                projectStore.normalForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.normalForce
               "
               :shear-force-multiplier="
-                projectStore.shearForceScale * viewerStore.resultsScalePx_ * results.resultScale.shearForce
+                projectStore.shearForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.shearForce
               "
               :bending-moment-multiplier="
-                projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
+                projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.bendingMoment
               "
               :result-label-mode="resolvedResultLabelMode"
               :diagram-style="viewerStore.diagramStyle"
@@ -3301,27 +3259,21 @@ defineExpose({ centerContent, fitContent });
               :show-results="true"
               :element="element"
               :scale="scale"
-              :show-deformed-shape="!isZooming && results.showDeformedShape"
-              :show-rotation="!isZooming && results.showRotation"
-              :rotation-multiplier="
-                projectStore.rotationScale * viewerStore.resultsScalePx_ * results.resultScale.rotation
-              "
-              :show-normal-force="!isZooming && results.showNormalForce"
-              :show-shear-force="!isZooming && results.showShearForce"
-              :show-bending-moment="!isZooming && results.showBendingMoment"
+              :show-deformed-shape="!isZooming && showShape"
+              :show-normal-force="!isZooming && viewerStore.drawNormalForce"
+              :show-shear-force="!isZooming && viewerStore.drawShearForce"
+              :show-bending-moment="!isZooming && viewerStore.drawBendingMoment"
               :show-label="!isZooming && viewerStore.showElementLabels"
               :load-case="viewerLoadCase"
-              :deformed-shape-multiplier="
-                projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape
-              "
+              :deformed-shape-multiplier="shapeScale"
               :normal-force-multiplier="
-                projectStore.normalForceScale * viewerStore.resultsScalePx_ * results.resultScale.normalForce
+                projectStore.normalForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.normalForce
               "
               :shear-force-multiplier="
-                projectStore.shearForceScale * viewerStore.resultsScalePx_ * results.resultScale.shearForce
+                projectStore.shearForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.shearForce
               "
               :bending-moment-multiplier="
-                projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
+                projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.bendingMoment
               "
               :result-label-mode="resolvedResultLabelMode"
               :diagram-style="viewerStore.diagramStyle"
@@ -3381,7 +3333,7 @@ defineExpose({ centerContent, fitContent });
               :nload="nload"
               :scale="scale"
               :convert-displacement="appStore.convertDisplacement"
-              :multiplier="projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape"
+              :multiplier="shapeScale"
               :font-size="viewerStore.fontSize"
               :number-format="appStore.numberFormatter"
               @mousemove="onPrescribedBCHover($event, nload)"
@@ -3431,16 +3383,12 @@ defineExpose({ centerContent, fitContent });
               :scale="scale"
               :show-label="!isZooming && viewerStore.showNodeLabels"
               :show-supports="viewerStore.showSupports"
-              :show-deformed-shape="!isZooming && results.showDeformedShape"
-              :show-rotation="!isZooming && results.showRotation"
-              :rotation-multiplier="
-                projectStore.rotationScale * viewerStore.resultsScalePx_ * results.resultScale.rotation
-              "
-              :show-reactions="!isZooming && results.showReactions"
+              :show-deformed-shape="!isZooming && showShape"
+              :show-reactions="!isZooming && viewerStore.drawReactions"
               :convert-force="appStore.convertForce"
               :convert-moment="appStore.convertMoment"
               :load-case="viewerLoadCase"
-              :multiplier="projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape"
+              :multiplier="shapeScale"
               :font-size="viewerStore.fontSize"
               :number-format="appStore.numberFormatter"
               @nodemousemove="onNodeHover($event, node)"
@@ -3498,24 +3446,20 @@ defineExpose({ centerContent, fitContent });
                 :element="element"
                 :scale="scale"
                 :show-deformed-shape="false"
-                :show-rotation="false"
-                :rotation-multiplier="0"
                 :show-normal-force="false"
                 :show-shear-force="false"
                 :show-bending-moment="false"
                 :show-label="false"
                 :load-case="viewerLoadCase"
-                :deformed-shape-multiplier="
-                  projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape
-                "
+                :deformed-shape-multiplier="shapeScale"
                 :normal-force-multiplier="
-                  projectStore.normalForceScale * viewerStore.resultsScalePx_ * results.resultScale.normalForce
+                  projectStore.normalForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.normalForce
                 "
                 :shear-force-multiplier="
-                  projectStore.shearForceScale * viewerStore.resultsScalePx_ * results.resultScale.shearForce
+                  projectStore.shearForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.shearForce
                 "
                 :bending-moment-multiplier="
-                  projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
+                  projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.bendingMoment
                 "
                 :result-label-mode="resolvedResultLabelMode"
                 :diagram-style="viewerStore.diagramStyle"
@@ -3540,7 +3484,7 @@ defineExpose({ centerContent, fitContent });
                 :convert-force="appStore.convertForce"
                 :convert-moment="appStore.convertMoment"
                 :load-case="viewerLoadCase"
-                :multiplier="projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape"
+                :multiplier="shapeScale"
                 :font-size="viewerStore.fontSize"
                 :number-format="appStore.numberFormatter"
               />
@@ -3609,24 +3553,23 @@ defineExpose({ centerContent, fitContent });
           style="width: fit-content"
         >
           <v-checkbox
-            v-model="results.showDeformedShape"
+            v-if="isInfluenceViewer"
+            v-model="viewerStore.showInfluenceShape"
             :label="$t('sideSettings.showDeformedShape')"
             hide-details
             density="compact"
             class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"
           />
           <v-checkbox
-            v-model="results.showRotation"
-            label=""
+            v-else
+            v-model="viewerStore.showDeformedShape"
+            :label="$t('sideSettings.showDeformedShape')"
             hide-details
             density="compact"
             class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"
-            :disabled="useProjectStore().model === 'EigenValueDynamicSolver'"
-          >
-            <template #label>&#966; (x)</template>
-          </v-checkbox>
+          />
           <v-checkbox
-            v-model="results.showNormalForce"
+            v-model="viewerStore.showNormalForce"
             label=""
             hide-details
             density="compact"
@@ -3636,7 +3579,7 @@ defineExpose({ centerContent, fitContent });
             <template #label>N (x)</template>
           </v-checkbox>
           <v-checkbox
-            v-model="results.showShearForce"
+            v-model="viewerStore.showShearForce"
             :label="`V${appStore.axes.v} (x)`"
             hide-details
             density="compact"
@@ -3649,7 +3592,7 @@ defineExpose({ centerContent, fitContent });
             >
           </v-checkbox>
           <v-checkbox
-            v-model="results.showBendingMoment"
+            v-model="viewerStore.showBendingMoment"
             :label="`M${appStore.axes.r} (x)`"
             hide-details
             density="compact"
@@ -3662,7 +3605,7 @@ defineExpose({ centerContent, fitContent });
             >
           </v-checkbox>
           <v-checkbox
-            v-model="results.showReactions"
+            v-model="viewerStore.showReactions"
             :label="$t('sideSettings.showReactions')"
             hide-details
             density="compact"
@@ -3897,12 +3840,6 @@ defineExpose({ centerContent, fitContent });
     polyline.fibers {
       stroke: #666;
       stroke-width: 1px;
-    }
-
-    .rotation polyline {
-      fill: none;
-      stroke: v-bind('viewerStore.colors.rotation');
-      stroke-width: 1.5px;
     }
 
     path.deformedShape {

@@ -7,6 +7,7 @@ import * as directives from 'vuetify/directives';
 import { i18n } from '@/plugins/i18n';
 import AddNodalLoad from '@/components/dialogs/AddNodalLoad.vue';
 import EditNodalLoad from '@/components/dialogs/EditNodalLoad.vue';
+import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
 import { DofID } from 'ts-fem';
@@ -67,7 +68,7 @@ describe('the add nodal load dialog', () => {
   it('opens on a displacement, labelled D, in the influence workspace', async () => {
     build();
     const appStore = useAppStore();
-    appStore.tab = appStore.tabs.findIndex((t) => t.props.id === 'influence');
+    useViewerStore().analysis = 'influence';
 
     const wrapper = mount(AddNodalLoad, { props: { label: '1' }, global: globalPlugins });
     // AddNodalLoad sets loadType in its own onMounted, which fires after the field's; the

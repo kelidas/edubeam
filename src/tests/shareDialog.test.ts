@@ -73,10 +73,9 @@ describe('the share dialog', () => {
 
   it('carries the layers the sharer has on only when asked to', async () => {
     const viewer = useViewerStore();
-    // the results are the structure workspace's own, the rest the viewer's
-    Object.assign(viewer.resultsFor('viewer'), { showBendingMoment: true, showReactions: true, showShearForce: false });
-    Object.assign(viewer.resultsFor('viewer'), { showNormalForce: false, showDeformedShape: false });
-    Object.assign(viewer, { showLoads: true, showSupports: true, showNodeLabels: false, showElementLabels: false });
+    Object.assign(viewer, { showBendingMoment: true, showReactions: true, showLoads: true, showShearForce: false });
+    Object.assign(viewer, { showNormalForce: false, showDeformedShape: false, showSupports: true });
+    Object.assign(viewer, { showNodeLabels: false, showElementLabels: false });
     await openShare();
 
     const link = () => new URL(document.querySelector<HTMLTextAreaElement>('.share-textarea textarea')!.value);

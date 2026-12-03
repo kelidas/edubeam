@@ -6,6 +6,7 @@ import * as components from 'vuetify/components';
 import * as directives from 'vuetify/directives';
 import { i18n } from '@/plugins/i18n';
 import AddElementLoad from '@/components/dialogs/AddElementLoad.vue';
+import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
 import { DofID } from 'ts-fem';
@@ -43,14 +44,14 @@ if (!('visualViewport' in window)) {
 }
 
 /**
- * `workspace` is derived from the open tab, so it is switched by opening one. Its two values are
- * 'influence' and 'loads' - there is no 'viewer'; that is the tab's id, not the workspace's name.
+ * `workspace` is derived from the viewer's analysis. Its two values are
+ * 'influence' and 'loads'.
  */
 const opened = (workspace: 'loads' | 'influence') => {
   build();
 
   const appStore = useAppStore();
-  appStore.tab = appStore.tabs.findIndex((t) => t.props.id === (workspace === 'influence' ? 'influence' : 'viewer'));
+  useViewerStore().analysis = workspace === 'influence' ? 'influence' : 'static';
   expect(appStore.workspace).toBe(workspace);
 
   return mount(AddElementLoad, {

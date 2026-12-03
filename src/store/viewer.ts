@@ -1,10 +1,12 @@
 // Utilities
 import { defineStore } from 'pinia';
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import type { ViewBox } from '@/utils/fitBounds';
 import { defaultGridStep } from '@/utils/grid';
 import { DEFAULT_DIAGRAM_STYLE, type DiagramStyle } from '@/utils/diagramStyle';
 import { useAppStore } from './app';
+import { useProjectStore } from './project';
+import { useClipboardStore } from './clipboard';
 
 export const useViewerStore = defineStore(
   'viewer',
@@ -18,45 +20,74 @@ export const useViewerStore = defineStore(
 
     const showLoads = ref(true);
 
+    const showNormalForce = ref(false);
+    const showShearForce = ref(false);
+    const showBendingMoment = ref(true);
+    const showDeformedShape = ref(true);
+    const showReactions = ref(true);
+
     /**
-     * Which results are drawn, and how tall, kept per workspace.
-     *
-     * The two viewers are on screen for different questions - the load case is read for its
-     * moments, the influence line for its deflected shape - and both are mounted at once, so this
-     * cannot be one set of flags with the active workspace deciding. Everything else about the
-     * viewer (colours, type size, grid, labels) stays shared: it is how the drawing looks, not
-     * what it is showing.
+     * Per quantity multiplier on top of the automatic scale, so a diagram that comes out too flat or
+     * too tall can be adjusted without touching the others.
      */
-    const makeResults = () => ({
-      showNormalForce: false,
-      showShearForce: false,
-      showBendingMoment: true,
-      showDeformedShape: true,
-      showRotation: false,
-      showReactions: true,
-      // Per quantity multiplier on top of the automatic scale, so a diagram that comes out too
-      // flat or too tall can be adjusted without touching the others.
-      resultScale: { deformedShape: 1, rotation: 1, normalForce: 1, shearForce: 1, bendingMoment: 1 },
-      // Whether the scale rows are on screen. Per workspace like the rest of this set, so opening
-      // them where they are wanted does not put them in front of the other viewer as well.
-      showScalePanel: false,
+    const makeResultScale = () => ({
+      deformedShape: 1,
+      influenceShape: 1,
+      normalForce: 1,
+      shearForce: 1,
+      bendingMoment: 1,
     });
+    const resultScale = reactive(makeResultScale());
+    /** Whether the rows those are set with are on screen. */
+    const showScalePanel = ref(false);
 
-    const results = reactive({
-      viewer: makeResults(),
-      // The influence line is read from its deflected shape, so that is what it opens showing.
-      influence: { ...makeResults(), showBendingMoment: false, showReactions: false, showScalePanel: true },
-    });
+    /**
+     * Which analysis the viewer shows: `static`, forces and their results, or `influence`, the unit
+     * dislocations whose deflected shape is an influence line. The structure is the same; each shows
+     * its own loads.
+     */
+    const analysis = ref<'static' | 'influence'>('static');
+    /** The influence line's deflected shape, a switch of its own: the static one keeps its state */
+    const showInfluenceShape = ref(true);
 
-    /** The set belonging to a viewer. Its id is the workspace it draws. */
-    const resultsFor = (workspace: string) => (workspace === 'influence' ? results.influence : results.viewer);
+    const isStatic = computed(() => analysis.value === 'static');
+    const drawNormalForce = computed(() => showNormalForce.value && isStatic.value);
+    const drawShearForce = computed(() => showShearForce.value && isStatic.value);
+    const drawBendingMoment = computed(() => showBendingMoment.value && isStatic.value);
+    const drawDeformedShape = computed(() => showDeformedShape.value && isStatic.value);
+    const drawReactions = computed(() => showReactions.value && isStatic.value);
+    const drawInfluenceShape = computed(() => showInfluenceShape.value && analysis.value === 'influence');
+
+    /*
+     * What is edited changes with the analysis between the real loads and the influence line's own
+     * case, so what was selected or copied in one would index into the other.
+     */
+    watch(
+      () => analysis.value === 'influence',
+      () => {
+        const project = useProjectStore();
+        project.influenceLoadCase();
+        project.clearSelection();
+        project.clearSelection2();
+        useClipboardStore().select({
+          nodes: [],
+          elements: [],
+          nodalLoads: [],
+          elementLoads: [],
+          prescribedBC: [],
+          dimensions: [],
+        });
+        // before the first frame of the analysis arriving, or its results are drawn to the other
+        // case's scale - see solveNow
+        project.solveNow();
+      }
+    );
 
     const colors = reactive({
       normalForce: '#2222ff', // used
       shearForce: '#00af00', // used
       bendingMoment: '#ff2222', // used
       deformedShape: '#555555', // used
-      rotation: '#00838f', // used
       loads: '#ff8700', // used
       nodes: '#000000',
       elements: '#000000',
@@ -89,13 +120,14 @@ export const useViewerStore = defineStore(
 
       showLoads.value = true;
 
-      Object.assign(results.viewer, makeResults());
-      Object.assign(results.influence, {
-        ...makeResults(),
-        showBendingMoment: false,
-        showReactions: false,
-        showScalePanel: true,
-      });
+      showNormalForce.value = false;
+      showShearForce.value = false;
+      showBendingMoment.value = true;
+      showDeformedShape.value = true;
+      showReactions.value = true;
+      showInfluenceShape.value = true;
+      Object.assign(resultScale, makeResultScale());
+      showScalePanel.value = false;
 
       colors.normalForce = '#2222ff';
       colors.shearForce = '#00af00';
@@ -152,8 +184,21 @@ export const useViewerStore = defineStore(
       showLoads,
       showElementLabels,
       showSupports,
-      results,
-      resultsFor,
+      showNormalForce,
+      showShearForce,
+      showBendingMoment,
+      showDeformedShape,
+      showReactions,
+      showInfluenceShape,
+      resultScale,
+      showScalePanel,
+      analysis,
+      drawNormalForce,
+      drawShearForce,
+      drawBendingMoment,
+      drawDeformedShape,
+      drawReactions,
+      drawInfluenceShape,
 
       showGrid,
       snapToGrid,

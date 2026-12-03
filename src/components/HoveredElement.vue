@@ -27,8 +27,13 @@ const projectStore = useProjectStore();
 const viewerStore = useViewerStore();
 const appStore = useAppStore();
 
-/** The set belonging to the viewer this highlight is drawn in. */
-const results = viewerStore.resultsFor(props.isInfluenceViewer ? 'influence' : 'viewer');
+const showShape = computed(() => viewerStore.drawDeformedShape || viewerStore.drawInfluenceShape);
+const shapeScale = computed(
+  () =>
+    projectStore.defoScale *
+    viewerStore.resultsScalePx_ *
+    viewerStore.resultScale[props.isInfluenceViewer ? 'influenceShape' : 'deformedShape']
+);
 
 const intersected = inject(intersectedKey);
 
@@ -59,26 +64,22 @@ const highlightStyle = computed(() => (props.diagramStyle ? { ...props.diagramSt
       :show-results="false"
       :element="element"
       :scale="props.scale"
-      :show-deformed-shape="!props.isZooming && results.showDeformedShape"
-      :show-rotation="!props.isZooming && results.showRotation"
-      :rotation-multiplier="projectStore.rotationScale * viewerStore.resultsScalePx_ * results.resultScale.rotation"
-      :show-normal-force="!props.isZooming && results.showNormalForce"
-      :show-shear-force="!props.isZooming && results.showShearForce"
-      :show-bending-moment="!props.isZooming && results.showBendingMoment"
+      :show-deformed-shape="!props.isZooming && showShape"
+      :show-normal-force="!props.isZooming && viewerStore.drawNormalForce"
+      :show-shear-force="!props.isZooming && viewerStore.drawShearForce"
+      :show-bending-moment="!props.isZooming && viewerStore.drawBendingMoment"
       :show-label="!props.isZooming && viewerStore.showElementLabels"
       show-label-background
       :load-case="projectStore.loadCase"
-      :deformed-shape-multiplier="
-        projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape
-      "
+      :deformed-shape-multiplier="shapeScale"
       :normal-force-multiplier="
-        projectStore.normalForceScale * viewerStore.resultsScalePx_ * results.resultScale.normalForce
+        projectStore.normalForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.normalForce
       "
       :shear-force-multiplier="
-        projectStore.shearForceScale * viewerStore.resultsScalePx_ * results.resultScale.shearForce
+        projectStore.shearForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.shearForce
       "
       :bending-moment-multiplier="
-        projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
+        projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.bendingMoment
       "
       :result-label-mode="props.resultLabelMode"
       :diagram-style="highlightStyle"
@@ -97,26 +98,22 @@ const highlightStyle = computed(() => (props.diagramStyle ? { ...props.diagramSt
       :show-results="true"
       :element="element"
       :scale="props.scale"
-      :show-deformed-shape="!props.isZooming && results.showDeformedShape"
-      :show-rotation="!props.isZooming && results.showRotation"
-      :rotation-multiplier="projectStore.rotationScale * viewerStore.resultsScalePx_ * results.resultScale.rotation"
-      :show-normal-force="!props.isZooming && results.showNormalForce"
-      :show-shear-force="!props.isZooming && results.showShearForce"
-      :show-bending-moment="!props.isZooming && results.showBendingMoment"
+      :show-deformed-shape="!props.isZooming && showShape"
+      :show-normal-force="!props.isZooming && viewerStore.drawNormalForce"
+      :show-shear-force="!props.isZooming && viewerStore.drawShearForce"
+      :show-bending-moment="!props.isZooming && viewerStore.drawBendingMoment"
       :show-label="!props.isZooming && viewerStore.showElementLabels"
       show-label-background
       :load-case="projectStore.loadCase"
-      :deformed-shape-multiplier="
-        projectStore.defoScale * viewerStore.resultsScalePx_ * results.resultScale.deformedShape
-      "
+      :deformed-shape-multiplier="shapeScale"
       :normal-force-multiplier="
-        projectStore.normalForceScale * viewerStore.resultsScalePx_ * results.resultScale.normalForce
+        projectStore.normalForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.normalForce
       "
       :shear-force-multiplier="
-        projectStore.shearForceScale * viewerStore.resultsScalePx_ * results.resultScale.shearForce
+        projectStore.shearForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.shearForce
       "
       :bending-moment-multiplier="
-        projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * results.resultScale.bendingMoment
+        projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.bendingMoment
       "
       :result-label-mode="props.resultLabelMode"
       :diagram-style="highlightStyle"

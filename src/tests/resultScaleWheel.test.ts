@@ -27,7 +27,7 @@ const build = () => {
 const viewerWithScaleRows = () => {
   build();
 
-  const results = useViewerStore().resultsFor('viewer');
+  const results = useViewerStore();
 
   results.showScalePanel = true;
   results.showBendingMoment = true;

@@ -7,6 +7,7 @@ import * as components from 'vuetify/components';
 import * as directives from 'vuetify/directives';
 import { DofID } from 'ts-fem';
 import { useProjectStore } from '@/store/project';
+import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
 import ContextMenuPrescribedDisplacement from '@/components/ContextMenuPrescribedDisplacement.vue';
 
@@ -37,7 +38,7 @@ const build = () => {
 const openInfluenceWorkspace = async () => {
   const app = useAppStore();
 
-  app.tab = app.tabs.findIndex((tab) => tab.props?.id === 'influence');
+  useViewerStore().analysis = 'influence';
   await nextTick();
 };
 

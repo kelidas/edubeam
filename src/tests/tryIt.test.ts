@@ -19,19 +19,19 @@ describe('trying a feature from the changelog', () => {
   it('switches the diagram styles on, and undo puts back exactly what was there', () => {
     const viewer = useViewerStore();
     viewer.diagramStyle.momentOnTensionSide = false;
-    viewer.resultsFor('viewer').showBendingMoment = false;
+    viewer.showBendingMoment = false;
     const before = { ...viewer.diagramStyle };
 
     tryFeature('diagramStyles');
     expect(viewer.diagramStyle.fill).toBe('hatch');
     expect(viewer.diagramStyle.showDegrees).toBe(true);
-    expect(viewer.resultsFor('viewer').showBendingMoment).toBe(true);
+    expect(viewer.showBendingMoment).toBe(true);
     // What it does not touch stays as the reader had it
     expect(viewer.diagramStyle.momentOnTensionSide).toBe(false);
 
     undoTriedFeature();
     expect({ ...viewer.diagramStyle }).toEqual(before);
-    expect(viewer.resultsFor('viewer').showBendingMoment).toBe(false);
+    expect(viewer.showBendingMoment).toBe(false);
     expect(triedFeature.value).toBeNull();
   });
 });
