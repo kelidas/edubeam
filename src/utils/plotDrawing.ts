@@ -99,6 +99,8 @@ export const plotReadsLoads = (lc: LoadCase): boolean =>
  */
 interface LoadAside {
   readonly model: PlotModel;
+  /** The loads already drawn where it is, which it stands clear of as it would in one model with them */
+  readonly among: readonly PlotLoad[];
   /** Switched off: drawn faintly, as it counts for nothing. */
   readonly off: boolean;
 }
@@ -150,15 +152,23 @@ export const withPreviewed = (model: PlotModel, load: BeamElementLoad): EditorMo
 
   const asides = model.loads.flatMap((own) => {
     const part = overPart(model, own, load);
-    return part ? [{ model: part, off: false }] : [];
+    return part ? [{ model: part, among: [], off: false }] : [];
   });
   return { ...model, loads: [], asides };
 };
 
+/** The stretch of a member a load is over, m */
+type Span = readonly [number, number];
+const WHOLE: Span = [0, Infinity];
+
+/** Whether two loads are on the same node or member, where plot puts one past the other */
+const shares = (a: PlotLoad, b: PlotLoad) =>
+  'member' in a ? 'member' in b && a.member === b.member : 'node' in b && a.node === b.node;
+
 /** The loads sorted into the model's own and those drawn beside it */
 const withAsides = (model: PlotModel, lc: LoadCase): EditorModel => {
   const own: PlotLoad[] = [];
-  const asides: LoadAside[] = [];
+  const beside: { model: PlotModel; load: PlotLoad; off: boolean; span: Span }[] = [];
 
   for (const load of model.loads) {
     const real = loadOf(lc, load.source);
@@ -166,12 +176,22 @@ const withAsides = (model: PlotModel, lc: LoadCase): EditorModel => {
 
     if (real instanceof BeamElementTrapezoidalEdgeLoad && real.partial()) {
       const part = overPart(model, load, real);
-      if (part) asides.push({ model: part, off });
-    } else if (off) asides.push({ model: { nodes: model.nodes, members: model.members, loads: [load] }, off });
-    else own.push(load);
+      const span = [real.from ?? 0, real.to ?? Infinity].sort((a, b) => a - b) as unknown as Span;
+      if (part) beside.push({ model: part, load, off, span });
+    } else if (off) {
+      beside.push({ model: { nodes: model.nodes, members: model.members, loads: [load] }, load, off, span: WHOLE });
+    } else own.push(load);
   }
+  if (beside.length === 0) return model;
 
-  return asides.length > 0 ? { ...model, loads: own, asides } : model;
+  const asides = beside.map(({ model: alone, load, off, span }, i): LoadAside => {
+    const earlier = beside
+      .slice(0, i)
+      .filter((b) => Math.min(b.span[1], span[1]) - Math.max(b.span[0], span[0]) > 1e-9)
+      .map((b) => b.load);
+    return { model: alone, among: [...own, ...earlier].filter((other) => shares(other, load)), off };
+  });
+  return { ...model, loads: own, asides };
 };
 
 /**
@@ -225,6 +245,14 @@ const withPartialPieces = (model: PlotModel, solver: { domain: LoadCase['domain'
   return { ...model, results: { ...results, members } };
 };
 
+/** What the loads are marked by that only hold their place */
+const OTHER = 'other';
+
+const amongOthers = ({ model, among }: LoadAside): PlotModel => ({
+  ...model,
+  loads: [...among.map((load) => ({ ...load, source: OTHER })), ...model.loads],
+});
+
 /** What plot builds of the model, and the loads beside it */
 export const buildEditorScene = (model: EditorModel, options: StructureSceneOptions): SceneItem[] => {
   const items = [...buildStructureScene(model, options), ...(model.extra?.(options) ?? [])];
@@ -234,8 +262,8 @@ export const buildEditorScene = (model: EditorModel, options: StructureSceneOpti
   return [
     ...items,
     ...model.asides.flatMap((aside) =>
-      buildStructureScene(aside.model, loads)
-        .filter((item) => item.group === 'loads')
+      buildStructureScene(amongOthers(aside), loads)
+        .filter((item) => item.group === 'loads' && item.entity !== OTHER)
         .map((item): SceneItem => {
           if (!aside.off) return item;
           return item.kind === 'path' ? { ...item, opacity: OFF_OPACITY } : { ...item, tone: 'muted' };

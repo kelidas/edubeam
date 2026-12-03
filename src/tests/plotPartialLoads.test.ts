@@ -53,6 +53,35 @@ describe('loads plot has no place for', () => {
     }
   });
 
+  it('stands them clear of the loads already there', () => {
+    const { solver, lc } = build();
+    lc.createBeamElementUniformEdgeLoad('b', [0, 2000], true);
+    lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1000], [0, 4000], true, 1, 3);
+    lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1000], [0, 1000], true, 4, 5);
+    lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1000], [0, 1000], true, 2, 4.5);
+    lc.createBeamElementUniformEdgeLoad('b', [0, 2000], true).active = false;
+    solver.solve();
+
+    const { items } = scene(solver);
+    // How near the member each comes, and how far it reaches, px above it
+    const reach = (i: number) => {
+      const ys = items.flatMap((item) =>
+        item.kind === 'path' && item.entity === `elementLoad:${i}`
+          ? item.segments.flatMap((s) => ('p' in s ? [-s.p.dy] : []))
+          : []
+      );
+      return [Math.min(...ys), Math.max(...ys)];
+    };
+    expect(reach(0)[0]).toBeLessThan(10);
+    // over the full one, side by side
+    for (const i of [1, 2]) expect(reach(i)[0]).toBeGreaterThanOrEqual(reach(0)[1]);
+    expect(reach(1)[0]).toBe(reach(2)[0]);
+    // over both, and the one switched off over them all
+    expect(reach(3)[0]).toBeGreaterThanOrEqual(reach(1)[1]);
+    expect(reach(4)[0]).toBeGreaterThanOrEqual(reach(3)[1]);
+    expect(items.some((item) => item.entity === 'other')).toBe(false);
+  });
+
   it('reads the results the solver has, broken where the load ends', () => {
     const { solver, d, lc } = build();
     lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1000], [0, 4000], true, 1.5, 4);

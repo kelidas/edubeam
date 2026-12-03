@@ -884,6 +884,10 @@ const shownSums = computed((): ShownSum[] =>
         <v-btn value="symbols" size="small" class="text-none">{{ $t('nodes.equilibriumSymbols') }}</v-btn>
         <v-btn value="values" size="small" class="text-none">{{ $t('nodes.equilibriumValues') }}</v-btn>
       </v-btn-toggle>
+      <!-- Forces in balance are the static analysis', whichever is on show in the drawing -->
+      <v-chip v-if="viewerStore.analysis !== 'static'" class="case" size="x-small" color="primary" label>
+        {{ $t('analysis.static') }}
+      </v-chip>
       <div v-if="drawingUnits" class="drawing-units px-4">{{ drawingUnits }}</div>
       <svg
         class="figure"
@@ -992,6 +996,12 @@ const shownSums = computed((): ShownSum[] =>
   letter-spacing: normal;
   padding: 0 10px;
 }
+.case {
+  position: absolute;
+  top: 28px;
+  left: 16px;
+}
+
 .drawing-units {
   position: absolute;
   top: 4px;
