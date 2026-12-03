@@ -75,6 +75,8 @@ const ARC = 24;
 /** The tallest a distributed load is drawn, and the shortest of its arrows that still shows. */
 const BAND = 46;
 const BAND_MIN = 10;
+/** Between one load and the next past it, for the first one's number */
+const LABEL_ROOM = 18;
 const FONT = 14;
 const SUB_FONT = 10;
 const LABEL_FONT = 14;
@@ -206,8 +208,17 @@ const endArcs = computed(() =>
  * the intensity there, with their tails joined; one along the element is a line beside it with
  * arrowheads pointing the way it pushes.
  */
-const bands = computed(() =>
-  shapes.value.flatMap((shape, s) => {
+const bands = computed(() => {
+  // What is drawn already on each side of the element, and how far out it reaches: the next goes past it
+  const placed: { side: number; from: number; to: number; reach: number }[] = [];
+  const place = (side: number, { from, to }: { from: number; to: number }, height: number): number => {
+    const under = placed.filter((p) => p.side === side && Math.min(p.to, to) - Math.max(p.from, from) > 1e-9);
+    const off = Math.max(0, ...under.map((p) => p.reach));
+    placed.push({ side, from, to, reach: off + height });
+    return off;
+  };
+
+  return shapes.value.flatMap((shape, s) => {
     if (shape.kind !== 'distributed') return [];
 
     const a = pointAt(shape.from);
@@ -229,7 +240,8 @@ const bands = computed(() =>
         const other = shape.start[key === 'fx' ? 'fz' : 'fx'] + shape.end[key === 'fx' ? 'fz' : 'fx'];
         const otherAxis = directions.value[1 - i];
         const toward = Math.sign(other * (otherAxis.x * normal.value.x + otherAxis.y * normal.value.y)) || -1;
-        const side = { x: normal.value.x * 18 * toward, y: normal.value.y * 18 * toward };
+        const off = 18 + place(toward, shape, 18 + LABEL_ROOM);
+        const side = { x: normal.value.x * off * toward, y: normal.value.y * off * toward };
         const from = { x: a.x + side.x, y: a.y + side.y };
         const to = { x: b.x + side.x, y: b.y + side.y };
         const sign = Math.sign(qa || qb);
@@ -254,10 +266,20 @@ const bands = computed(() =>
 
       const arrows = [];
       const tails: Vec[] = [];
+      const lengthOf = (q: number) => BAND_MIN + ((BAND - BAND_MIN) * Math.abs(q)) / largestIntensity.value;
+
+      // Straight out from the element, whatever angle its arrows meet it at: what counts is their reach across it
+      const larger = Math.abs(qa) > Math.abs(qb) ? qa : qb;
+      const across = (axis.x * normal.value.x + axis.y * normal.value.y) * Math.sign(larger);
+      const side = -Math.sign(across);
+      const off = place(side, shape, lengthOf(larger) * Math.abs(across) + LABEL_ROOM) * side;
+      const out = { x: normal.value.x * off, y: normal.value.y * off };
+      const base = (p: Vec): Vec => ({ x: p.x + out.x, y: p.y + out.y });
+      const [baseA, baseB] = [base(a), base(b)];
 
       for (let k = 0; k < count; k++) {
         const t = k / (count - 1);
-        const at = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+        const at = base({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
         const q = qa + t * (qb - qa);
 
         if (Math.abs(q) <= largestIntensity.value * 1e-9) {
@@ -265,7 +287,7 @@ const bands = computed(() =>
           continue;
         }
 
-        const arrowLength = BAND_MIN + ((BAND - BAND_MIN) * Math.abs(q)) / largestIntensity.value;
+        const arrowLength = lengthOf(q);
         const direction = { x: axis.x * Math.sign(q), y: axis.y * Math.sign(q) };
         const arrow = forceArrow(at, direction, arrowLength, true);
 
@@ -274,12 +296,12 @@ const bands = computed(() =>
       }
 
       const outline = tails.map((p) => `${p.x},${p.y}`).join(' ');
-      const fill = `${a.x},${a.y} ${outline} ${b.x},${b.y}`;
+      const fill = `${baseA.x},${baseA.y} ${outline} ${baseB.x},${baseB.y}`;
       const away = (tail: Vec, at: Vec) => unit({ x: tail.x - at.x, y: tail.y - at.y });
       // a third of the way along rather than in the middle, where a point load usually sits
       const third = Math.round((tails.length - 1) * 0.3);
       const middleTail = tails[third];
-      const middleAt = pointAt(shape.from + ((shape.to - shape.from) * third) / (tails.length - 1));
+      const middleAt = base(pointAt(shape.from + ((shape.to - shape.from) * third) / (tails.length - 1)));
       const texts: Text[] = uniform
         ? [
             {
@@ -289,18 +311,22 @@ const bands = computed(() =>
             },
           ]
         : [
-            { key: 'qa', label: labelBeyond(tails[0], away(tails[0], a), 6), text: show(Math.abs(qa), 'intensity') },
+            {
+              key: 'qa',
+              label: labelBeyond(tails[0], away(tails[0], baseA), 6),
+              text: show(Math.abs(qa), 'intensity'),
+            },
             {
               key: 'qb',
-              label: labelBeyond(tails.at(-1)!, away(tails.at(-1)!, b), 6),
+              label: labelBeyond(tails.at(-1)!, away(tails.at(-1)!, baseB), 6),
               text: show(Math.abs(qb), 'intensity'),
             },
           ];
 
       return [{ key: `d${s}${i}`, line: null, arrows, heads: [], outline, fill, texts }];
     });
-  })
-);
+  });
+});
 
 const pointLoads = computed(() =>
   shapes.value.flatMap((shape, s) => {
