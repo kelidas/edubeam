@@ -157,6 +157,44 @@ describe('what the widget draws', () => {
     expect(v.first).toBeLessThan(v.axis);
   });
 
+  it("draws each quantity in the drawing's colour, on the side the drawing has it", async () => {
+    build();
+    const viewer = useViewerStore();
+    viewer.colors.bendingMoment = '#123456';
+    const w = widget();
+    const color = () => (w.find('svg.diagram').element as SVGElement).style.getPropertyValue('--quantity');
+    expect(color()).toBe('#123456');
+
+    await w.find('.v-btn-toggle button[data-quantity="vz"]').trigger('click');
+    expect(color()).toBe(viewer.colors.shearForce);
+
+    await w.find('.v-btn-toggle button[data-quantity="my"]').trigger('click');
+    const middle = () => {
+      const ys = w
+        .find('polygon')
+        .attributes('points')!
+        .split(' ')
+        .map((p) => Number(p.split(',')[1]));
+      return ys[Math.floor(ys.length / 2)] - ys[0];
+    };
+    expect(middle()).toBeGreaterThan(0);
+    viewer.diagramStyle.momentOnTensionSide = false;
+    await w.vm.$nextTick();
+    expect(middle()).toBeLessThan(0);
+  });
+
+  it("is hatched where the drawing's diagrams are, a deflection never", async () => {
+    build();
+    const viewer = useViewerStore();
+    viewer.diagramStyle.fill = 'hatch';
+    const w = widget();
+    expect(w.findAll('svg path.hatch')).toHaveLength(1);
+    expect(w.find('polygon').attributes('fill-opacity')).toBe('0');
+
+    await w.find('.v-btn-toggle button[data-quantity="w"]').trigger('click');
+    expect(w.findAll('svg path.hatch')).toHaveLength(0);
+  });
+
   it('names the node at each end, which is where x is measured from', () => {
     build();
     const names = widget()

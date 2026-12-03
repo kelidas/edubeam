@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { Beam2D } from '@edubeam/fem';
+import { diagramSide } from '@edubeam/plot';
 import { useProjectStore } from '../store/project';
 import { useAppStore } from '../store/app';
+import { useViewerStore } from '../store/viewer';
+import { HATCH_SPACING_PX, hatchPositions } from '../utils/diagramStyle';
+import { themedColors, useThemeName } from '../utils/theme';
 import { MEASURED_AT, widthOf } from '../utils/labelWidth';
 import { formatResultAsText } from '../utils/numberDisplay';
 import { isLengthOrdinate } from '../utils/influenceLine';
@@ -18,6 +22,8 @@ import {
 
 const projectStore = useProjectStore();
 const appStore = useAppStore();
+const viewerStore = useViewerStore();
+const themeName = useThemeName();
 
 const props = defineProps<{
   label: string;
@@ -207,6 +213,23 @@ const quantities = computed<Quantity[]>(() => {
   ];
 });
 
+/** Each quantity in the colour the drawing has it in; an ordinate of an influence line in that of its quantity. */
+const colors = computed<Record<Quantity['key'], string>>(() => {
+  const themed = themedColors(viewerStore.colors, themeName.value);
+  const forces = { N: themed.normalForce, V: themed.shearForce, M: themed.bendingMoment };
+  const of = influence.value?.quantity;
+
+  return {
+    n: forces.N,
+    vz: forces.V,
+    my: forces.M,
+    u: themed.deformedShape,
+    w: themed.deformedShape,
+    phi: themed.deformedShape,
+    eta: of === 'N' || of === 'V' || of === 'M' ? forces[of] : themed.reactions,
+  };
+});
+
 const quantityOf = (key: Quantity['key']) => quantities.value.find((q) => q.key === key)!;
 
 /**
@@ -372,7 +395,7 @@ const rooms = computed(() => {
     Math.max(
       -1,
       ...sections.value
-        .filter((s) => Math.sign(s[drawn.value] * downward.value) === sign)
+        .filter((s) => Math.sign(clean(s[drawn.value], drawn.value) * downward.value) === sign)
         .map((s) => widthOf(showBriefly(quantityOf(drawn.value).convert(s[drawn.value]), drawn.value), LABEL_SIZE))
     );
   const side = (sign: 1 | -1) => {
@@ -407,10 +430,25 @@ const curve = computed(() =>
     : []
 );
 
-/** 1 where a positive value is drawn below the axis, -1 where above it. */
+/** 1 where a positive value is drawn below the axis, -1 where above it: on the side the drawing has it. */
 const downward = computed(() => {
-  if (drawn.value === 'eta') return influence.value?.quantity === 'M' ? 1 : -1;
-  return drawn.value === 'n' || drawn.value === 'vz' ? -1 : 1;
+  const style = viewerStore.diagramStyle;
+  const side = (of: 'N' | 'V' | 'M') => diagramSide(of, style.momentOnTensionSide, style);
+
+  switch (drawn.value) {
+    case 'n':
+      return side('N');
+    case 'vz':
+      return side('V');
+    case 'my':
+      return side('M');
+    case 'eta': {
+      const of = influence.value?.quantity;
+      return of === 'N' || of === 'V' || of === 'M' ? side(of) : -1;
+    }
+    default:
+      return 1;
+  }
 });
 
 const scale = computed(() => {
@@ -428,6 +466,24 @@ const filled = computed(() => {
 
   return `${atX(0)},${axis.value.y} ${outline.value} ${atX(length.value)},${axis.value.y}`;
 });
+
+/** Lines across the diagram, as the drawing hatches it, where that is the style chosen. */
+const hatch = computed(() => {
+  // a deflection is a shape rather than a diagram, and the drawing leaves it unfilled
+  if (viewerStore.diagramStyle.fill !== 'hatch' || !filledIn.value || !length.value) return '';
+
+  const perPixel = length.value / (axis.value.right - axis.value.left);
+  const samples = curve.value.map((s) => [s.x, s[drawn.value]] as const);
+  const minimum = scale.value ? 1 / scale.value : Infinity;
+
+  return hatchPositions(samples, length.value, HATCH_SPACING_PX * perPixel, minimum)
+    .map(([x, value]) => `M${atX(x)} ${axis.value.y}V${atY(value)}`)
+    .join('');
+});
+
+/** The internal forces and the influence lines are filled, as the drawing fills them. */
+const filledIn = computed(() => !['u', 'w', 'phi'].includes(drawn.value));
+const tint = computed(() => (filledIn.value && viewerStore.diagramStyle.fill === 'solid' ? 0.12 : 0));
 
 /** The sections the table lists, marked on the diagram - as if each were a node of its own. */
 const marks = computed(() =>
@@ -548,8 +604,8 @@ const clashes = (a: DiagramLabel, b: DiagramLabel) => {
   return overlap(one.across, other.across, em) && overlap(one.along, other.along, 2 * em);
 };
 
-/** Away from the axis, the way a value is drawn: 1 for one drawn below it, -1 for one above. */
-const outward = (value: number) => (value * downward.value >= 0 ? 1 : -1);
+/** Away from the axis, the way a value is drawn: 1 for one drawn below it, or a zero, -1 for one above. */
+const outward = (value: number) => (clean(value, drawn.value) * downward.value >= 0 ? 1 : -1);
 const anchorFor = (value: number) => (outward(value) === 1 ? 'end' : 'start');
 
 const labels = computed<DiagramLabel[]>(() => {
@@ -660,6 +716,19 @@ const track = (event: PointerEvent) => {
   position.value = Number(appStore.convertLength(snap(along)).toPrecision(12));
 };
 
+/** The reading where the pointer is: the value, in a tag beside its point as the drawing's readout has it. */
+const reading = computed(() => {
+  if (!asked.value) return null;
+
+  const quantity = quantityOf(drawn.value);
+  const text = `${showBriefly(quantity.convert(asked.value[drawn.value]), drawn.value)} ${quantity.unit}`;
+  const x = atX(asked.value.x);
+  const width = widthOf(text, LABEL_SIZE) + 12;
+  const left = Math.min(Math.max(x - width / 2, 1), plotWidth.value - width - 1);
+
+  return { x, y: atY(asked.value[drawn.value]), text, left, width };
+});
+
 /** Everything on show, tab separated, so it can go straight into a spreadsheet. */
 const copy = () => {
   const header = ['x', ...quantities.value.map((q) => q.name)].join('\t');
@@ -753,7 +822,7 @@ const copy = () => {
                 size="x-small"
                 class="text-none px-3"
               >
-                <span v-html="q.label"></span>
+                <span :style="{ color: colors[q.key] }" v-html="q.label"></span>
               </v-btn>
             </v-btn-toggle>
             <span class="text-caption text-medium-emphasis">[{{ quantityOf(drawn).unit }}]</span>
@@ -762,20 +831,21 @@ const copy = () => {
 
           <svg
             ref="plot"
-            class="d-block mb-2"
             :viewBox="`0 0 ${plotWidth} ${plotHeight}`"
             :height="plotHeight"
-            style="width: 100%; touch-action: none; cursor: crosshair"
+            class="diagram d-block mb-2"
+            :style="{ '--quantity': colors[drawn] }"
             @pointermove="track"
             @pointerdown="track"
           >
-            <polygon :points="filled" fill="rgba(25, 118, 210, 0.14)" />
-            <polyline :points="outline" fill="none" stroke="#1976d2" stroke-width="1.5" />
+            <polygon :points="filled" fill="var(--quantity)" :fill-opacity="tint" />
+            <path v-if="hatch" :d="hatch" class="hatch" />
+            <polyline :points="outline" fill="none" stroke="var(--quantity)" stroke-width="1.5" />
 
             <!-- an ordinate at every section the table lists, as if each were a node of its own -->
             <g v-for="(mark, i) in marks" :key="i">
-              <line :x1="mark.x" :y1="axis.y" :x2="mark.x" :y2="mark.y" stroke="#1976d2" stroke-width="0.75" />
-              <circle class="ordinate" :cx="mark.x" :cy="mark.y" :r="1.8 * em" fill="#1976d2" />
+              <line :x1="mark.x" :y1="axis.y" :x2="mark.x" :y2="mark.y" stroke="var(--quantity)" stroke-width="0.75" />
+              <circle class="ordinate" :cx="mark.x" :cy="mark.y" :r="1.8 * em" fill="var(--quantity)" />
             </g>
 
             <!-- every number the diagram has room for, the ones at a jump and a peak first -->
@@ -790,7 +860,7 @@ const copy = () => {
               dy="0.35em"
               :font-size="LABEL_SIZE"
               :font-weight="written.kind === 'turn' ? 600 : 400"
-              :fill="written.kind === 'turn' ? '#ef6c00' : '#1976d2'"
+              fill="var(--quantity)"
             >
               {{ written.text }}
             </text>
@@ -802,7 +872,7 @@ const copy = () => {
                 :y1="axis.y"
                 :x2="mark.x"
                 :y2="mark.y"
-                stroke="#ef6c00"
+                stroke="var(--quantity)"
                 stroke-width="1"
                 stroke-dasharray="2 2"
               />
@@ -812,31 +882,32 @@ const copy = () => {
                 :cy="mark.y"
                 :r="3 * em"
                 fill="rgb(var(--v-theme-surface))"
-                stroke="#ef6c00"
+                stroke="var(--quantity)"
                 stroke-width="1.5"
               />
             </g>
 
             <!-- the element itself, drawn straight whatever its angle, with a named node at each end
                  and at every joint of a run -->
-            <line :x1="atX(0)" :y1="axis.y" :x2="atX(length)" :y2="axis.y" stroke="currentColor" stroke-width="1.5" />
+            <line :x1="atX(0)" :y1="axis.y" :x2="atX(length)" :y2="axis.y" stroke="currentColor" stroke-width="2" />
+            <!-- its bottom fibres, which say what side of it is below -->
+            <line
+              class="fibres"
+              :x1="atX(0)"
+              :y1="axis.y + 4"
+              :x2="atX(length)"
+              :y2="axis.y + 4"
+              stroke-dasharray="5 4"
+            />
             <g v-for="node in ends" :key="node.label">
               <rect
                 :x="atX(node.x) - 3 * em"
                 :y="axis.y - 3 * em"
                 :width="6 * em"
                 :height="6 * em"
-                fill="rgb(var(--v-theme-surface))"
-                stroke="currentColor"
+                fill="currentColor"
               />
-              <circle
-                class="node"
-                :cx="atX(node.x)"
-                :cy="axis.y - 14 * em"
-                :r="ringAround(node.label)"
-                fill="rgb(var(--v-theme-surface))"
-                stroke="currentColor"
-              />
+              <circle class="node" :cx="atX(node.x)" :cy="axis.y - 14 * em" :r="ringAround(node.label)" />
               <text
                 class="node"
                 :x="atX(node.x)"
@@ -850,19 +921,29 @@ const copy = () => {
               </text>
             </g>
 
-            <g v-if="asked">
+            <g v-if="reading" class="reading">
+              <line :x1="reading.x" y1="4" :x2="reading.x" :y2="plotHeight - 4" class="cursor" />
               <line
-                :x1="atX(asked.x)"
-                y1="4"
-                :x2="atX(asked.x)"
-                :y2="plotHeight - 4"
-                stroke="#d81b60"
-                stroke-width="1"
-                stroke-dasharray="3 2"
+                :x1="reading.x"
+                :y1="axis.y"
+                :x2="reading.x"
+                :y2="reading.y"
+                stroke="var(--quantity)"
+                stroke-width="2"
               />
-              <circle :cx="atX(asked.x)" :cy="atY(asked[drawn])" :r="2.6 * em" fill="#d81b60" />
-              <text :x="atX(asked.x)" :y="11 * em" text-anchor="middle" :font-size="LABEL_SIZE" fill="#d81b60">
-                {{ showBriefly(quantityOf(drawn).convert(asked[drawn]), drawn) }}
+              <circle :cx="reading.x" :cy="axis.y" r="3" fill="currentColor" />
+              <circle class="tip" :cx="reading.x" :cy="reading.y" r="4" fill="var(--quantity)" />
+              <rect :x="reading.left" y="1" :width="reading.width" height="20" rx="5" class="tag" />
+              <text
+                :x="reading.left + reading.width / 2"
+                y="11"
+                dy="0.35em"
+                text-anchor="middle"
+                :font-size="LABEL_SIZE"
+                font-weight="600"
+                fill="var(--quantity)"
+              >
+                {{ reading.text }}
               </text>
             </g>
           </svg>
@@ -875,7 +956,8 @@ const copy = () => {
                 x<span class="text-medium-emphasis"> [{{ appStore.units.Length }}]</span>
               </th>
               <th v-for="q in quantities" :key="q.key" class="text-right px-2 font-weight-regular">
-                <span v-html="q.label"></span><span class="text-medium-emphasis"> [{{ q.unit }}]</span>
+                <span :style="{ color: colors[q.key] }" v-html="q.label"></span
+                ><span class="text-medium-emphasis"> [{{ q.unit }}]</span>
               </th>
             </tr>
           </thead>
@@ -901,7 +983,7 @@ const copy = () => {
                 :class="{ 'font-weight-bold': extremes[q.key] === i }"
               >
                 {{ show(q.convert(section[q.key]), q.key) }}
-                <span class="bar" :style="bar(section, q.key)" />
+                <span class="bar" :style="{ ...bar(section, q.key), background: colors[q.key] }" />
               </td>
             </tr>
           </tbody>
@@ -947,6 +1029,60 @@ const copy = () => {
   min-width: 78px;
 }
 
+.diagram {
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* The numbers keep clear of the lines they stand on, as on the drawing */
+.diagram text {
+  paint-order: stroke;
+  stroke: rgb(var(--v-theme-surface));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.diagram .hatch {
+  stroke: var(--quantity);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.diagram .fibres {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.diagram circle.node {
+  fill: rgb(var(--v-theme-surface));
+  fill-opacity: 0.8;
+  stroke: currentColor;
+}
+
+.diagram .cursor {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.4;
+}
+
+.diagram .tip {
+  stroke: rgb(var(--v-theme-surface));
+  stroke-width: 1.5;
+}
+
+.diagram .tag {
+  fill: rgb(var(--v-theme-surface));
+  stroke: var(--quantity);
+  stroke-opacity: 0.6;
+}
+
+.diagram .reading text {
+  stroke: none;
+}
+
 /* Room under the number for the bar, which is laid over the row's own background rather than in it. */
 .value {
   position: relative;
@@ -957,12 +1093,11 @@ const copy = () => {
   position: absolute;
   bottom: 2px;
   height: 2px;
-  background: #1976d2;
   opacity: 0.55;
 }
 
 .asked td,
 .asked th {
-  background: rgba(25, 118, 210, 0.14) !important;
+  background: rgba(var(--v-theme-primary), 0.14) !important;
 }
 </style>
