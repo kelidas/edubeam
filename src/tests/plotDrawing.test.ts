@@ -12,6 +12,7 @@ import {
   editorLayers,
   editorSheet,
   chainDimensions,
+  heightDimensionsRoom,
   extremeDimensions,
   guideMarkup,
   sheetGuides,
@@ -311,6 +312,16 @@ describe('the sizes under a sheet', () => {
     expect(height).toBeGreaterThan(0);
     // On the strip below the figure
     expect(Number(/y1="([\d.]+)"/.exec(markup)![1])).toBeGreaterThan(fit.height);
+  });
+
+  it('give the heights of a structure that has them, beside it', () => {
+    const model = readEditorModel(beam());
+    expect(heightDimensionsRoom(model)).toBe(0);
+    const raised = [{ x: 2, z: -3 }];
+    expect(heightDimensionsRoom(model, raised)).toBeGreaterThan(0);
+    const { markup } = chainDimensions(model, fit, look, raised);
+    expect(markup).toContain('>3.00 m</text>');
+    expect(markup).toContain('rotate(-90');
   });
 
   it('measure the largest moment from the left end, where the shear is zero', () => {

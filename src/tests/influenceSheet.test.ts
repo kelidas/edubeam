@@ -54,7 +54,7 @@ describe('the influence lines on a sheet', () => {
     expect(items.filter((i) => i.kind === 'path')).toHaveLength(4);
     expect(items.filter((i) => i.kind === 'circle')).toHaveLength(1);
     expect(items.find((i) => i.kind === 'text')).toMatchObject({ text: '1' });
-    expect(dislocationPlaces(useProjectStore().loadCase)).toEqual([2]);
+    expect(dislocationPlaces(useProjectStore().loadCase)).toEqual([{ x: 2, z: 0 }]);
   });
 
   it('draw the line and the stepping shape each in its own figure', async () => {
@@ -77,8 +77,36 @@ describe('the influence lines on a sheet', () => {
     });
     expect(figure.fit.width).toBe(600);
     expect(figure.fit.s * 6).toBeGreaterThan(480);
-    expect(figure.fit.ty).toBeGreaterThan(48);
-    expect(figure.fit.height - figure.fit.ty).toBeGreaterThan(48);
+    // the line's 1.33 on its 48 px or so to one side, and the label past it
+    expect(Math.max(figure.fit.ty, figure.fit.height - figure.fit.ty)).toBeGreaterThan(48);
+  });
+
+  it('stay within the figure where they reach to the side', async () => {
+    const store = useProjectStore();
+    const d = store.solver.domain;
+    d.createMaterial('m', { e: 210e9, g: 81e9, alpha: 1.2e-5, d: 7850 });
+    d.createCrossSection('cs', { a: 1e-2, iy: 1e-5, h: 0.2, k: 1e6 });
+    d.createNode('1', [0, 0, 0], [DofID.Dx, DofID.Dz]);
+    d.createNode('2', [9, 0, 6], [DofID.Dx, DofID.Dz, DofID.Ry]);
+    d.createBeam2D('b', ['1', '2'], 'm', 'cs');
+    useViewerStore().analysis = 'influence';
+    await nextTick();
+    store.loadCase.createPrescribedDisplacement('2', { [DofID.Dx]: 0, [DofID.Dz]: -1, [DofID.Ry]: 0 });
+    store.solveNow();
+    const base = readEditorModel(store.solver, 'influence');
+    const model = influenceSheet(base, look, useInfluenceScene(false).value!, 48 * store.defoScale, String);
+
+    const [{ fit, scene }] = editorSheet(model, look, [new Set<PlotLayer>(['members', 'N', 'V', 'M'])], {
+      width: 600,
+      maxHeight: 900,
+      padding: 12,
+    });
+    const line = scene.paths.filter((p) => p.group === 'N');
+    const xs = line.flatMap((p) => [...p.d.matchAll(/[ML](-?[\d.]+)/g)].map((m) => Number(m[1])));
+    expect(xs.length).toBeGreaterThan(0);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(fit.width);
+    // the structure itself keeps clear of what reaches past it
+    expect(9 * fit.s + fit.tx).toBeLessThan(fit.width - 12 - 20);
   });
 
   it('are not stretched by what the canvas is, nor are the static results', async () => {

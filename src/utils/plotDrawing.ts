@@ -800,51 +800,97 @@ export const extremeDimensions = (
   return { markup: parts.join(''), height: rows.length * EXTREME_ROW_PX };
 };
 
+/** Where the sizes of the given structure are measured to: its nodes, and the point loads between them */
+const dimensionedPoints = (model: PlotModel, also: readonly Point[]): Point[] => {
+  const nodes = nodeMap(model);
+  const points: Point[] = [...model.nodes, ...also];
+  for (const load of model.loads) {
+    if (load.kind !== 'pointForce' && load.kind !== 'pointMoment') continue;
+    const member = model.members.find((m) => m.id === load.member);
+    if (!member) continue;
+    const f = memberFrame(model, member, nodes);
+    points.push({ x: f.x + f.tx * load.at, z: f.z + f.tz * load.at });
+  }
+  return points;
+};
+
+interface Point {
+  readonly x: number;
+  readonly z: number;
+}
+
+const inOrder = (values: readonly number[]) =>
+  [...values].sort((a, b) => a - b).filter((v, i, all) => i === 0 || v - all[i - 1] > 1e-6);
+
+/** The chain through the places, and the overall length too where it has more than one link */
+const chainOf = (stops: readonly number[]): [number, number][][] => {
+  if (stops.length < 2) return [];
+  const links = stops.slice(1).map((v, i): [number, number] => [stops[i], v]);
+  return links.length > 1 ? [links, [[stops[0], stops[stops.length - 1]]]] : [links];
+};
+
+/** How wide the strip beside a figure is that the heights of the given structure take, px; none for a level one */
+export const heightDimensionsRoom = (model: PlotModel, also: readonly Point[] = []): number => {
+  const rows = chainOf(inOrder(dimensionedPoints(model, also).map((p) => p.z))).length;
+  return rows * EXTREME_ROW_PX;
+};
+
 /**
- * The given structure's sizes along x, as on an exercise sheet: a chain through every node and every
- * point load, and the overall length under it. Under the figure, which is grown by `height` px.
+ * The given structure's sizes, as on an exercise sheet: along x a chain through every node and every
+ * point load, and the overall length under it, below the figure, which is grown by `height` px; and
+ * the same of its heights, in the strip at the figure's right kept for them (see heightDimensionsRoom).
  */
 export const chainDimensions = (
   model: PlotModel,
   fit: Fit,
   look: EditorLook,
-  /** Other places along x to measure to, m */
-  also: readonly number[] = []
+  /** Other places to measure to */
+  also: readonly Point[] = []
 ): { readonly markup: string; readonly height: number } => {
-  const nodes = nodeMap(model);
-  const xs = [...model.nodes.map((n) => n.x), ...also];
-  for (const load of model.loads) {
-    if (load.kind !== 'pointForce' && load.kind !== 'pointMoment') continue;
-    const member = model.members.find((m) => m.id === load.member);
-    if (member) {
-      const f = memberFrame(model, member, nodes);
-      xs.push(f.x + f.tx * load.at);
-    }
-  }
-  const stops = xs.sort((a, b) => a - b).filter((x, i, all) => i === 0 || x - all[i - 1] > 1e-6);
-  if (stops.length < 2) return { markup: '', height: 0 };
+  const points = dimensionedPoints(model, also);
+  const across = chainOf(inOrder(points.map((p) => p.x)));
+  const up = chainOf(inOrder(points.map((p) => p.z)));
   const px = (x: number) => x * fit.s + fit.tx;
-  const rows = [stops.map((x, i) => [stops[i - 1], x]).slice(1)];
-  // The overall length too, where the chain has more than one link
-  if (stops.length > 2) rows.push([[stops[0], stops[stops.length - 1]]]);
-  const parts = rows.flatMap((links, row) =>
+  const py = (z: number) => z * fit.s + fit.ty;
+  const below = across.flatMap((links, row) =>
     links.map(([a, b]) => dimensionMarkup(px(a), px(b), fit.height + EXTREME_ROW_PX * (row + 1) - 6, b - a, look))
   );
-  return { markup: parts.join(''), height: rows.length * EXTREME_ROW_PX };
+  const beside = up.flatMap((links, row) =>
+    links.map(([a, b]) =>
+      dimensionMarkup(py(a), py(b), fit.width - EXTREME_ROW_PX * (up.length - row - 1) - 4, b - a, look, true)
+    )
+  );
+  return { markup: [...below, ...beside].join(''), height: across.length * EXTREME_ROW_PX };
 };
 
-/** A horizontal dimension, px, as plot draws its own: a thin line, oblique stops, the length over it */
-const dimensionMarkup = (a: number, b: number, y: number, metres: number, look: EditorLook): string => {
+/**
+ * A dimension between two places on a line, px, as plot draws its own: a thin line, oblique stops, the
+ * length over it. Level at height `at`, or `upright` at that distance from the left, read from the right.
+ */
+const dimensionMarkup = (a: number, b: number, at: number, metres: number, look: EditorLook, upright = false) => {
   const n = (v: number) => Math.round(v * 100) / 100;
   const length = look.units.length;
   const text = `${formatNumber(metres * length.scale, look.numberFormat)} ${length.symbol}`;
+  const size = look.fontSize - 2;
+  const label = (x: number, y: number, turn: string) =>
+    `<text x="${n(x)}" y="${n(y)}"${turn} text-anchor="middle" font-size="${size}" fill="#616161">${escapeXml(text)}</text>`;
+  const line = (x1: number, y1: number, x2: number, y2: number) =>
+    `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}"/>`;
+  const stop = (v: number) => (upright ? line(at - 3, v + 3, at + 3, v - 3) : line(v - 3, at + 3, v + 3, at - 3));
+  const middle = (a + b) / 2;
+  // Upright, a link too short for its length written along it has it left out: the next would be under it
+  const fits = !upright || Math.abs(b - a) > 0.5 * size * text.length;
   return (
     `<g stroke="#757575" stroke-width="0.75">` +
-    `<line x1="${n(a)}" y1="${y}" x2="${n(b)}" y2="${y}"/>` +
-    `<line x1="${n(a - 3)}" y1="${y + 3}" x2="${n(a + 3)}" y2="${y - 3}"/>` +
-    `<line x1="${n(b - 3)}" y1="${y + 3}" x2="${n(b + 3)}" y2="${y - 3}"/>` +
+    (upright ? line(at, a, at, b) : line(a, at, b, at)) +
+    stop(a) +
+    stop(b) +
     `</g>` +
-    `<text x="${n((a + b) / 2)}" y="${y - 3}" text-anchor="middle" font-size="${look.fontSize - 2}" fill="#616161">${escapeXml(text)}</text>`
+    (!fits
+      ? ''
+      : upright
+        ? label(at - 3, middle, ` transform="rotate(-90 ${n(at - 3)} ${n(middle)})"`)
+        : label(middle, at - 3, ''))
   );
 };
 
@@ -890,33 +936,34 @@ export const copiedPart = (
  * A sheet of figures of one model, as a student draws a homework: the same structure again and
  * again, each figure with its own layers (the loads, then each diagram). Every figure has the same
  * scale and frame, fitted to make room for all of them, so a node is at the same place in each.
- * `box.width` is each figure's; its height follows the structure, up to `box.maxHeight`.
+ * `paper.width` is each figure's; its height follows the structure, up to `paper.maxHeight`.
  */
 export const editorSheet = (
   model: EditorModel,
   look: EditorLook,
   figures: readonly ReadonlySet<PlotLayer>[],
-  box: { readonly width: number; readonly maxHeight: number; readonly padding: number },
-  diagramScale?: DiagramScales
+  paper: { readonly width: number; readonly maxHeight: number; readonly padding: number },
+  diagramScale?: DiagramScales,
+  /** px kept at each figure's right for what the caller writes there */
+  aside = 0
 ): EditorFigure[] => {
+  const box = { ...paper, width: paper.width - aside };
   const all = new Set<PlotLayer>(figures.flatMap((layers) => [...layers]));
   // Laid out by plot, which sees its own part of the model alone: the loads beside it stand in for
-  // themselves on their whole members, as tall as they are, and round what is added there is room for it
+  // themselves on their whole members, as tall as they are
   const own: PlotModel = {
     ...model,
     loads: [...model.loads, ...(model.asides ?? []).flatMap((aside) => aside.model.loads)],
   };
-  const room = model.extra ? look.resultsScalePx + 2 * look.fontSize : 0;
-  const wide = layoutStructure(own, editorSceneOptions(look, all, 1, diagramScale), {
-    // above and below alone: to the sides the structure may go as far as without it
-    width: box.width + 2 * room,
-    maxHeight: box.maxHeight,
-    padding: box.padding + room,
-    fontSize: look.fontSize,
-  }).fit;
-  const laid = { ...wide, width: box.width, tx: wide.tx - room };
+  const laid = model.extra
+    ? // Added to, it is measured whole, in every figure: what is added may reach to any side
+      fitScene(
+        figures.flatMap((layers) => buildEditorScene(model, editorSceneOptions(look, layers, 1, diagramScale))),
+        { width: box.width, maxHeight: box.maxHeight, padding: box.padding, fontSize: look.fontSize }
+      )
+    : layoutStructure(own, editorSceneOptions(look, all, 1, diagramScale), { ...box, fontSize: look.fontSize }).fit;
   // A model with no extent lays out at no size (or at no finite one): fitted as the editor fits it
-  const fit =
+  const drawn =
     Number.isFinite(laid.s) && Number.isFinite(laid.height) && laid.height > 0
       ? laid
       : editorFit(
@@ -926,7 +973,8 @@ export const editorSheet = (
           { width: box.width, height: box.maxHeight, padding: box.padding },
           { diagramScale }
         );
-  return figures.map((layers) => ({ fit, scene: editorScene(model, look, layers, fit, diagramScale, fit) }));
+  const fit = { ...drawn, width: paper.width };
+  return figures.map((layers) => ({ fit, scene: editorScene(model, look, layers, fit, diagramScale, drawn) }));
 };
 
 /* ── Previews of one node or member, as the dialogs show what they edit ─────────────────────── */

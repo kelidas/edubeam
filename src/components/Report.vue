@@ -16,6 +16,7 @@ import {
   editorFigureSvg,
   editorScene,
   chainDimensions,
+  heightDimensionsRoom,
   editorSheet,
   extremeDimensions,
   guideMarkup,
@@ -184,6 +185,11 @@ const paper = computed(() => {
 /** The narrowest a figure side by side with others gets, px */
 const ROW_MIN_WIDTH = 300;
 
+/** Where a dislocation is, the sizes are measured to as to a point load */
+const alsoMeasured = () => (influence.value ? dislocationPlaces(projectStore.loadCase) : []);
+/** What every figure keeps at its right, for the heights written in the loads' figure: all share one frame */
+const asideOf = (m: EditorModel) => (shown.value.includes('loads') ? heightDimensionsRoom(m, alsoMeasured()) : 0);
+
 /** A row of dimensions under a figure, px (see chainDimensions, extremeDimensions) */
 const STRIP_ROW = 18;
 /**
@@ -232,7 +238,8 @@ const box = computed(() => {
   const all = new Set(shown.value.flatMap((f) => [...layersOf(f)]));
   // Measured as the sheet lays them out, labels and all
   const scaleAt = (maxHeight: number) =>
-    editorSheet(m, look.value, [all], { width: each, maxHeight, padding: 12 }, diagramScales.value)[0].fit.s;
+    editorSheet(m, look.value, [all], { width: each, maxHeight, padding: 12 }, diagramScales.value, asideOf(m))[0].fit
+      .s;
   // Alone, no taller than wide
   const alone = Math.min(heightFor(1), each);
   const full = scaleAt(alone);
@@ -275,7 +282,8 @@ const drawFigures = (m: EditorModel, width: number, maxHeight: number): DrawnFig
     look.value,
     wanted.map(layersOf),
     { width, maxHeight, padding: 12 },
-    diagramScales.value
+    diagramScales.value,
+    asideOf(m)
   );
   const made = new Map(
     wanted.map((f, i) => {
@@ -283,12 +291,7 @@ const drawFigures = (m: EditorModel, width: number, maxHeight: number): DrawnFig
       // strip of their own, so they take nothing from the frame every figure shares
       const extremes =
         f === 'loads'
-          ? chainDimensions(
-              m,
-              drawn[i].fit,
-              look.value,
-              influence.value ? dislocationPlaces(projectStore.loadCase) : []
-            )
+          ? chainDimensions(m, drawn[i].fit, look.value, alsoMeasured())
           : f === 'V' || f === 'M'
             ? extremeDimensions(m, drawn[i].fit, look.value)
             : null;

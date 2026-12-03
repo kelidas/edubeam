@@ -29,12 +29,12 @@ const at = (element: Beam2D, x: number) => {
   return { x: start[0] + (geo.dx / geo.l) * x, z: start[2] + (geo.dz / geo.l) * x };
 };
 
-/** Where along x the sections released are, m */
-export const dislocationPlaces = (loadCase: LoadCase): number[] =>
+/** Where the sections released are, m */
+export const dislocationPlaces = (loadCase: LoadCase): { x: number; z: number }[] =>
   loadCase.elementLoadList.flatMap((load) => {
     const element = load.domain.elements.get(load.target) as Beam2D | undefined;
     return load instanceof BeamConcentratedDeformation && load.active !== false && element
-      ? [at(element, load.values[3]).x]
+      ? [at(element, load.values[3])]
       : [];
   });
 
