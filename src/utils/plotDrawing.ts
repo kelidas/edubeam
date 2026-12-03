@@ -38,6 +38,7 @@ import {
   resolveScene,
   project,
   sceneSvg,
+  supportPlacement,
   RESULT_LAYERS,
   type Anchor,
   type Fit,
@@ -260,9 +261,44 @@ const amongOthers = ({ model, among }: LoadAside): PlotModel => ({
   loads: [...among.map((load) => ({ ...load, source: OTHER })), ...model.loads],
 });
 
+/** A clamp turned by its member rather than by its own axes, which its reactions are along */
+const turnedClamp = (model: PlotModel, node: PlotNode): boolean => {
+  const { kind, rotation } = supportPlacement(model, node);
+  return kind === 'fixed' && Math.abs(Math.sin(2 * ((rotation * Math.PI) / 180 - node.angle))) > 1e-6;
+};
+
+/**
+ * What plot builds of the structure. It draws a reaction along its support's symbol wherever the two
+ * are near, and a clamp's symbol stands across its member: a force along x or z came out along the
+ * member, or both on one line. Such a clamp's reactions are built as a pin's, whose symbol keeps to the axes.
+ */
+const buildStructure = (model: PlotModel, options: StructureSceneOptions): SceneItem[] => {
+  const { results } = model;
+  if (!results || !options.layers.has('reactions')) return buildStructureScene(model, options);
+
+  const turned = new Set(model.nodes.filter((node) => turnedClamp(model, node)).map((node) => node.id));
+  if (turned.size === 0) return buildStructureScene(model, options);
+
+  const reactionsOf = (kept: (node: string) => boolean) => ({
+    ...results,
+    reactions: results.reactions.filter((r) => kept(r.node)),
+  });
+  const pinned: PlotModel = {
+    ...model,
+    nodes: model.nodes.map((n) => (turned.has(n.id) ? { ...n, fixity: { dx: true, dz: true, ry: false } } : n)),
+    results: reactionsOf((node) => turned.has(node)),
+  };
+  return [
+    ...buildStructureScene({ ...model, results: reactionsOf((node) => !turned.has(node)) }, options),
+    ...buildStructureScene(pinned, { ...options, layers: new Set<PlotLayer>(['reactions']) }).filter(
+      (item) => item.group === 'reactions'
+    ),
+  ];
+};
+
 /** What plot builds of the model, and the loads beside it */
 export const buildEditorScene = (model: EditorModel, options: StructureSceneOptions): SceneItem[] => {
-  const items = [...buildStructureScene(model, options), ...(model.extra?.(options) ?? [])];
+  const items = [...buildStructure(model, options), ...(model.extra?.(options) ?? [])];
   if (!model.asides || !options.layers.has('loads')) return items;
 
   const loads = { ...options, layers: new Set<PlotLayer>(['loads']) };
