@@ -58,6 +58,7 @@ import {
 } from '@edubeam/plot';
 import type { DiagramStyle } from '@/utils/diagramStyle';
 import { elementBreaks } from '@/utils/elementSampling';
+import { reachAlong, standsOut, type ScreenPoint } from '@/utils/loadReach';
 import { formatResultAsText } from '@/utils/numberDisplay';
 
 /**
@@ -296,22 +297,161 @@ const buildStructure = (model: PlotModel, options: StructureSceneOptions): Scene
   ];
 };
 
+type ForceLoad = Extract<PlotLoad, { kind: 'nodalForce' | 'pointForce' }>;
+const isForce = (load: PlotLoad): load is ForceLoad => load.kind === 'nodalForce' || load.kind === 'pointForce';
+
+/** The area a distributed load is drawn over, on its member */
+interface Band {
+  readonly member: string;
+  readonly area: readonly Anchor[];
+}
+
+const bandsOf = (items: readonly SceneItem[], loads: readonly PlotLoad[]): Band[] => {
+  const members = new Map(loads.flatMap((l) => (l.kind === 'distributed' && l.source ? [[l.source, l.member]] : [])));
+  return items.flatMap((item) => {
+    const member = item.entity === undefined ? undefined : members.get(item.entity);
+    if (item.kind !== 'path' || !item.hitArea || member === undefined) return [];
+    return [{ member, area: item.segments.flatMap((segment) => ('p' in segment ? [segment.p] : [])) }];
+  });
+};
+
+/** Below this the fit is only measuring, and lengths along the model mean nothing beside the symbols */
+const MEASURED_SCALE = 50;
+
+/** How far a force's arrow is moved to stand on the bands it would be drawn among, px */
+const pastBands = (
+  model: PlotModel,
+  force: ForceLoad,
+  arrow: readonly SceneItem[],
+  bands: readonly Band[],
+  optionsScale: number
+): ScreenPoint => {
+  const none = { x: 0, y: 0 };
+  const scale = Math.max(optionsScale, MEASURED_SCALE);
+  const nodes = nodeMap(model);
+  const members = model.members.filter((m) =>
+    force.kind === 'pointForce' ? m.id === force.member : m.start === force.node || m.end === force.node
+  );
+  const shaft = arrow.find((item) => item.kind === 'path' && item.segments.length === 2);
+  if (shaft?.kind !== 'path') return none;
+
+  const [from, to] = shaft.segments.flatMap((segment) => ('p' in segment ? [segment.p] : []));
+  if (!from || !to) return none;
+  // The side of the point it acts at that it is drawn on, which is where it goes further
+  const x = from.dx + to.dx;
+  const y = from.dy + to.dy;
+  const length = Math.hypot(x, y);
+  if (!(length > 0)) return none;
+  const out = { x: x / length, y: y / length };
+
+  const inTheWay = members.flatMap((member) => {
+    const frame = memberFrame(model, member, nodes);
+    if (!standsOut(out, { x: frame.tx, y: frame.tz })) return [];
+    return bands
+      .filter((band) => band.member === member.id)
+      .map(({ area }) => area.map((p) => ({ x: p.x * scale + p.dx, y: p.z * scale + p.dy })));
+  });
+  const reach = reachAlong({ x: from.x * scale, y: from.z * scale }, out, inTheWay);
+  return { x: out.x * reach, y: out.y * reach };
+};
+
+const movedAnchor = (a: Anchor, by: ScreenPoint): Anchor => ({ ...a, dx: a.dx + by.x, dy: a.dy + by.y });
+
+const moved = (item: SceneItem, by: ScreenPoint): SceneItem => {
+  if (by.x === 0 && by.y === 0) return item;
+  if (item.kind === 'path') {
+    const segments = item.segments.map((segment): typeof segment => {
+      switch (segment.op) {
+        case 'Z':
+          return segment;
+        case 'C':
+          return {
+            ...segment,
+            c1: movedAnchor(segment.c1, by),
+            c2: movedAnchor(segment.c2, by),
+            p: movedAnchor(segment.p, by),
+          };
+        case 'A':
+          return { ...segment, center: movedAnchor(segment.center, by), p: movedAnchor(segment.p, by) };
+        default:
+          return { ...segment, p: movedAnchor(segment.p, by) };
+      }
+    });
+    return { ...item, segments };
+  }
+  const at = movedAnchor(item.at, by);
+  if (item.kind === 'circle') return { ...item, at };
+  return {
+    ...item,
+    at,
+    alternatives: item.alternatives?.map((place) => ({ ...place, at: movedAnchor(place.at, by) })),
+  };
+};
+
+/**
+ * The loads' items with the forces past the bands: plot draws a force right at its point, where a
+ * distributed load over it hides it. The forces are built on their own, a load's own moment sharing its name.
+ */
+const withForcesPast = (
+  items: readonly SceneItem[],
+  model: PlotModel,
+  bands: readonly Band[],
+  options: StructureSceneOptions
+): SceneItem[] => {
+  const forces = model.loads.filter(isForce);
+  if (forces.length === 0 || bands.length === 0) return [...items];
+
+  const loadItems = (loads: readonly PlotLoad[]) =>
+    buildStructureScene({ ...model, loads }, { ...options, layers: new Set<PlotLayer>(['loads']) }).filter(
+      (item) => item.group === 'loads'
+    );
+  const arrows = loadItems(forces.map((force, i) => ({ ...force, source: `force:${i}` })));
+  const placed = forces.flatMap((force, i) => {
+    const own = arrows.filter((item) => item.entity === `force:${i}`);
+    const by = pastBands(model, force, own, bands, options.scale);
+    return own.map((item) => ({ ...moved(item, by), entity: force.source }));
+  });
+
+  const others = items.filter((item) => item.group !== 'loads');
+  const first = items.findIndex((item) => item.group === 'loads');
+  const at = first === -1 ? others.length : first;
+  return [
+    ...others.slice(0, at),
+    ...loadItems(model.loads.filter((load) => !isForce(load))),
+    ...placed,
+    ...others.slice(at),
+  ];
+};
+
 /** What plot builds of the model, and the loads beside it */
 export const buildEditorScene = (model: EditorModel, options: StructureSceneOptions): SceneItem[] => {
-  const items = [...buildStructure(model, options), ...(model.extra?.(options) ?? [])];
-  if (!model.asides || !options.layers.has('loads')) return items;
+  const own = buildStructure(model, options);
+  const extra = model.extra?.(options) ?? [];
+  if (!options.layers.has('loads')) return [...own, ...extra];
 
   const loads = { ...options, layers: new Set<PlotLayer>(['loads']) };
-  return [
-    ...items,
-    ...model.asides.flatMap((aside) =>
-      buildStructureScene(amongOthers(aside), loads)
-        .filter((item) => item.group === 'loads' && item.entity !== OTHER)
-        .map((item): SceneItem => {
-          if (!aside.off) return item;
-          return item.kind === 'path' ? { ...item, opacity: OFF_OPACITY } : { ...item, tone: 'muted' };
-        })
+  const beside = (model.asides ?? []).map((aside) => ({
+    aside,
+    items: buildStructureScene(amongOthers(aside), loads).filter(
+      (item) => item.group === 'loads' && item.entity !== OTHER
     ),
+  }));
+  const bands = [
+    ...bandsOf(own, model.loads),
+    ...beside.flatMap(({ aside, items }) => bandsOf(items, aside.model.loads)),
+  ];
+  return [
+    ...withForcesPast(own, model, bands, options),
+    ...extra,
+    ...beside.flatMap(({ aside, items }) => {
+      const force = aside.model.loads.find(isForce);
+      const by = force ? pastBands(aside.model, force, items, bands, options.scale) : { x: 0, y: 0 };
+      return items.map((item): SceneItem => {
+        const placed = moved(item, by);
+        if (!aside.off) return placed;
+        return placed.kind === 'path' ? { ...placed, opacity: OFF_OPACITY } : { ...placed, tone: 'muted' };
+      });
+    }),
   ];
 };
 

@@ -8,6 +8,7 @@ import { elementEquilibrium } from '../utils/elementEquilibrium';
 import { substitutedValue, type ShownSum, type ShownTerm } from '../utils/equilibriumSums';
 import { equilibriumMode as mode } from '../utils/nodeEquilibrium';
 import { resultScales, withoutRoundOff } from '../utils/exportResults';
+import { reachAlong, standsOut } from '@/utils/loadReach';
 import { EDITOR_SIZES } from '../utils/plotDrawing';
 import { themedColors, useThemeName } from '../utils/theme';
 import EquilibriumSums from './EquilibriumSums.vue';
@@ -287,7 +288,9 @@ const bands = computed(() => {
               { key: 'qb', label: loadLabel(to, shape.to, away, 8), text: show(Math.abs(qb), 'intensity') },
             ];
 
-        return [{ key: `d${s}${i}`, line: { from, to }, arrows: [], heads, outline: '', fill: '', texts }];
+        return [
+          { key: `d${s}${i}`, line: { from, to }, arrows: [], heads, outline: '', fill: '', texts, area: [from, to] },
+        ];
       }
 
       const arrows = [];
@@ -322,15 +325,23 @@ const bands = computed(() => {
         tails.push(arrow.from);
       }
 
-      const outline = [baseA, ...tails, baseB].map((p) => `${p.x},${p.y}`).join(' ');
+      const area = [baseA, ...tails, baseB];
+      const outline = area.map((p) => `${p.x},${p.y}`).join(' ');
       const fill = outline;
       // Past the tails, which at a zero end are on the load's own line
       const past = (q: number): Vec => {
         const sign = -Math.sign(q || larger);
         return { x: axis.x * sign, y: axis.y * sign };
       };
-      // a third of the way along rather than in the middle, where a point load usually sits
-      const third = Math.round((tails.length - 1) * 0.3);
+      // a third of the way along rather than in the middle, where a point load usually sits, or where none does
+      const places = [0.3, 0.7, 0.15, 0.85].map((share) => Math.round((tails.length - 1) * share));
+      const clearOf = (k: number) => {
+        const x = shape.from + ((shape.to - shape.from) * k) / (tails.length - 1);
+        return shapes.value.every(
+          (other) => other.kind !== 'point' || (Math.abs(other.at - x) / length.value) * 2 * HALF > 24
+        );
+      };
+      const third = places.find(clearOf) ?? places[0];
       const middleTail = tails[third];
       const texts: Text[] = uniform
         ? [
@@ -353,13 +364,17 @@ const bands = computed(() => {
             },
           ];
 
-      return [{ key: `d${s}${i}`, line: null, arrows, heads: [], outline, fill, texts }];
+      return [{ key: `d${s}${i}`, line: null, arrows, heads: [], outline, fill, texts, area }];
     });
   });
 });
 
-const pointLoads = computed(() =>
-  shapes.value.flatMap((shape, s) => {
+/** A force stands on the loads drawn along the element where it acts, and on the forces already there */
+const pointLoads = computed(() => {
+  const areas = bands.value.map((b) => b.area);
+  const standing: { at: number; direction: Vec }[] = [];
+
+  return shapes.value.flatMap((shape, s) => {
     if (shape.kind !== 'point') return [];
 
     const at = pointAt(shape.at);
@@ -368,7 +383,18 @@ const pointLoads = computed(() =>
 
       const direction = { x: directions.value[i].x * Math.sign(value), y: directions.value[i].y * Math.sign(value) };
 
-      return [{ key: `p${s}${i}`, ...forceArrow(at, direction, ARROW, true), text: show(Math.abs(value), 'force') }];
+      const out = { x: -direction.x, y: -direction.y };
+      const reach = standsOut(out, along.value) ? reachAlong(at, out, areas) : 0;
+      const under = standing.filter(
+        (f) =>
+          Math.abs(f.at - shape.at) <= 1e-9 * length.value &&
+          f.direction.x * direction.x + f.direction.y * direction.y > 0.9
+      ).length;
+      standing.push({ at: shape.at, direction });
+      const off = (reach > 0 ? reach + 3 : 0) + under * (ARROW + LABEL_ROOM);
+      const tip = { x: at.x + out.x * off, y: at.y + out.y * off };
+
+      return [{ key: `p${s}${i}`, ...forceArrow(tip, direction, ARROW, true), text: show(Math.abs(value), 'force') }];
     });
     const arcs =
       Math.abs(shape.m) > 0
@@ -384,8 +410,8 @@ const pointLoads = computed(() =>
         : [];
 
     return [{ key: `p${s}`, arrows, arcs }];
-  })
-);
+  });
+});
 
 /**
  * A node's label as the drawing writes it: in a circle up and to the left of the node, the circle
