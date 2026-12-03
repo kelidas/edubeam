@@ -101,6 +101,8 @@ interface LoadAside {
   readonly model: PlotModel;
   /** The loads already drawn where it is, which it stands clear of as it would in one model with them */
   readonly among: readonly PlotLoad[];
+  /** Over part of its member alone, which its nodes are the ends of */
+  readonly part: boolean;
   /** Switched off: drawn faintly, as it counts for nothing. */
   readonly off: boolean;
 }
@@ -152,7 +154,7 @@ export const withPreviewed = (model: PlotModel, load: BeamElementLoad): EditorMo
 
   const asides = model.loads.flatMap((own) => {
     const part = overPart(model, own, load);
-    return part ? [{ model: part, among: [], off: false }] : [];
+    return part ? [{ model: part, among: [], part: true, off: false }] : [];
   });
   return { ...model, loads: [], asides };
 };
@@ -189,7 +191,12 @@ const withAsides = (model: PlotModel, lc: LoadCase): EditorModel => {
       .slice(0, i)
       .filter((b) => Math.min(b.span[1], span[1]) - Math.max(b.span[0], span[0]) > 1e-9)
       .map((b) => b.load);
-    return { model: alone, among: [...own, ...earlier].filter((other) => shares(other, load)), off };
+    return {
+      model: alone,
+      among: [...own, ...earlier].filter((other) => shares(other, load)),
+      part: span !== WHOLE,
+      off,
+    };
   });
   return { ...model, loads: own, asides };
 };
@@ -829,10 +836,11 @@ export const extremeDimensions = (
   return { markup: parts.join(''), height: rows.length * EXTREME_ROW_PX };
 };
 
-/** Where the sizes of the given structure are measured to: its nodes, and the point loads between them */
-const dimensionedPoints = (model: PlotModel, also: readonly Point[]): Point[] => {
+/** Where the sizes of the given structure are measured to: its nodes, the point loads, and the ends of loads over part of a member */
+const dimensionedPoints = (model: EditorModel, also: readonly Point[]): Point[] => {
   const nodes = nodeMap(model);
-  const points: Point[] = [...model.nodes, ...also];
+  const parts = (model.asides ?? []).filter((aside) => aside.part && !aside.off);
+  const points: Point[] = [...model.nodes, ...also, ...parts.flatMap((aside) => aside.model.nodes)];
   for (const load of model.loads) {
     if (load.kind !== 'pointForce' && load.kind !== 'pointMoment') continue;
     const member = model.members.find((m) => m.id === load.member);
@@ -859,7 +867,7 @@ const chainOf = (stops: readonly number[]): [number, number][][] => {
 };
 
 /** How wide the strip beside a figure is that the heights of the given structure take, px; none for a level one */
-export const heightDimensionsRoom = (model: PlotModel, also: readonly Point[] = []): number => {
+export const heightDimensionsRoom = (model: EditorModel, also: readonly Point[] = []): number => {
   const rows = chainOf(inOrder(dimensionedPoints(model, also).map((p) => p.z))).length;
   return rows * EXTREME_ROW_PX;
 };
@@ -870,7 +878,7 @@ export const heightDimensionsRoom = (model: PlotModel, also: readonly Point[] = 
  * the same of its heights, right of what is painted, for which there is a strip (see heightDimensionsRoom).
  */
 export const chainDimensions = (
-  model: PlotModel,
+  model: EditorModel,
   fit: Fit,
   look: EditorLook,
   /** Other places to measure to */
