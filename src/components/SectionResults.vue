@@ -5,6 +5,7 @@ import { useProjectStore } from '../store/project';
 import { useAppStore } from '../store/app';
 import { MEASURED_AT, widthOf } from '../utils/labelWidth';
 import { formatResultAsText } from '../utils/numberDisplay';
+import { isLengthOrdinate } from '../utils/influenceLine';
 import { extremesOf, type SectionQuantity, type SectionResult } from '../utils/sectionResults';
 import {
   chainJumpsOf,
@@ -50,7 +51,27 @@ const step = computed({
 });
 
 /** Which quantity the diagram draws. The table shows them all regardless. */
-const drawn = ref<SectionQuantity>('my');
+const drawn = ref<Quantity['key']>('my');
+
+/** What the open case is the influence line of, when it is of one thing: η is then read too. */
+const influence = computed(() => (appStore.workspace === 'influence' ? projectStore.influenceLine : null));
+const hasEta = computed(() => influence.value !== null);
+watch(hasEta, (has) => {
+  if (!has && drawn.value === 'eta') drawn.value = 'w';
+});
+
+type Section = SectionResult & { eta: number };
+
+/** The ordinate with a section: its downward movement over the size of the one imposed. */
+const withEta = (section: SectionResult): Section => {
+  const parts = chain.value?.parts ?? [];
+  if (!influence.value || parts.length === 0) return { ...section, eta: 0 };
+
+  const geo = parts[0].element.computeGeo();
+  const turn = parts[0].reversed ? -1 : 1;
+  const down = (turn * (section.u * geo.dz + section.w * geo.dx)) / geo.l;
+  return { ...section, eta: down / influence.value.divisor };
+};
 
 const element = computed(() => {
   const found = projectStore.solver.domain.elements.get(props.label);
@@ -100,21 +121,28 @@ const solved = computed(() => usable.value && loadCase.value?.solved === true);
 
 const length = computed(() => chain.value?.length ?? 0);
 
-const sections = computed<SectionResult[]>(() =>
-  solved.value ? chainResultsAlong(chain.value!, loadCase.value, divisions.value) : []
+const sections = computed<Section[]>(() =>
+  solved.value ? chainResultsAlong(chain.value!, loadCase.value, divisions.value).map(withEta) : []
 );
 
 /** The one section asked for, if any. It is clamped onto the element, so it is always a real one. */
-const asked = computed<SectionResult | null>(() => {
+const asked = computed<Section | null>(() => {
   if (!solved.value || position.value === null || !Number.isFinite(position.value)) return null;
 
-  return chainResultsAt(chain.value!, loadCase.value, appStore.convertInverseLength(position.value));
+  return withEta(chainResultsAt(chain.value!, loadCase.value, appStore.convertInverseLength(position.value)));
 });
 
-const extremes = computed(() => extremesOf(sections.value));
+const extremes = computed<Record<Quantity['key'], number>>(() => {
+  let eta = -1;
+  sections.value.forEach((section, i) => {
+    if (Math.abs(section.eta) > (eta < 0 ? 0 : Math.abs(sections.value[eta].eta))) eta = i;
+  });
+
+  return { ...extremesOf(sections.value), eta };
+});
 
 interface Quantity {
-  key: SectionQuantity;
+  key: SectionQuantity | 'eta';
   /** Written out, for the table copied to the clipboard. */
   name: string;
   /** The same name with its subscript, for the screen. */
@@ -163,10 +191,23 @@ const quantities = computed<Quantity[]>(() => {
       convert: across(appStore.convertLength),
     },
     { key: 'phi', name: 'φ', label: 'φ', unit: 'rad', convert: (value: number) => value },
+    ...(influence.value
+      ? [
+          isLengthOrdinate(influence.value.quantity)
+            ? {
+                key: 'eta' as const,
+                name: 'η',
+                label: 'η',
+                unit: appStore.units.Length,
+                convert: appStore.convertLength,
+              }
+            : { key: 'eta' as const, name: 'η', label: 'η', unit: '–', convert: (value: number) => value },
+        ]
+      : []),
   ];
 });
 
-const quantityOf = (key: SectionQuantity) => quantities.value.find((q) => q.key === key)!;
+const quantityOf = (key: Quantity['key']) => quantities.value.find((q) => q.key === key)!;
 
 /**
  * The nodes along what is read, named - the two ends of an element, and every joint of a run.
@@ -186,13 +227,13 @@ const ends = computed(() => chain.value?.nodes ?? []);
  * The test is relative to the largest value of the same quantity, so a genuinely small result -
  * an axial shortening of a micrometre next to a millimetre of deflection - is left alone.
  */
-const clean = (value: number, key?: SectionQuantity) => {
+const clean = (value: number, key?: Quantity['key']) => {
   if (key && Math.abs(value) < 1e-9 * (peaks.value[key] || 0)) return 0;
 
   return Object.is(value, -0) ? 0 : value;
 };
 
-const show = (value: number, key?: SectionQuantity) => appStore.formatResultText(clean(value, key));
+const show = (value: number, key?: Quantity['key']) => appStore.formatResultText(clean(value, key));
 
 /**
  * Positions along the element, which are read differently from the results beside them: a section
@@ -209,15 +250,15 @@ const diagramFormatter = computed(
     })
 );
 
-const showBriefly = (value: number, key?: SectionQuantity) =>
+const showBriefly = (value: number, key?: Quantity['key']) =>
   formatResultAsText(clean(value, key), appStore.numberStyle, diagramFormatter.value);
 
 /** The largest of each quantity across the sections shown, which is what the bars are drawn to. */
-const largest = computed<Record<SectionQuantity, number>>(() => {
-  const found = {} as Record<SectionQuantity, number>;
+const largest = computed<Record<Quantity['key'], number>>(() => {
+  const found = {} as Record<Quantity['key'], number>;
 
   for (const { key } of quantities.value) {
-    found[key] = sections.value.reduce((max, section) => Math.max(max, Math.abs(section[key])), 0);
+    found[key] = sections.value.reduce((max: number, section: Section) => Math.max(max, Math.abs(section[key])), 0);
   }
 
   return found;
@@ -227,11 +268,11 @@ const largest = computed<Record<SectionQuantity, number>>(() => {
  * The same, over the finely sampled curve rather than the table: what counts as noise should not
  * change when the division count does.
  */
-const peaks = computed<Record<SectionQuantity, number>>(() => {
-  const found = {} as Record<SectionQuantity, number>;
+const peaks = computed<Record<Quantity['key'], number>>(() => {
+  const found = {} as Record<Quantity['key'], number>;
 
   for (const { key } of quantities.value) {
-    found[key] = curve.value.reduce((max, section) => Math.max(max, Math.abs(section[key])), 0);
+    found[key] = curve.value.reduce((max: number, section: Section) => Math.max(max, Math.abs(section[key])), 0);
   }
 
   return found;
@@ -245,7 +286,7 @@ const peaks = computed<Record<SectionQuantity, number>>(() => {
  * the number rather than as the cell's background, because the app paints table rows with an
  * `!important` background of its own, which would take any background image with it.
  */
-const bar = (section: SectionResult, key: SectionQuantity) => {
+const bar = (section: Section, key: Quantity['key']) => {
   const max = largest.value[key];
   const ratio = max ? section[key] / max : 0;
   const half = 50 * Math.abs(ratio);
@@ -361,11 +402,16 @@ const atX = (x: number) =>
  * chords whenever few sections were asked for.
  */
 const curve = computed(() =>
-  solved.value ? chainResultsAlong(chain.value!, loadCase.value, 100 * (chain.value?.parts.length ?? 1)) : []
+  solved.value
+    ? chainResultsAlong(chain.value!, loadCase.value, 100 * (chain.value?.parts.length ?? 1)).map(withEta)
+    : []
 );
 
 /** 1 where a positive value is drawn below the axis, -1 where above it. */
-const downward = computed(() => (drawn.value === 'n' || drawn.value === 'vz' ? -1 : 1));
+const downward = computed(() => {
+  if (drawn.value === 'eta') return influence.value?.quantity === 'M' ? 1 : -1;
+  return drawn.value === 'n' || drawn.value === 'vz' ? -1 : 1;
+});
 
 const scale = computed(() => {
   const peak = curve.value.reduce((max, section) => Math.max(max, Math.abs(section[drawn.value])), 0);
@@ -402,11 +448,18 @@ const marks = computed(() =>
  * the beam anyone wants a number from. Marking it is only half of it - the pointer stops there too,
  * so the exact value can be read in the row above.
  */
-const turns = computed(() => (solved.value ? chainStationaryPoints(chain.value!, loadCase.value, drawn.value) : []));
+const turns = computed(() => {
+  if (!solved.value) return [];
+  if (drawn.value !== 'eta') return chainStationaryPoints(chain.value!, loadCase.value, drawn.value);
+
+  // on a level beam the ordinate is the deflection over a number, and turns where that does
+  const geo = chain.value!.parts[0].element.computeGeo();
+  return Math.abs(geo.dz) < 1e-9 * geo.l ? chainStationaryPoints(chain.value!, loadCase.value, 'w') : [];
+});
 
 const turningMarks = computed(() =>
   turns.value.map((x) => {
-    const section = chainResultsAt(chain.value!, loadCase.value, x);
+    const section = withEta(chainResultsAt(chain.value!, loadCase.value, x));
 
     return {
       x: atX(x),
@@ -424,8 +477,16 @@ const turningMarks = computed(() =>
  * moment diagram its distance is an ordinary place on the beam - and writing two numbers there,
  * ahead of everything else and at the cost of a neighbour, says a jump is there when none is.
  */
-const stepsHere = (at: number) =>
-  solved.value && chainJumpsOf(chain.value!, loadCase.value, drawn.value).some((jump) => Math.abs(jump - at) < 1e-6);
+const stepsHere = (at: number) => {
+  if (!solved.value) return false;
+
+  if (drawn.value === 'eta') {
+    const pair = sections.value.filter((s) => s.side && Math.abs(s.x - at) < 1e-6).map((s) => s.eta);
+    return pair.length === 2 && Math.abs(pair[0] - pair[1]) > 1e-5 * (peaks.value.eta || 1);
+  }
+
+  return chainJumpsOf(chain.value!, loadCase.value, drawn.value).some((jump) => Math.abs(jump - at) < 1e-6);
+};
 
 /**
  * Everything written on the diagram, in the order it earns its place.

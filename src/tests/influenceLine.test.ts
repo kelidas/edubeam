@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { Beam2D, DofID, LinearStaticSolver, type LoadCase } from '@edubeam/fem';
+import {
+  influenceAt,
+  influenceDirection,
+  influenceSource,
+  labelPositions,
+  largestOrdinate,
+  type InfluenceSource,
+} from '@/utils/influenceLine';
+import { DEFAULT_DIAGRAM_STYLE } from '@/utils/diagramStyle';
+
+const S = 0.7;
+
+/** A statically indeterminate frame: a column, an inclined beam, a level one, a turned support. */
+const frame = () => {
+  const solver = new LinearStaticSolver();
+  const d = solver.domain;
+  d.createNode('1', [0, 0, 4], [DofID.Dx, DofID.Dz, DofID.Ry]);
+  d.createNode('2', [0, 0, 0], []);
+  d.createNode('3', [4, 0, -2], []);
+  d.createNode('4', [9, 0, -2], [DofID.Dz]);
+  // drawn right to left, so its own axes point the other way round
+  d.createNode('5', [12, 0, -2], [DofID.Dx, DofID.Dz]);
+  d.nodes.get('4')!.updateLcs({ locx: [S, 0, Math.sqrt(1 - S * S)], locy: [0, 1, 0] });
+  d.createMaterial('m', { e: 30e6, g: 12e6, alpha: 1e-5, d: 0 });
+  d.createCrossSection('c', { a: 0.2, iy: 0.02, iz: 0.02, dyz: 0, h: 1, k: 0.8, j: 1 });
+  d.createBeam2D('a', ['1', '2'], 'm', 'c');
+  d.createBeam2D('b', ['2', '3'], 'm', 'c');
+  d.createBeam2D('c', ['3', '4'], 'm', 'c');
+  d.createBeam2D('d', ['5', '4'], 'm', 'c', [false, true]);
+  return solver;
+};
+
+const line = (solver: LinearStaticSolver, impose: (lc: LoadCase) => void) => {
+  const lc = solver.loadCases[0];
+  impose(lc);
+  solver.solve();
+  const source = influenceSource(lc) as InfluenceSource;
+  expect(source).toBeTypeOf('object');
+  return (label: string, x: number) =>
+    influenceAt(solver.domain.getElement(label) as Beam2D, solver.loadCases[0], source, x);
+};
+
+/** What the quantity really is under a unit force, moved to each of these places in turn. */
+const places: [string, number][] = ['a', 'b', 'c', 'd'].flatMap((l) =>
+  [0.3, 1.1, 2.2, 2.9].map((x) => [l, x] as never)
+);
+
+const compare = (impose: (lc: LoadCase) => void, read: (solver: LinearStaticSolver, lc: LoadCase) => number) => {
+  const eta = line(frame(), impose);
+  let largest = 0;
+  for (const [label, x] of places) {
+    const loaded = frame();
+    loaded.loadCases[0].createBeamConcentratedLoad(label, [0, 1, 0, x], false);
+    loaded.solve();
+    const real = read(loaded, loaded.loadCases[0]);
+    largest = Math.max(largest, Math.abs(real));
+    expect(eta(label, x), `${label} at ${x}`).toBeCloseTo(real, 6);
+  }
+  // a line of zeros would agree with anything
+  expect(largest).toBeGreaterThan(0.01);
+};
+
+const at = (label: string, x: number) => (solver: LinearStaticSolver, lc: LoadCase) => {
+  const el = solver.domain.getElement(label) as Beam2D;
+  return {
+    N: el.computeNormalForceAt(lc, x),
+    V: el.computeShearForceAt(lc, x),
+    M: el.computeBendingMomentAt(lc, x),
+  };
+};
+
+const reaction = (solver: LinearStaticSolver, lc: LoadCase, label: string, dof: DofID) => {
+  const r = solver.domain.nodes.get(label)!.getReactions(lc, !solver.domain.nodes.get(label)!.hasLcs());
+  const values = r.values as unknown as { get?: (i: number[]) => number } & number[];
+  const i = r.dofs.indexOf(dof);
+  return values.get ? values.get([i]) : values[i];
+};
+
+describe('an influence ordinate is the quantity itself under a unit force', () => {
+  for (const label of ['a', 'b', 'c', 'd']) {
+    for (const size of [1, -2, 1e-3]) {
+      it(`internal forces in ${label}, imposed ${size}`, () => {
+        compare(
+          (lc) => lc.createBeamConcentratedDeformation(label, [size, 0, 0, 1.7], true),
+          (s, lc) => at(label, 1.7)(s, lc).N
+        );
+        compare(
+          (lc) => lc.createBeamConcentratedDeformation(label, [0, size, 0, 1.7], true),
+          (s, lc) => at(label, 1.7)(s, lc).V
+        );
+        compare(
+          (lc) => lc.createBeamConcentratedDeformation(label, [0, 0, size, 1.7], true),
+          (s, lc) => at(label, 1.7)(s, lc).M
+        );
+      });
+    }
+  }
+
+  for (const size of [1, -0.01]) {
+    it(`reactions, settled by ${size}`, () => {
+      const settle = (node: string, dof: DofID) => (lc: LoadCase) =>
+        lc.createPrescribedDisplacement(node, { [dof]: size } as never);
+      // positive upwards, whichever way the settlement was entered
+      compare(settle('1', DofID.Dz), (s, lc) => -reaction(s, lc, '1', DofID.Dz));
+      compare(settle('1', DofID.Dx), (s, lc) => reaction(s, lc, '1', DofID.Dx));
+      compare(settle('1', DofID.Ry), (s, lc) => reaction(s, lc, '1', DofID.Ry));
+      compare(settle('5', DofID.Dz), (s, lc) => -reaction(s, lc, '5', DofID.Dz));
+      // turned: its own axis points down, so positive is against it
+      compare(settle('4', DofID.Dz), (s, lc) => -reaction(s, lc, '4', DofID.Dz));
+    });
+  }
+});
+
+describe('a simple beam', () => {
+  const beam = () => {
+    const solver = new LinearStaticSolver();
+    const d = solver.domain;
+    d.createNode('1', [0, 0, 0], [DofID.Dx, DofID.Dz]);
+    d.createNode('2', [8, 0, 0], [DofID.Dz]);
+    d.createMaterial('m', { e: 30e6, g: 12e6, alpha: 1e-5, d: 0 });
+    d.createCrossSection('c', { a: 0.2, iy: 0.02, iz: 0.02, dyz: 0, h: 1, k: 1e32, j: 1 });
+    d.createBeam2D('b', ['1', '2'], 'm', 'c');
+    return solver;
+  };
+  const labels = (impose: (lc: LoadCase) => void) => {
+    const solver = beam();
+    const eta = line(solver, impose);
+    const lc = solver.loadCases[0];
+    const el = solver.domain.getElement('b') as Beam2D;
+    return labelPositions(el, lc, influenceSource(lc) as InfluenceSource).map((x) => [x, eta('b', x)]);
+  };
+
+  it('is labelled at its ends, the peak of M and both sides of the jump of V', () => {
+    const m = labels((lc) => lc.createBeamConcentratedDeformation('b', [0, 0, 1, 2], true));
+    expect(m.map(([x]) => Math.round(x * 1e4) / 1e4)).toEqual([0, 2, 8]);
+    expect(m[1][1]).toBeCloseTo(1.5, 5);
+
+    const v = labels((lc) => lc.createBeamConcentratedDeformation('b', [0, 1, 0, 2], true));
+    expect(v).toHaveLength(4);
+    expect(v[1][1]).toBeCloseTo(-0.25, 5);
+    expect(v[2][1]).toBeCloseTo(0.75, 5);
+  });
+
+  it('has a scale of its own, from its largest ordinate', () => {
+    const solver = beam();
+    line(solver, (lc) => lc.createPrescribedDisplacement('1', { [DofID.Dz]: 0.02 } as never));
+    const lc = solver.loadCases[0];
+    const el = solver.domain.getElement('b') as Beam2D;
+    expect(largestOrdinate([el], lc, influenceSource(lc) as InfluenceSource)).toBeCloseTo(1, 6);
+  });
+
+  it('is of nothing without a movement, and of no one thing with two', () => {
+    const solver = beam();
+    const lc = solver.loadCases[0];
+    expect(influenceSource(lc)).toBe('none');
+    const first = lc.createBeamConcentratedDeformation('b', [0, 0, 1, 2], true);
+    lc.createPrescribedDisplacement('1', { [DofID.Dz]: 1 } as never);
+    expect(influenceSource(lc)).toBe('several');
+    first.active = false;
+    expect(influenceSource(lc)).toMatchObject({ quantity: 'R' });
+    first.active = true;
+    lc.prescribedBC[0].active = false;
+    expect(influenceSource(lc)).toMatchObject({ quantity: 'M' });
+    first.values = [0.1, 0, 1, 2];
+    expect(influenceSource(lc)).toBe('several');
+  });
+
+  it('is drawn upwards, a moment downwards, as the diagrams are set', () => {
+    const d = DEFAULT_DIAGRAM_STYLE;
+    for (const ends of [
+      ['1', '2'],
+      ['2', '1'],
+    ]) {
+      const solver = beam();
+      solver.domain.createBeam2D('b', ends as never, 'm', 'c');
+      const el = solver.domain.getElement('b') as Beam2D;
+      for (const q of ['N', 'V', 'R', 'RM'] as const) expect(influenceDirection(el, q, d)[1]).toBe(-1);
+      expect(influenceDirection(el, 'M', d)[1]).toBe(1);
+      expect(influenceDirection(el, 'M', { ...d, momentOnTensionSide: false })[1]).toBe(-1);
+      expect(influenceDirection(el, 'V', { ...d, shearOnDashedSide: true })[1]).toBe(1);
+      expect(influenceDirection(el, 'R', { ...d, shearOnDashedSide: true })[1]).toBe(-1);
+    }
+  });
+});

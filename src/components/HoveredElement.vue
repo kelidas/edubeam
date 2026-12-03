@@ -2,6 +2,7 @@
 import type { DiagramStyle } from '@/utils/diagramStyle';
 import { computed, inject } from 'vue';
 import SVGElement from './svg/Element.vue';
+import SVGInfluenceDiagram from './svg/InfluenceDiagram.vue';
 import { useProjectStore } from '@/store/project';
 import { useViewerStore } from '@/store/viewer';
 import { useAppStore } from '@/store/app';
@@ -123,6 +124,14 @@ const highlightStyle = computed(() => (props.diagramStyle ? { ...props.diagramSt
       :smooth-deformed-shape="!props.isInfluenceViewer"
       :font-size="viewerStore.fontSize"
       :number-format="appStore.numberFormatter"
+    />
+    <SVGInfluenceDiagram
+      v-if="!props.isZooming && viewerStore.drawInfluenceLine"
+      class="pointer-events-none"
+      :element="element"
+      :scale="props.scale"
+      :result-label-mode="props.resultLabelMode"
+      without-degrees
     />
   </g>
 </template>

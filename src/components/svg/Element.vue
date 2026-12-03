@@ -3,6 +3,8 @@ import { smoothPath } from '../../utils/smoothPath';
 import { Node, LoadCase, Beam2D, BeamConcentratedLoad } from '@edubeam/fem';
 import { elementBreaks, samplesAlong, stepsBetween } from '@/utils/elementSampling';
 import { computed } from 'vue';
+import * as diagramLabels from '@/utils/diagramLabels';
+import type { ResultLabelAnchor, ResultLabelMode } from '@/utils/diagramLabels';
 import {
   DEFAULT_DIAGRAM_STYLE,
   HATCH_SPACING_PX,
@@ -12,8 +14,6 @@ import {
   type DiagramStyle,
 } from '@/utils/diagramStyle';
 
-type ResultLabelMode = 'axis' | 'horizontal';
-type ResultLabelAnchor = 'start' | 'end' | 'middle';
 
 const props = withDefaults(
   defineProps<{
@@ -109,65 +109,15 @@ const elementAngle = computed(() => {
   return Math.atan2(geo.dz, geo.dx) * (180 / Math.PI);
 });
 
-function resultLabelOffset(rawValue: number, nx: number, ny: number, factor = 0.45) {
-  const offset = (props.fontSize * factor) / props.scale;
-  const direction = Math.sign(rawValue) || 1;
+const resultLabelOffset = (rawValue: number, nx: number, ny: number, factor?: number) =>
+  diagramLabels.resultLabelOffset(props, rawValue, nx, ny, factor);
 
-  return [nx * direction * offset, ny * direction * offset];
-}
+type Orientation = typeof diagramLabels.resultLabelOrientation;
+const resultLabelOrientation = (
+  ...args: Parameters<Orientation> extends [unknown, ...infer Rest] ? Rest : never
+): ReturnType<Orientation> => diagramLabels.resultLabelOrientation(props.resultLabelMode, ...args);
 
-function resultLabelOrientation(
-  rawValue: number,
-  nx: number,
-  ny: number,
-  position: number,
-  length: number,
-  labelDx: number,
-  tangentX: number,
-  labelX: number,
-  beamMidX: number
-): { angle: number; anchor: ResultLabelAnchor } {
-  if (props.resultLabelMode === 'horizontal') {
-    const endpointTolerance = 1e-6;
-    const horizontalAnchor: ResultLabelAnchor =
-      Math.abs(labelX - beamMidX) < 1e-6 ? (tangentX >= 0 ? 'start' : 'end') : labelX < beamMidX ? 'end' : 'start';
-
-    if (position <= endpointTolerance) {
-      return { angle: 0, anchor: horizontalAnchor };
-    }
-
-    if (Math.abs(position - length) <= endpointTolerance) {
-      return { angle: 0, anchor: horizontalAnchor };
-    }
-
-    return { angle: 0, anchor: 'middle' as ResultLabelAnchor };
-  }
-
-  const direction = Math.sign(rawValue) || 1;
-  const outwardX = nx * direction;
-  const outwardY = ny * direction;
-  let angle = (Math.atan2(ny * direction, nx * direction) * 180) / Math.PI;
-
-  if (Math.abs(Math.abs(angle) - 90) < 1e-6) {
-    angle = -90;
-  } else if (angle > 90) {
-    angle -= 180;
-  } else if (angle <= -90) {
-    angle += 180;
-  }
-
-  const angleRad = (angle * Math.PI) / 180;
-  const localXWorldX = Math.cos(angleRad);
-  const localXWorldY = Math.sin(angleRad);
-  const anchor = localXWorldX * outwardX + localXWorldY * outwardY < 0 ? 'end' : 'start';
-
-  return { angle, anchor };
-}
-
-function labelAnchorOffset(anchor: ResultLabelAnchor) {
-  if (anchor === 'middle') return 0;
-  return anchor === 'end' ? -2 / props.scale : 2 / props.scale;
-}
+const labelAnchorOffset = (anchor: ResultLabelAnchor) => diagramLabels.labelAnchorOffset(anchor, props.scale);
 
 const elementLabel = computed(() => {
   const geo = props.element.computeGeo();

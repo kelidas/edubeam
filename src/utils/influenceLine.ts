@@ -1,0 +1,187 @@
+import {
+  BeamConcentratedDeformation,
+  DofID,
+  type Beam2D,
+  type LoadCase,
+  type Node,
+  type PrescribedDisplacement,
+} from '@edubeam/fem';
+import { elementBreaks, samplesAlong } from './elementSampling';
+import type { DiagramStyle } from './diagramStyle';
+
+/** What an influence line is the influence line of. */
+export type InfluenceQuantity = 'N' | 'V' | 'M' | 'R' | 'RM';
+
+/**
+ * The one released quantity an influence case is about, and what a displacement in it is divided by
+ * to be the influence line's ordinate.
+ *
+ * By Müller-Breslau, where a unit force acts down at a point, the quantity is the point's downward
+ * displacement over the size of the imposed movement - with the sign of the movement's work partner.
+ * The internal forces' own dislocations (opening, the right side down, tension below) come out
+ * positive as they stand; a support moves with its reaction, so a reaction takes the opposite sign -
+ * except a vertical one, which is positive upwards while the solver's axis points down.
+ */
+export interface InfluenceSource {
+  quantity: InfluenceQuantity;
+  /** Signed: the ordinate is the downward displacement divided by this. */
+  divisor: number;
+}
+
+/** Why there is no one quantity to read: nothing imposed yet, or more than one movement at once. */
+export type InfluenceProblem = 'none' | 'several';
+
+const NEGLIGIBLE = 1e-12;
+
+/** The components that are really there, leaving out the residue of turning them into other axes. */
+const present = <T>(components: [T, number][]) => {
+  const largest = components.reduce((max, [, value]) => Math.max(max, Math.abs(value)), 0);
+  return components.filter(([, value]) => Math.abs(value) > largest * NEGLIGIBLE);
+};
+
+/** The direction a support's degree of freedom points in, in global x and z. */
+const directionOf = (node: Node, dof: DofID): [number, number] => {
+  const unit: [number, number] = dof === DofID.Dx ? [1, 0] : [0, 1];
+  if (!node.hasLcs()) return unit;
+
+  const axis = node.lcs[dof === DofID.Dx ? 0 : 2];
+  return [axis[0], axis[2]];
+};
+
+/** Reactions are positive upwards; one with no vertical part, along +x; a moment, as the solver's. */
+const ofReaction = (node: Node, dof: DofID, value: number): InfluenceSource => {
+  if (dof === DofID.Ry) return { quantity: 'RM', divisor: -value };
+
+  const [x, z] = directionOf(node, dof);
+  const positive = Math.abs(z) > 1e-9 ? z < 0 : x > 0;
+  return { quantity: 'R', divisor: positive ? -value : value };
+};
+
+const ofPrescribed = (bc: PrescribedDisplacement): InfluenceSource[] => {
+  const node = bc.domain.nodes.get(bc.target);
+  if (!node) return [];
+
+  return present(
+    [DofID.Dx, DofID.Dz, DofID.Ry]
+      .filter((dof) => node.bcs.has(dof))
+      .map((dof): [DofID, number] => [dof, Number(bc.prescribedValues[dof] ?? 0)])
+  ).map(([dof, value]) => ofReaction(node, dof, value));
+};
+
+const ofDeformation = (load: BeamConcentratedDeformation): InfluenceSource[] => {
+  if (!load.domain.elements.has(load.target)) return [];
+
+  const { du, dw, dphi } = load.getLocalIntensities();
+  return present<InfluenceQuantity>([
+    ['N', du],
+    ['V', dw],
+    ['M', dphi],
+  ]).map(([quantity, divisor]) => ({ quantity, divisor }));
+};
+
+/**
+ * The quantity a case's imposed movements release, when there is exactly one; why not, otherwise.
+ * With two at once the deflected shape is a sum of two influence lines and the line of neither.
+ */
+export const influenceSource = (loadCase: LoadCase): InfluenceSource | InfluenceProblem => {
+  const sources = [
+    ...loadCase.elementLoadList
+      .filter((load) => load.active !== false)
+      .flatMap((load) =>
+        // anything else bends the structure as well, and the shape is then no influence line
+        load instanceof BeamConcentratedDeformation ? ofDeformation(load) : ([null, null] as null[])
+      ),
+    ...loadCase.nodalLoadList.filter((load) => load.active !== false).flatMap(() => [null, null] as null[]),
+    ...loadCase.prescribedBC.filter((bc) => bc.active !== false).flatMap(ofPrescribed),
+  ];
+
+  if (sources.length === 0) return 'none';
+  return sources.length === 1 && sources[0] ? sources[0] : 'several';
+};
+
+/** The ordinate at a distance along an element: the effect there of a unit force acting down. */
+export const influenceAt = (element: Beam2D, loadCase: LoadCase, source: InfluenceSource, x: number): number =>
+  element.computeGlobalDeflAt(loadCase, x).w / source.divisor;
+
+/** A moment and a moment reaction are lengths (a moment per unit force); the rest have no unit. */
+export const isLengthOrdinate = (quantity: InfluenceQuantity) => quantity === 'M' || quantity === 'RM';
+
+/** Which diagram's colours the line takes. */
+export const influenceClass = (quantity: InfluenceQuantity) =>
+  ({ N: 'normal', V: 'shear', M: 'moment', R: 'influence-reaction', RM: 'influence-reaction' })[quantity];
+
+/**
+ * The unit direction, in global x and z, positive ordinates are drawn in: across the member, to the
+ * side that is up - or down, for a moment and for what the diagram settings turn over. A member
+ * standing upright has no upper side, so there down is the side of the dashed line.
+ */
+export const influenceDirection = (
+  element: Beam2D,
+  quantity: InfluenceQuantity,
+  style: Pick<DiagramStyle, 'normalOnDashedSide' | 'shearOnDashedSide' | 'momentOnTensionSide'>
+): [number, number] => {
+  const geo = element.computeGeo();
+  const down =
+    (quantity === 'M' && style.momentOnTensionSide) ||
+    (quantity === 'N' && style.normalOnDashedSide) ||
+    (quantity === 'V' && style.shearOnDashedSide);
+
+  // the dashed line's side
+  let [x, z] = [-geo.dz / geo.l, geo.dx / geo.l];
+  if (z < -1e-9) [x, z] = [-x, -z];
+
+  return down ? [x, z] : [-x, -z];
+};
+
+/** Distances along an element the line is drawn through, either side of each break. */
+export const influencePositions = (element: Beam2D, loadCase: LoadCase): number[] =>
+  samplesAlong(element.computeGeo().l, elementBreaks(element, loadCase), 24, 8);
+
+/** The largest ordinate, whichever sign, along a set of elements. */
+export const largestOrdinate = (elements: Iterable<Beam2D>, loadCase: LoadCase, source: InfluenceSource): number => {
+  let largest = 0;
+  for (const element of elements)
+    for (const x of influencePositions(element, loadCase))
+      largest = Math.max(largest, Math.abs(influenceAt(element, loadCase, source, x)));
+
+  return largest;
+};
+
+/**
+ * Where the line is worth a number: the ends, both sides of each break, and where it turns. A turn is
+ * a peak among the samples, then narrowed down to; a break's two sides are one where they agree.
+ */
+export const labelPositions = (element: Beam2D, loadCase: LoadCase, source: InfluenceSource): number[] => {
+  const length = element.computeGeo().l;
+  const at = (x: number) => influenceAt(element, loadCase, source, x);
+  const xs = influencePositions(element, loadCase);
+  const values = xs.map(at);
+  const largest = Math.max(...values.map(Math.abs));
+  if (!(largest > 0)) return [];
+
+  const found = [0, length];
+
+  for (const b of elementBreaks(element, loadCase).filter((x) => x > 1e-6 && x < length - 1e-6)) {
+    const [before, after] = [at(b - 1e-7), at(b + 1e-7)];
+    found.push(b - 1e-7);
+    if (Math.abs(after - before) > 1e-5 * largest) found.push(b + 1e-7);
+  }
+
+  for (let i = 1; i < xs.length - 1; i++) {
+    // a hair's step is the two sides of a break, which have their labels
+    if (xs[i] - xs[i - 1] < 1e-6 || xs[i + 1] - xs[i] < 1e-6) continue;
+    const [a, b, c] = [values[i - 1], values[i], values[i + 1]];
+    if ((b - a) * (c - b) >= 0 || Math.abs(b) < 1e-6 * largest) continue;
+
+    const sign = b > a ? 1 : -1;
+    let [low, high] = [xs[i - 1], xs[i + 1]];
+    for (let k = 0; k < 60; k++) {
+      const [p, q] = [low + (high - low) / 3, high - (high - low) / 3];
+      if (sign * at(p) < sign * at(q)) low = p;
+      else high = q;
+    }
+    found.push((low + high) / 2);
+  }
+
+  return found.sort((a, b) => a - b);
+};

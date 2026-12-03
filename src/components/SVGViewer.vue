@@ -36,6 +36,8 @@ import SVGSolveIssues from './svg/SolveIssues.vue';
 import SVGModeShape from './svg/ModeShape.vue';
 import ModeBar from './ModeBar.vue';
 import SVGElement from './svg/Element.vue';
+import SVGInfluenceDiagram from './svg/InfluenceDiagram.vue';
+import { influenceAt, isLengthOrdinate } from '@/utils/influenceLine';
 import SVGElementTemperatureLoad from './svg/ElementTemperatureLoad.vue';
 import SVGDimensioning from './svg/Dimensioning.vue';
 import SelectionBox from './SelectionBox.vue';
@@ -175,7 +177,8 @@ const viewerStore = useViewerStore();
 
 /** The deflected shape, of the loads or of the influence line's dislocations, each with its own switch and scale. */
 const showShape = computed(() => viewerStore.drawDeformedShape || viewerStore.drawInfluenceShape);
-type ResultScaleKey = 'deformedShape' | 'influenceShape' | 'normalForce' | 'shearForce' | 'bendingMoment';
+type ResultScaleKey =
+  'deformedShape' | 'influenceShape' | 'influenceLine' | 'normalForce' | 'shearForce' | 'bendingMoment';
 
 const shapeKey = computed<ResultScaleKey>(() => (isInfluenceViewer.value ? 'influenceShape' : 'deformedShape'));
 const shapeScale = computed(
@@ -696,6 +699,11 @@ const fitMobilePadding = computed(() => (plotMode.value ? PLOT_FIT_PADDING : 12)
  */
 const scalableResults = computed(() =>
   [
+    {
+      key: 'influenceLine' as const,
+      label: 'η',
+      shown: viewerStore.drawInfluenceLine && projectStore.influenceLine !== null,
+    },
     {
       key: shapeKey.value,
       label: `u<sub>x</sub>,&nbsp;u<sub>${appStore.axes.v}</sub>`,
@@ -1579,10 +1587,35 @@ const shownValue = (value: number) => appStore.numberFormatter.format(value);
 /** A prescribed displacement or rotation, as its label on the drawing writes it. */
 const shownDisplacement = (value: number) => formatDisplacementLabel(value, appStore.numberFormatter);
 
-const buildElementDetails = (el: Beam2D): EntityDetails => ({
+const buildElementDetails = (el: Beam2D, e?: MouseEvent): EntityDetails => ({
   title: `${t('common.element')} ${escapeHtml(el.label)}`,
-  body: `CS=${escapeHtml(el.cs)}, Mat=${escapeHtml(el.mat)}`,
+  body: [`CS=${escapeHtml(el.cs)}, Mat=${escapeHtml(el.mat)}`, ...(e ? ordinateRows(el, e) : [])].join('<br>'),
 });
+
+/** Why there is no influence line to draw, where the reader would expect one. */
+const influenceHint = computed(() => {
+  if (!isInfluenceViewer.value || typeof projectStore.influence !== 'string') return '';
+  return t(projectStore.influence === 'none' ? 'influence.nothingImposed' : 'influence.oneAtATime');
+});
+
+/** The influence line's ordinate at the pointer, for the element's tooltip. */
+const ordinateRows = (el: Beam2D, e: MouseEvent): string[] => {
+  const source = projectStore.influenceLine;
+  if (!source || !viewerStore.drawInfluenceLine || !viewerLoadCase.value.solved) return [];
+
+  const geo = el.computeGeo();
+  const start = el.domain.nodes.get(el.nodes[0])!.coords;
+  const p = screenToModel(e as PointerEvent);
+  const along = ((p.x - start[0]) * geo.dx + (p.y - start[2]) * geo.dz) / geo.l;
+  const x = Math.min(Math.max(along, 0), geo.l);
+  const eta = influenceAt(el, viewerLoadCase.value, source, x);
+  const length = isLengthOrdinate(source.quantity);
+
+  return [
+    `x = ${shownValue(appStore.convertLength(x))} ${appStore.units.Length}`,
+    `η = ${shownValue(length ? appStore.convertLength(eta) : eta)}${length ? ` ${appStore.units.Length}` : ''}`,
+  ];
+};
 
 const buildElementLoadDetails = (el: BeamElementLoad): EntityDetails => {
   let lt = 'loadType.udl';
@@ -1759,7 +1792,7 @@ const onElementHover = (e: MouseEvent, el: Beam2D, showTooltip = true) => {
   intersected.value.type = 'element';
   intersected.value.index = el.label;
 
-  if (showTooltip) showEntityTooltip(e, buildElementDetails(el));
+  if (showTooltip) showEntityTooltip(e, buildElementDetails(el, e));
   else hideTooltip(false);
 
   if (appStore.mouseMode === MouseMode.NONE) appStore.mouseMode = MouseMode.HOVER;
@@ -4699,6 +4732,18 @@ defineExpose({ centerContent, fitContent });
                 @mouseleave="hideTooltip"
                 @elementpointerup="onElementClick($event, element)"
               />
+              <template v-if="!isZooming && viewerStore.drawInfluenceLine">
+                <SVGInfluenceDiagram
+                  v-for="(element, index) in projectStore.beams"
+                  :key="`element-influence-${index}`"
+                  :element="element"
+                  :scale="scale"
+                  :result-label-mode="resolvedResultLabelMode"
+                  @mousemove="onElementHover($event, element)"
+                  @mouseleave="hideTooltip"
+                  @pointerup="onElementClick($event, element)"
+                />
+              </template>
             </g>
 
             <!-- The elements' hit strokes, above every diagram so a member stays hoverable where the
@@ -5165,6 +5210,15 @@ defineExpose({ centerContent, fitContent });
           />
           <v-checkbox
             v-else-if="isInfluenceViewer"
+            v-model="viewerStore.showInfluenceLine"
+            :label="$t('influence.ordinates')"
+            hide-details
+            density="compact"
+            class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"
+            :disabled="projectStore.influenceLine === null"
+          />
+          <v-checkbox
+            v-if="isInfluenceViewer"
             v-model="viewerStore.showInfluenceShape"
             :label="$t('sideSettings.showDeformedShape')"
             hide-details
@@ -5172,7 +5226,7 @@ defineExpose({ centerContent, fitContent });
             class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"
           />
           <v-checkbox
-            v-else
+            v-if="viewerStore.analysis === 'static'"
             v-model="viewerStore.showDeformedShape"
             :label="$t('sideSettings.showDeformedShape')"
             hide-details
@@ -5257,6 +5311,9 @@ defineExpose({ centerContent, fitContent });
             class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"
           />
         </div>
+      </div>
+      <div v-if="influenceHint" class="d-flex justify-end">
+        <span class="influence-hint text-body-2 bg-panel elevation-1 rounded px-2 py-1 ma-1">{{ influenceHint }}</span>
       </div>
       <div class="text-right text-sm-body-2 d-flex align-center justify-end display-options-links">
         <HelpTip topic="diagrams" location="bottom end" />
@@ -5470,6 +5527,25 @@ defineExpose({ centerContent, fitContent });
 
       &.decoration {
         stroke-width: 1px;
+      }
+    }
+
+    &.influence-line .influence-reaction {
+      polyline,
+      path.hatch {
+        stroke: v-bind('colors.reactions');
+        stroke-width: 1px;
+        fill: v-bind('colors.reactions');
+        fill-opacity: 0.1;
+      }
+
+      polyline:hover {
+        fill-opacity: 0.2;
+      }
+
+      path.hatch {
+        stroke-opacity: 0.55;
+        fill: none;
       }
     }
 
@@ -5775,6 +5851,10 @@ defineExpose({ centerContent, fitContent });
 
   .moment text {
     fill: v-bind('colors.bendingMoment');
+  }
+
+  .influence-reaction text {
+    fill: v-bind('colors.reactions');
   }
 
   .reaction {

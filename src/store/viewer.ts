@@ -56,6 +56,7 @@ export const useViewerStore = defineStore(
     const makeResultScale = () => ({
       deformedShape: 1,
       influenceShape: 1,
+      influenceLine: 1,
       normalForce: 1,
       shearForce: 1,
       bendingMoment: 1,
@@ -120,8 +121,9 @@ export const useViewerStore = defineStore(
     const showModeShape = ref(true);
     /** Swing the mode shape; off (the default), it stands still at full amplitude until played. */
     const animateModes = ref(false);
-    /** The influence line's deflected shape, a switch of its own for the same reason */
-    const showInfluenceShape = ref(true);
+    /** The influence line itself, drawn as a diagram, and the deflected shape it is read off */
+    const showInfluenceLine = ref(true);
+    const showInfluenceShape = ref(false);
 
     /**
      * What is drawn, as against what is switched on: the static results only in the static analysis,
@@ -136,6 +138,7 @@ export const useViewerStore = defineStore(
     const drawBendingMoment = computed(() => showBendingMoment.value && isStatic.value);
     const drawDeformedShape = computed(() => showDeformedShape.value && isStatic.value);
     const drawReactions = computed(() => showReactions.value && isStatic.value);
+    const drawInfluenceLine = computed(() => showInfluenceLine.value && isInfluence.value);
     const drawInfluenceShape = computed(() => showInfluenceShape.value && isInfluence.value);
     const drawLoads = computed(() => showLoads.value && !isModal.value);
     const drawMasses = computed(() => showLoads.value && isModal.value);
@@ -202,7 +205,8 @@ export const useViewerStore = defineStore(
       showBendingMoment.value = true;
       showDeformedShape.value = true;
       showReactions.value = true;
-      showInfluenceShape.value = true;
+      showInfluenceLine.value = true;
+      showInfluenceShape.value = false;
       Object.assign(resultScale, makeResultScale());
       showScalePanel.value = false;
 
@@ -271,6 +275,7 @@ export const useViewerStore = defineStore(
       showBendingMoment,
       showDeformedShape,
       showReactions,
+      showInfluenceLine,
       showInfluenceShape,
       resultScale,
       showScalePanel,
@@ -280,6 +285,7 @@ export const useViewerStore = defineStore(
       drawBendingMoment,
       drawDeformedShape,
       drawReactions,
+      drawInfluenceLine,
       drawInfluenceShape,
 
       showGrid,
