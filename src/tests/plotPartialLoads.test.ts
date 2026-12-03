@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Beam2D, DofID, LinearStaticSolver } from '@edubeam/fem';
 import { resolveScene, resolveUnits, valueAt, type PlotLayer } from '@edubeam/plot';
-import { buildEditorScene, editorSceneOptions, readEditorModel, type EditorLook } from '@/utils/plotDrawing';
+import {
+  buildEditorScene,
+  chainDimensions,
+  editorSceneOptions,
+  readEditorModel,
+  type EditorLook,
+} from '@/utils/plotDrawing';
 import { DEFAULT_DIAGRAM_STYLE } from '@/utils/diagramStyle';
 
 const build = () => {
@@ -80,6 +86,18 @@ describe('loads plot has no place for', () => {
     expect(reach(3)[0]).toBeGreaterThanOrEqual(reach(1)[1]);
     expect(reach(4)[0]).toBeGreaterThanOrEqual(reach(3)[1]);
     expect(items.some((item) => item.entity === 'other')).toBe(false);
+  });
+
+  it('gives where it starts and ends among the sizes, unless it is switched off', () => {
+    const { solver, lc } = build();
+    lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1000], [0, 1000], true, 1.5, 4);
+    lc.createBeamElementTrapezoidalEdgeLoad('b', [0, 1000], [0, 1000], true, 2, 5).active = false;
+    lc.createBeamElementUniformEdgeLoad('b', [0, 2000], true).active = false;
+    solver.solve();
+
+    const fit = { s: 50, tx: 0, ty: 0, width: 400, height: 200 };
+    const { markup } = chainDimensions(readEditorModel(solver), fit, look);
+    expect([...markup.matchAll(/>([\d.]+) m</g)].map((m) => m[1])).toEqual(['1.5', '2.5', '2', '6']);
   });
 
   it('reads the results the solver has, broken where the load ends', () => {
