@@ -73,9 +73,9 @@ const coord = (label: string, index: 0 | 2) => projectStore.solver.domain.nodes.
 
 <style scoped>
 table th + th {
-  border-left: 1px solid #dddddd;
+  border-left: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 table td + td {
-  border-left: 1px solid #dddddd;
+  border-left: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 </style>
