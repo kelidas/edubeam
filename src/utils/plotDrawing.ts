@@ -94,11 +94,12 @@ export const plotReadsLoads = (lc: LoadCase): boolean =>
 
 /**
  * The editor's model as plot draws it; throws on a model plot cannot read. The static analysis
- * shows the forces and the modal one the masses, so each leaves the other's loads out.
+ * shows the forces and the modal one the masses, so each leaves the other's loads out; the influence
+ * lines show neither.
  */
 export const readEditorModel = (solver: object, analysis: Analysis = 'static', mode?: number): PlotModel => {
   const real = (solver as { loadCases?: LoadCase[] }).loadCases?.[0];
-  if (analysis !== 'modal' && real && !plotReadsLoads(real)) throw new Error('A load the plot drawing cannot show');
+  if (analysis === 'static' && real && !plotReadsLoads(real)) throw new Error('A load the plot drawing cannot show');
 
   // The raw solver: plot reads it once, it need not be tracked. Plot types it from its own copy of
   // @edubeam/fem, the same package deduplicated by the build. With `mode`, a modal solver's results
@@ -106,6 +107,10 @@ export const readEditorModel = (solver: object, analysis: Analysis = 'static', m
   const model = drawablePart(
     modelFromSolver(toRaw(solver) as unknown as PlotSolver, mode === undefined ? {} : { mode })
   );
+  // The influence lines' loads are another case's, and drawn by the editor; their results are added
+  // by who draws them (see plotInfluence)
+  if (analysis === 'influence') return { ...model, loads: [], results: undefined };
+
   const modal = analysis === 'modal';
   return { ...model, loads: model.loads.filter((l) => MASS_KINDS.has(l.kind) === modal) };
 };

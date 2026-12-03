@@ -7,6 +7,7 @@
       "highlights": [
         "Příčinkové čáry jsou samostatná analýza vedle statické a modální. V řezu se uvolní vazba jednotkovým přetvořením a výsledný deformovaný tvar je hledaná příčinková čára (Müller-Breslau).",
         "Pořadnice η příčinkových čar ve stylu diagramů vnitřních sil: kladné N, V a reakce nahoru, M dolů, s hodnotami a vlastním měřítkem.",
+        "Příčinkové čáry kreslí i nové vykreslování, každá samostatná konstrukce má vlastní čáru a pod kurzorem stojí jednotková síla. Přetvoření lze přetáhnout myší.",
         "Nové zatížení, osamělé přetvoření: vynucený posun, rozevření nebo pootočení, nakreslené jako vazba, kterou uvolňuje - kloub, kluzná deska nebo válečky - se šipkami o velikosti přetvoření.",
         "Výsledky v řezech přečtou N, V, M, u, w a φ v libovolném místě prvku: ukážete na nosník, nastavíte krok a v místě skoku se zobrazí obě hodnoty.",
         "Matice a vektory prvku: matice tuhosti, koncové síly a kondenzované tvary, s řádky a sloupci pojmenovanými podle uzlů.",

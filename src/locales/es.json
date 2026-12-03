@@ -891,6 +891,7 @@
   "report": {
     "column": "En columna",
     "row": "En fila",
+    "cannotDraw": "El informe no puede dibujar una deformación impuesta, una carga sobre parte de un elemento ni una carga desactivada. Los resultados están en el dibujo.",
     "no_results": "Se muestra una vez resuelta la estructura",
     "guides": "Líneas guía",
     "print": "Imprimir",

@@ -94,6 +94,9 @@ const memberLoad = (l: ToolLoad, at: number): PlotLoad | null => {
       return { kind: 'pointMoment', member: 'ghost', at, my: l.my };
     case 'memberMass':
       return { kind: 'memberMass', member: 'ghost', mass: l.mass };
+    case 'deformation':
+      // Not plot's to draw: a ring where it would be, below
+      return null;
     case 'mass':
       // Only ever on a node; a member previews none
       return null;
@@ -191,6 +194,15 @@ const picture = computed(() => {
       :stroke="ghostInk"
       :stroke-width="c.width"
       :fill="c.fill === 'paper' ? paper : ghostInk"
+    />
+    <circle
+      v-if="snap && props.loads.some((l) => l.kind === 'deformation')"
+      :cx="snap.x * props.scale"
+      :cy="snap.y * props.scale"
+      r="7"
+      :stroke="ghostInk"
+      stroke-width="2"
+      :fill="paper"
     />
     <text
       v-for="(t, i) in picture.texts"

@@ -35,7 +35,7 @@ const picture = computed(() => {
   const s = props.scale;
   if (!(s > 0)) return null;
   try {
-    const model = readEditorModel(projectStore.solver);
+    const model = readEditorModel(projectStore.solver, viewerStore.analysis === 'influence' ? 'influence' : 'static');
     const part = copiedPart(
       model,
       new Set(clipboardStore.nodes.map(String)),

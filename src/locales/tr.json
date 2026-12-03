@@ -891,6 +891,7 @@
   "report": {
     "column": "Alt alta",
     "row": "Yan yana",
+    "cannotDraw": "Rapor, uygulanan şekil değiştirmeyi, elemanın bir bölümündeki yükü veya kapatılmış yükü çizemez. Sonuçlar çizimdedir.",
     "no_results": "Yapı çözüldükten sonra gösterilir",
     "guides": "Kılavuz çizgileri",
     "print": "Yazdır",

@@ -73,7 +73,8 @@ import { selectionSubtitle } from '@/utils/selectionDetails';
 import { boundsFromPoints, type Padding, type ViewBox } from '@/utils/fitBounds';
 import { dimensionAnchors, editorCentred, editorFit, plotReadsLoads, readEditorModel } from '@/utils/plotDrawing';
 import type { Fit, ReadoutQuantity } from '@edubeam/plot';
-import { useEditorDiagramScales, useEditorLayers, useEditorLook } from '@/utils/useEditorLook';
+import { influenceAnchors } from '@/utils/plotInfluence';
+import { useEditorDiagramScales, useEditorLayers, useEditorLook, useInfluenceScene } from '@/utils/useEditorLook';
 import { useTools, type Tool } from '@/utils/useTools';
 import { setSupportType, supportTypes, type SupportType } from '@/utils/supports';
 import {
@@ -622,8 +623,7 @@ const plotHits = shallowRef<PlotHits | null>(null);
 const plotMode = computed(
   () =>
     viewerStore.renderer === 'plot' &&
-    !isInfluenceViewer.value &&
-    (viewerStore.analysis === 'modal' || plotReadsLoads(projectStore.solver.loadCases[0]))
+    (viewerStore.analysis !== 'static' || plotReadsLoads(projectStore.solver.loadCases[0]))
 );
 const plotElementLoadHits = computed(
   () => plotHits.value?.loads.filter((h) => h.entity.startsWith('elementLoad:')) ?? []
@@ -775,6 +775,10 @@ const plotDimensionAnchors = (fontSize: number) =>
     fontSize
   );
 
+const influenceScene = useInfluenceScene();
+const plotInfluenceAnchors = () =>
+  influenceScene.value ? influenceAnchors(influenceScene.value, editorLook.value) : [];
+
 /** A fit's transform, px, as the view box of a canvas this size */
 const viewOf = (fit: Pick<Fit, 's' | 'tx' | 'ty'>, width: number, height: number): ViewBox => ({
   x: -fit.tx / fit.s,
@@ -820,7 +824,7 @@ const plotFitView = (width: number, height: number, padding: Padding): ViewBox |
         editorLayers.value,
         { width: width - pad.left - pad.right, height: height - pad.top - pad.bottom, padding: 0 },
         {
-          extra: plotDimensionAnchors(look.fontSize),
+          extra: [...plotDimensionAnchors(look.fontSize), ...plotInfluenceAnchors()],
           diagramScale: editorDiagramScales.value,
           minAspect: FIT_MIN_ASPECT,
         }
@@ -849,7 +853,10 @@ const plotCenterView = (width: number, height: number, scale: number): ViewBox |
       editorLayers.value,
       scale,
       { width, height },
-      { extra: plotDimensionAnchors(look.fontSize), diagramScale: editorDiagramScales.value }
+      {
+        extra: [...plotDimensionAnchors(look.fontSize), ...plotInfluenceAnchors()],
+        diagramScale: editorDiagramScales.value,
+      }
     );
     return viewOf(fit, width, height);
   } catch (error) {
@@ -2197,7 +2204,8 @@ const onPlotResultHover = (e: PointerEvent) => {
     .map((el) => el.getAttribute('data-g') ?? '')
     .filter((g): g is ReadoutQuantity => READ_GROUPS.has(g));
   plotHoveredQuantities.value = groups.length > 0 ? [...new Set(groups)] : null;
-  onElementHover(e, member, false);
+  // an influence line's ordinate is in the tooltip, as there is no readout of it
+  onElementHover(e, member, isInfluenceViewer.value);
 };
 const onPlotResultLeave = () => {
   plotHoveredQuantities.value = null;
@@ -4871,7 +4879,7 @@ defineExpose({ centerContent, fitContent });
             half by the line and out of reach of a click, which landed on the beam's own grab area
             instead. The load it belongs to is unchanged; only where it is drawn.
           -->
-            <g v-if="!isZooming && useViewerStore().showLoads" data-fit-ignore="loads">
+            <g v-if="!isZooming && viewerStore.drawLoads" data-fit-ignore="loads">
               <template v-for="(eload, index) in viewerLoadCase.elementLoadList">
                 <SVGElementConcentratedDeformation
                   v-if="eload instanceof BeamConcentratedDeformation"
@@ -4885,6 +4893,7 @@ defineExpose({ centerContent, fitContent });
                   :number-format="appStore.resultFormatter"
                   @mousemove="onElementLoadHover($event, eload)"
                   @mouseleave="hideTooltip"
+                  @pointerdown="pressLoad($event, 'element', index)"
                   @pointerup="onElementLoadClick($event, index)"
                   @dblclick="
                     openModal(EditElementLoadDialog, { index });
@@ -4922,6 +4931,42 @@ defineExpose({ centerContent, fitContent });
               />
             </g>
           </template>
+          <!-- An influence line's deflected shape steps, which plot would round into a curve -->
+          <g v-if="plotMode && viewerStore.drawInfluenceShape" class="pointer-events-none">
+            <SVGElement
+              v-for="(element, index) in projectStore.beams"
+              :key="`influence-shape-${index}`"
+              :class="{ selected: projectStore.selection2.elements.includes(element.label) }"
+              :show-geometry="false"
+              :show-results="true"
+              :element="element"
+              :scale="scale"
+              :show-deformed-shape="!isZooming && showShape"
+              :show-normal-force="!isZooming && viewerStore.drawNormalForce"
+              :show-shear-force="!isZooming && viewerStore.drawShearForce"
+              :show-bending-moment="!isZooming && viewerStore.drawBendingMoment"
+              :show-label="!isZooming && viewerStore.showElementLabels"
+              :load-case="viewerLoadCase"
+              :deformed-shape-multiplier="shapeScale"
+              :normal-force-multiplier="
+                projectStore.normalForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.normalForce
+              "
+              :shear-force-multiplier="
+                projectStore.shearForceScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.shearForce
+              "
+              :bending-moment-multiplier="
+                projectStore.bendingMomentScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.bendingMoment
+              "
+              :result-label-mode="resolvedResultLabelMode"
+              :diagram-style="viewerStore.diagramStyle"
+              :convert-force="appStore.convertForce"
+              :convert-moment="appStore.convertMoment"
+              :convert-length="appStore.convertLength"
+              :smooth-deformed-shape="!isInfluenceViewer"
+              :font-size="viewerStore.fontSize"
+              :number-format="appStore.numberFormatter"
+            />
+          </g>
           <!-- PROTOTYPE: the plot drawing's hit targets, where it draws things, stacked as the editor's
                own: element loads under the members, nodal loads over them, the nodes on top -->
           <g
@@ -5036,6 +5081,61 @@ defineExpose({ centerContent, fitContent });
                 {{ l.text }}
               </text>
             </g>
+            <!-- Plot knows no imposed movements among the influence lines: the editor's own symbols -->
+            <g v-if="isInfluenceViewer" :transform="`scale(${plotHits.scale})`">
+              <g v-if="!isZooming && viewerStore.drawLoads" data-fit-ignore="loads">
+                <template v-for="(eload, index) in viewerLoadCase.elementLoadList">
+                  <SVGElementConcentratedDeformation
+                    v-if="eload instanceof BeamConcentratedDeformation"
+                    :key="`element-cd-${index}`"
+                    :class="{
+                      selected: projectStore.selection2.elementLoads.includes(index),
+                      'load-off': !eload.active,
+                    }"
+                    :data-element-load-id="index"
+                    :eload="eload"
+                    :scale="scale"
+                    :convert-displacement="appStore.convertLength"
+                    :font-size="viewerStore.fontSize"
+                    :number-format="appStore.resultFormatter"
+                    @mousemove="onElementLoadHover($event, eload)"
+                    @mouseleave="hideTooltip"
+                    @pointerdown="pressLoad($event, 'element', index)"
+                    @pointerup="onElementLoadClick($event, index)"
+                    @dblclick="
+                      openModal(EditElementLoadDialog, { index });
+                      projectStore.clearSelection();
+                    "
+                  />
+                </template>
+              </g>
+              <g v-if="viewerStore.drawLoads" data-fit-ignore="loads">
+                <SVGPrescribedDisplacement
+                  v-for="(nload, index) in viewerLoadCase.prescribedBC"
+                  :key="`prescribed-bc-${index}`"
+                  :class="{ selected: projectStore.selection2.prescribedBC.includes(index), 'load-off': !nload.active }"
+                  :nload="nload"
+                  :scale="scale"
+                  :convert-displacement="appStore.convertDisplacement"
+                  :multiplier="shapeScale"
+                  :font-size="viewerStore.fontSize"
+                  :number-format="appStore.numberFormatter"
+                  @mousemove="
+                    onPrescribedBCHover($event, nload);
+                    plotHoveredLoad = `prescribed:${index}`;
+                  "
+                  @mouseleave="
+                    hideTooltip();
+                    plotHoveredLoad = null;
+                  "
+                  @pointerup="onPrescribedBCClick($event, index)"
+                  @dblclick="
+                    openModal(EditNodalLoadDialog, { index, type: 'displacement' });
+                    projectStore.clearSelection();
+                  "
+                />
+              </g>
+            </g>
             <g class="nodes">
               <line
                 v-for="n in plotHits.nodes"
@@ -5100,7 +5200,7 @@ defineExpose({ centerContent, fitContent });
             :diagram-style="viewerStore.diagramStyle"
           />
           <SVGUnitForce
-            v-if="unitForceAt && !plotMode && !isZooming && viewerStore.drawInfluenceLine"
+            v-if="unitForceAt && !isZooming && viewerStore.drawInfluenceLine"
             :label="unitForceAt.label"
             :x="unitForceAt.x"
             :scale="scale"

@@ -891,6 +891,7 @@
   "report": {
     "column": "Theo cột",
     "row": "Theo hàng",
+    "cannotDraw": "Báo cáo không thể vẽ biến dạng cưỡng bức, tải trọng trên một phần phần tử hoặc tải trọng đã tắt. Kết quả có trong bản vẽ.",
     "no_results": "Hiển thị sau khi giải kết cấu",
     "guides": "Đường gióng",
     "print": "In",

@@ -891,6 +891,7 @@
   "report": {
     "column": "Egymás alatt",
     "row": "Egymás mellett",
+    "cannotDraw": "A jelentés nem tud kényszerdeformációt, az elem egy részén ható terhet vagy kikapcsolt terhet rajzolni. Az eredmények a rajzon láthatók.",
     "no_results": "A szerkezet kiszámítása után jelenik meg",
     "guides": "Segédvonalak",
     "print": "Nyomtatás",

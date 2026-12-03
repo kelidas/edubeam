@@ -214,4 +214,20 @@ describe('moving a load already on the model', () => {
     expect(load.target).toBe('b');
     expect(asToolLoads(load)).toEqual([{ kind: 'udl', qx: 0, qz: 4e3, local: true }]);
   });
+
+  it('moves an imposed deformation along a member and onto another', () => {
+    const store = build();
+    const lc = store.solver.loadCases[0];
+    const load = lc.createBeamConcentratedDeformation('a', [0, 0, 1, 1], true);
+    const [a, b] = store.beams;
+
+    expect(movableTakes(load)).toBe('member');
+    const [shown] = asToolLoads(load);
+    expect(shown).toEqual({ kind: 'deformation', values: [0, 0, 1], local: true });
+    // only a section of a member can be pulled apart
+    expect(toolLoadFits({ beam: a, at: 2 }, shown)).toBe(true);
+    expect(toolLoadFits({ node: store.solver.domain.nodes.get('1')! }, shown)).toBe(false);
+    expect(moveLoad(load, { beam: b, at: 1.5 })).toBe(true);
+    expect([load.target, ...load.values]).toEqual(['b', 0, 0, 1, 1.5]);
+  });
 });

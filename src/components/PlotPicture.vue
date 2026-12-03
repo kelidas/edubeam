@@ -18,6 +18,7 @@ import {
   resolveScene,
   mergePaths,
   toneVars,
+  type PlotLayer,
   type PlotModel,
   type ReadoutQuantity,
   type ResolvedScene,
@@ -33,7 +34,8 @@ import PlotShapes from './PlotShapes.vue';
 import type { PlotHit, PlotHits, PlotLabelHit } from './plotHit';
 import { editorResolveOptions, editorSceneOptions, editorTones, readEditorModel } from '@/utils/plotDrawing';
 import { themedColors, useThemeName } from '@/utils/theme';
-import { useEditorDiagramScales, useEditorLayers, useEditorLook } from '@/utils/useEditorLook';
+import { influenceItems, influenceLayers } from '@/utils/plotInfluence';
+import { useEditorDiagramScales, useEditorLayers, useEditorLook, useInfluenceScene } from '@/utils/useEditorLook';
 
 const props = defineProps<{
   /** The editor's scale, px per metre */
@@ -67,7 +69,7 @@ const readModel = () => {
     model.value = null;
   }
 };
-watch(() => projectStore.solveDiagnostics, readModel, { immediate: true });
+watch([() => projectStore.solveDiagnostics, () => viewerStore.analysis], readModel, { immediate: true });
 
 /* ── The reference scale: follows the editor's, except during a zoom gesture ────────────────── */
 const s0 = ref(props.scale);
@@ -84,6 +86,11 @@ watch(
 
 /* ── The editor's settings, in plot's terms ─────────────────────────────────────────────────── */
 const layers = useEditorLayers();
+const influence = useInfluenceScene();
+/** With the influence lines' own, which are no layers of the model's */
+const placed = computed<ReadonlySet<PlotLayer>>(
+  () => new Set([...layers.value, ...(influence.value ? influenceLayers(influence.value.influence) : [])])
+);
 const look = useEditorLook();
 const themeName = useThemeName();
 const colors = computed(() =>
@@ -186,9 +193,13 @@ const picture = computed((): Picture | null => {
   const m = model.value;
   const s = s0.value;
   if (!m || !(s > 0) || m.nodes.length === 0) return null;
-  const shown = layers.value;
+  const shown = placed.value;
   try {
-    const items = buildStructureScene(m, editorSceneOptions(look.value, shown, s, scales.value));
+    const lines = influence.value;
+    const items = [
+      ...buildStructureScene(m, editorSceneOptions(look.value, shown, s, scales.value)),
+      ...(lines ? influenceItems(m, look.value, s, lines) : []),
+    ];
     // No viewport: a label off screen now may be panned into view
     const resolved = resolveScene(items, { s, tx: 0, ty: 0 }, editorResolveOptions(look.value, shown));
     const nodes = m.nodes.map((n) => ({ id: n.id, x: n.x * s, y: n.z * s }));
@@ -223,7 +234,7 @@ const hoverLayer = computed(() => {
 const memberTexts = (items: readonly SceneItem[], member: string) => {
   const own = items.filter((item) => item.entity === member && item.group !== 'loads');
   try {
-    return resolveScene(own, { s: s0.value, tx: 0, ty: 0 }, editorResolveOptions(look.value, layers.value)).texts;
+    return resolveScene(own, { s: s0.value, tx: 0, ty: 0 }, editorResolveOptions(look.value, placed.value)).texts;
   } catch (error) {
     console.warn('[plot renderer] cannot place the hovered member', error);
     return [];

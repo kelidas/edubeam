@@ -3,6 +3,7 @@ import { resolveUnits, type PlotLayer, type ReadoutQuantity, type Units } from '
 import { useAppStore } from '@/store/app';
 import { useViewerStore } from '@/store/viewer';
 import { useProjectStore } from '@/store/project';
+import type { InfluenceScene } from '@/utils/plotInfluence';
 import { displacementWriter, editorLayers, type EditorLook } from '@/utils/plotDrawing';
 
 /** The project's units in plot's terms: a display value is the SI value times the converter's factor */
@@ -73,9 +74,28 @@ export const useEditorDiagramScales = (): ComputedRef<Readonly<Record<ReadoutQua
   const viewerStore = useViewerStore();
   const projectStore = useProjectStore();
   return computed(() => ({
-    N: viewerStore.resultsScalePx_ * projectStore.normalForceScale,
-    V: viewerStore.resultsScalePx_ * projectStore.shearForceScale,
-    M: viewerStore.resultsScalePx_ * projectStore.bendingMomentScale,
-    w: viewerStore.resultsScalePx_ * projectStore.defoScale,
+    N: viewerStore.resultsScalePx_ * projectStore.normalForceScale * viewerStore.resultScale.normalForce,
+    V: viewerStore.resultsScalePx_ * projectStore.shearForceScale * viewerStore.resultScale.shearForce,
+    M: viewerStore.resultsScalePx_ * projectStore.bendingMomentScale * viewerStore.resultScale.bendingMoment,
+    w: viewerStore.resultsScalePx_ * projectStore.defoScale * viewerStore.resultScale.deformedShape,
   }));
+};
+
+/** The influence lines for plot to draw, or null where there are none on show */
+export const useInfluenceScene = (): ComputedRef<InfluenceScene | null> => {
+  const appStore = useAppStore();
+  const viewerStore = useViewerStore();
+  const projectStore = useProjectStore();
+  return computed(() => {
+    if (!viewerStore.drawInfluenceLine) return null;
+    const px = viewerStore.resultsScalePx_ * viewerStore.resultScale.influenceLine;
+    const { length, plain } = projectStore.influenceLineScales;
+    return {
+      elements: projectStore.beams,
+      loadCase: projectStore.loadCase,
+      influence: projectStore.influence,
+      reach: { length: length * px, plain: plain * px },
+      convertLength: appStore.convertLength,
+    };
+  });
 };

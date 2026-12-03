@@ -891,6 +891,7 @@
   "report": {
     "column": "In colonna",
     "row": "In riga",
+    "cannotDraw": "Il rapporto non può disegnare una deformazione imposta, un carico su parte di un elemento o un carico disattivato. I risultati sono nel disegno.",
     "no_results": "Visualizzato una volta risolta la struttura",
     "guides": "Linee guida",
     "print": "Stampa",

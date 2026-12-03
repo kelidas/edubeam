@@ -891,6 +891,7 @@
   "report": {
     "column": "En colonne",
     "row": "En ligne",
+    "cannotDraw": "Le rapport ne peut pas tracer une déformation imposée, une charge sur une partie d'un élément ni une charge désactivée. Les résultats sont dans le dessin.",
     "no_results": "Affiché une fois la structure calculée",
     "guides": "Lignes de repère",
     "print": "Imprimer",

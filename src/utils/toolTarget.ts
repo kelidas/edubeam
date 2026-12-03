@@ -18,7 +18,8 @@ import { globalToNode, nodeToGlobal } from '@/utils/nodalLcs';
 export type ToolTarget = { readonly node: Node } | { readonly beam: Beam2D; readonly at: number };
 
 /** The kinds of load the load tool puts on */
-export type ToolLoadKind = 'force' | 'moment' | 'udl' | 'trapezoidal' | 'temperature' | 'mass' | 'memberMass';
+export type ToolLoadKind =
+  'force' | 'moment' | 'udl' | 'trapezoidal' | 'temperature' | 'mass' | 'memberMass' | 'deformation';
 
 /**
  * The load tool's load, SI, z down. A force or a distributed load on a member is in the member's
@@ -38,6 +39,8 @@ export type ToolLoad =
   | { readonly kind: 'temperature'; readonly uniform: number; readonly gradient: number }
   /** A point mass on a node, kg */
   | { readonly kind: 'mass'; readonly mass: number }
+  /** An imposed deformation of a member's section, dragged to another place: m, m and rad */
+  | { readonly kind: 'deformation'; readonly values: readonly [number, number, number]; readonly local: boolean }
   /** A mass spread along a member, kg/m */
   | { readonly kind: 'memberMass'; readonly mass: number };
 
@@ -56,6 +59,8 @@ const valuesOf = (load: ToolLoad): number[] => {
       return [load.start.fx, load.start.fz, load.end.fx, load.end.fz];
     case 'temperature':
       return [load.uniform, load.gradient];
+    case 'deformation':
+      return [...load.values];
     case 'mass':
     case 'memberMass':
       return [load.mass];
@@ -81,7 +86,7 @@ export const toolLoadFits = (target: ToolTarget, load: ToolLoad): boolean => {
   if ((load.kind === 'mass' || load.kind === 'memberMass') && !(load.mass > 0)) return false;
   // A node held in x and z cannot move: a mass there would never swing, so it is not offered
   if (load.kind === 'mass') return 'node' in target && canMove(target.node);
-  return !ALONG_MEMBER.has(load.kind) || 'beam' in target;
+  return (!ALONG_MEMBER.has(load.kind) && load.kind !== 'deformation') || 'beam' in target;
 };
 
 /**
@@ -122,6 +127,9 @@ export const putToolLoad = (lc: LoadCase, target: ToolTarget, load: ToolLoad): v
       return;
     case 'moment':
       lc.createBeamConcentratedLoad(label, [0, 0, load.my, target.at], false);
+      return;
+    case 'deformation':
+      lc.createBeamConcentratedDeformation(label, [...load.values, target.at], load.local);
       return;
     case 'memberMass':
       lc.createBeamMass(label, load.mass);
@@ -167,6 +175,10 @@ export const asToolLoads = (load: MovableLoad): ToolLoad[] => {
       ...(fx !== 0 || fz !== 0 ? [{ kind: 'force', fx, fz, local: load.lcs } as const] : []),
       ...(my !== 0 ? [{ kind: 'moment', my } as const] : []),
     ];
+  }
+  if (load instanceof BeamConcentratedDeformation) {
+    const [du = 0, dw = 0, dphi = 0] = load.values;
+    return [{ kind: 'deformation', values: [du, dw, dphi], local: load.lcs }];
   }
   if (load instanceof BeamElementUniformEdgeLoad) {
     return [{ kind: 'udl', qx: load.values[0] ?? 0, qz: load.values[1] ?? 0, local: load.lcs }];

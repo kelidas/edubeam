@@ -891,6 +891,7 @@
   "report": {
     "column": "Untereinander",
     "row": "Nebeneinander",
+    "cannotDraw": "Der Bericht kann keine eingeprägte Verformung, keine Last auf einem Stabteil und keine ausgeschaltete Last zeichnen. Die Ergebnisse stehen in der Zeichnung.",
     "no_results": "Wird angezeigt, sobald das Tragwerk berechnet ist",
     "guides": "Hilfslinien",
     "print": "Drucken",

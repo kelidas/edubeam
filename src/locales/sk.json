@@ -891,6 +891,7 @@
   "report": {
     "column": "Pod sebou",
     "row": "Vedľa seba",
+    "cannotDraw": "Protokol nevie vykresliť pretvorenie, zaťaženie na časti prvku ani vypnuté zaťaženie. Výsledky nájdete vo výkrese.",
     "no_results": "Zobrazí sa po vyriešení konštrukcie",
     "guides": "Pomocné čiary",
     "print": "Tlač",

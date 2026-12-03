@@ -6,7 +6,7 @@
  *
  * Drawn by @edubeam/plot in the editor's look, whichever renderer the canvas uses.
  */
-import { computed, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useElementSize } from '@vueuse/core';
 import { pieceExtrema, type Fit, type PlotLayer, type PlotModel } from '@edubeam/plot';
 import { useAppStore } from '@/store/app';
@@ -19,6 +19,7 @@ import {
   editorSheet,
   extremeDimensions,
   guideMarkup,
+  plotReadsLoads,
   readEditorModel,
   sheetGuides,
 } from '@/utils/plotDrawing';
@@ -39,12 +40,19 @@ const open = computed(() => appStore.openedTab?.props.id === 'report');
 
 /* ── The model, read again after every solve ─────────────────────────────────────────────── */
 const model = shallowRef<PlotModel | null>(null);
+/** The model has a load the report's drawing does not know */
+const unreadable = ref(false);
+/** What stands where there is no figure */
+const noFigure = computed(() => t(unreadable.value ? 'report.cannotDraw' : 'report.no_results'));
 watch(
   [() => projectStore.solveDiagnostics, open],
   () => {
     if (!open.value) return;
     try {
-      model.value = readEditorModel(projectStore.solver, viewerStore.analysis);
+      const modal = viewerStore.analysis === 'modal';
+      // of the influence lines too, the report is the static one
+      unreadable.value = !modal && !plotReadsLoads(projectStore.solver.loadCases[0]);
+      model.value = unreadable.value ? null : readEditorModel(projectStore.solver, modal ? 'modal' : 'static');
     } catch (error) {
       console.warn('[report] cannot read the model', error);
       model.value = null;
@@ -423,7 +431,7 @@ figure svg { display: block; }
         `<div class="page"><div class="content">${page
           .map(
             (f) =>
-              `<figure><figcaption>${titleHtml(f.title)}</figcaption>${f.svg ?? `<div class="empty">${html(t('report.no_results'))}</div>`}</figure>`
+              `<figure><figcaption>${titleHtml(f.title)}</figcaption>${f.svg ?? `<div class="empty">${html(noFigure.value)}</div>`}</figure>`
           )
           .join('')}</div></div>`
     )
@@ -532,7 +540,7 @@ figure svg { display: block; }
               <!-- eslint-disable-next-line vue/no-v-html -->
               <div v-if="f.svg" class="report-drawing" v-html="f.svg" />
               <div v-else class="report-empty text-medium-emphasis" :style="{ height: `${f.height}px` }">
-                {{ $t('report.no_results') }}
+                {{ noFigure }}
               </div>
             </figure>
           </div>
