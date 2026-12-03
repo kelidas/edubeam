@@ -87,6 +87,7 @@ import {
   copyLoad,
   settlementTaken,
   toolTakes,
+  actsAt,
   targetOf,
   type MovableLoad,
   type ToolLoad,
@@ -1220,6 +1221,13 @@ const previewTool = computed((): 'support' | 'load' | null =>
 /** Where the pointer is in model units, never snapped: what decides the node or member it is on */
 const pointerExact = reactive({ x: 0, y: 0 });
 
+/** The grid's point nearest to one, where the grid snaps */
+const onGrid = (p: { readonly x: number; readonly y: number }): { x: number; y: number } => {
+  const step = viewerStore.gridStep;
+  if (!viewerStore.snapToGrid || !Number.isFinite(step) || !(step > 0)) return { x: p.x, y: p.y };
+  return { x: snapToGrid(p.x, step, lengthDisplay), y: snapToGrid(p.y, step, lengthDisplay) };
+};
+
 /** How near a node or a member the pointer has to be to snap to it, px; a fingertip is blunter */
 const SNAP_REACH_PX = { mouse: 12, touch: 24 } as const;
 
@@ -1229,17 +1237,27 @@ const SNAP_REACH_PX = { mouse: 12, touch: 24 } as const;
  * thirds always pull, as a drawing program's object snaps do, apart from the grid's snap (S);
  * Alt held places freely: on no mark and no grid point, only still on the node or member it is on.
  */
-const snapNow = (takes: SnapTakes): Snap => {
+const snapNow = (takes: SnapTakes, off = { x: 0, y: 0 }): Snap => {
   const free = altKey.value;
+  const exact = { x: pointerExact.x - off.x, y: pointerExact.y - off.y };
   return snapPoint({
     nodes: projectStore.solver.domain.nodes,
     beams: projectStore.beams,
-    exact: pointerExact,
-    grid: free ? { x: pointerExact.x, y: pointerExact.y } : { x: mouseXReal.value, y: mouseYReal.value },
+    exact,
+    grid: free ? exact : onGrid(exact),
     reach: SNAP_REACH_PX[coarsePointer || lastPointerType === 'touch' ? 'touch' : 'mouse'] / (scale.value || 1),
     takes,
     snapping: !free,
   });
+};
+
+/**
+ * Where a dragged load snaps: what the pointer is on, or else what is under the pointer as it was taken
+ * hold of, as far from where the load acts as its arrow is drawn - which may stand on other loads.
+ */
+const dragSnap = (d: Pick<LoadDrag, 'grab'>, takes: SnapTakes): Snap => {
+  const direct = snapNow(takes);
+  return targetOf(direct) || !d.grab ? direct : snapNow(takes, d.grab);
 };
 
 /** What the active tool puts down, and so snaps to; null while none puts a point down */
@@ -1266,7 +1284,10 @@ const snapTakes = computed((): SnapTakes | null => {
 });
 
 /** Where the point the active tool puts down goes: what its preview, its snap mark and its click use */
-const snap = computed((): Snap | null => (snapTakes.value === null ? null : snapNow(snapTakes.value)));
+const snap = computed((): Snap | null => {
+  if (snapTakes.value === null) return null;
+  return loadDrag.value ? dragSnap(loadDrag.value, snapTakes.value) : snapNow(snapTakes.value);
+});
 
 /**
  * Nothing points at the drawing: a finger has lifted, or none has touched it yet. A mouse is always
@@ -2658,14 +2679,9 @@ const updatePointerPosition = (e: Pick<PointerEvent, 'clientX' | 'clientY'>) => 
   pointerExact.x = mXReal;
   pointerExact.y = mYReal;
 
-  const realStep = viewerStore.gridStep;
-  const canSnap = viewerStore.snapToGrid && Number.isFinite(realStep) && realStep > 0;
-
-  const snappedX = snapToGrid(mXReal, realStep, lengthDisplay);
-  const snappedY = snapToGrid(mYReal, realStep, lengthDisplay);
-
-  mouseXReal.value = canSnap ? snappedX : mXReal;
-  mouseYReal.value = canSnap ? snappedY : mYReal;
+  const snapped = onGrid(pointerExact);
+  mouseXReal.value = snapped.x;
+  mouseYReal.value = snapped.y;
 };
 
 const mouseMove = (e: PointerEvent) => {
@@ -3019,6 +3035,8 @@ type LoadDrag = {
   /** The load itself, not its place in the list: an undo or a delete during the drag moves the others */
   readonly load: MovableLoad;
   started: boolean;
+  /** From where the load acts to where a mouse took hold of it, where it acts at a point */
+  readonly grab?: { readonly x: number; readonly y: number };
   /** Lifted by a long press of a finger: where that press's menu opens if the finger lifts unmoved */
   readonly lifted?: {
     readonly x: number;
@@ -3079,8 +3097,11 @@ const pressLoad = (e: PointerEvent, kind: LoadDrag['kind'], index: number) => {
   if (e.button !== 0 || activeAddMode.value || appStore.inViewerMode) return;
   const load = loadList(kind)[index];
   if (!load) return;
-  if (e.pointerType === 'mouse') loadDrag.value = { kind, load, started: false };
-  else touchedLoad = { kind, load, pointerId: e.pointerId };
+  if (e.pointerType === 'mouse') {
+    const at = actsAt(projectStore.solver.domain, load);
+    const grab = at ? { x: pointerExact.x - at.x, y: pointerExact.y - at.z } : undefined;
+    loadDrag.value = { kind, load, started: false, grab };
+  } else touchedLoad = { kind, load, pointerId: e.pointerId };
 };
 const onPlotLoadPress = (e: PointerEvent) => {
   const hit = plotLoadAt(e);
@@ -3100,7 +3121,7 @@ const moveDraggedLoad = (e: PointerEvent) => {
 const dropLoad = (d: LoadDrag, copy: boolean) => {
   const load = draggedLoadOf(d);
   if (!d.started || !load) return;
-  const target = targetOf(snapNow(movableTakes(load)));
+  const target = targetOf(dragSnap(d, movableTakes(load)));
   if (!target || !asToolLoads(load).every((l) => toolLoadFits(target, l))) return;
   if (!isInfluenceViewer.value && settlementTaken(viewerLoadCase.value, load, target)) {
     alert(t('warnings.prescribedDisplacementExists'));

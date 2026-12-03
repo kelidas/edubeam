@@ -174,6 +174,20 @@ export type MovableLoad = NodalLoad | BeamElementLoad | PrescribedDisplacement;
 const isAtPoint = (load: MovableLoad): load is BeamConcentratedLoad | BeamConcentratedDeformation =>
   load instanceof BeamConcentratedLoad || load instanceof BeamConcentratedDeformation;
 
+/** Where a load that acts at a point does, in the model; null for one along a member, or on nothing */
+export const actsAt = (domain: Node['domain'], load: MovableLoad): { x: number; z: number } | null => {
+  if (load instanceof NodalLoad || load instanceof PrescribedDisplacement) {
+    const node = domain.nodes.get(String(load.target));
+    return node ? { x: node.coords[0], z: node.coords[2] } : null;
+  }
+  if (!isAtPoint(load)) return null;
+  const element = domain.elements.get(String(load.target));
+  if (!element || element.nodes.some((label) => !domain.nodes.has(label))) return null;
+  const { l, dx, dz } = element.computeGeo();
+  const [x, , z] = domain.getNode(element.nodes[0]).coords;
+  return l > 0 ? { x: x + (dx * load.values[3]) / l, z: z + (dz * load.values[3]) / l } : null;
+};
+
 /** What a dragged load can go on: a nodal load on another node, a member's load on a member */
 export const movableTakes = (load: MovableLoad): SnapTakes =>
   load instanceof NodalLoad || load instanceof PrescribedDisplacement
