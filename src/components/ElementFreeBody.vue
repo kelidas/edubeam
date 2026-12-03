@@ -208,6 +208,28 @@ const endArcs = computed(() =>
 );
 
 /**
+ * A load's number past `point`, at x along the element. Where the arrow of a force at an end runs, it
+ * stands outside that arrow, and outside the moment's arc.
+ */
+const loadLabel = (point: Vec, x: number, past: Vec, gap: number): Label => {
+  const end = [0, length.value].findIndex((at) => Math.abs(x - at) <= 1e-9 * length.value);
+  const crossed = endArrows.value.some((a) => {
+    if (a.end !== end) return false;
+    const from = { x: point.x + gap * past.x - ends.value[end].x, y: point.y + gap * past.y - ends.value[end].y };
+    const out = from.x * a.away.x + from.y * a.away.y;
+    const beside = Math.abs(from.x * a.away.y - from.y * a.away.x);
+    return out > 0 && out < ARC + 4 + ARROW + 2 * FONT && beside < FONT;
+  });
+  if (!crossed) return labelBeyond(point, past, gap);
+
+  return labelBeyond(
+    { x: point.x + 12 * past.x, y: point.y + 12 * past.y },
+    outward(end),
+    hinges.value[end] ? 8 : ARC + 4
+  );
+};
+
+/**
  * A distributed component across the element is a row of arrows arriving at it, each as long as
  * the intensity there, with their tails joined; one along the element is a line beside it with
  * arrowheads pointing the way it pushes.
@@ -261,8 +283,8 @@ const bands = computed(() => {
         const texts: Text[] = uniform
           ? [{ key: 'q', label: labelBeyond(middle, away, 8), text: show(Math.abs(qa), 'intensity') }]
           : [
-              { key: 'qa', label: labelBeyond(from, away, 8), text: show(Math.abs(qa), 'intensity') },
-              { key: 'qb', label: labelBeyond(to, away, 8), text: show(Math.abs(qb), 'intensity') },
+              { key: 'qa', label: loadLabel(from, shape.from, away, 8), text: show(Math.abs(qa), 'intensity') },
+              { key: 'qb', label: loadLabel(to, shape.to, away, 8), text: show(Math.abs(qb), 'intensity') },
             ];
 
         return [{ key: `d${s}${i}`, line: { from, to }, arrows: [], heads, outline: '', fill: '', texts }];
@@ -321,12 +343,12 @@ const bands = computed(() => {
         : [
             {
               key: 'qa',
-              label: labelBeyond(tails[0], past(qa), 6),
+              label: loadLabel(tails[0], shape.from, past(qa), 6),
               text: show(Math.abs(qa), 'intensity'),
             },
             {
               key: 'qb',
-              label: labelBeyond(tails.at(-1)!, past(qb), 6),
+              label: loadLabel(tails.at(-1)!, shape.to, past(qb), 6),
               text: show(Math.abs(qb), 'intensity'),
             },
           ];
