@@ -58,7 +58,7 @@ describe('the influence diagram', () => {
     const one = store.loadCase.createBeamConcentratedDeformation('b', [0, 0, 1, 2], true);
     store.loadCase.createBeamConcentratedDeformation('b', [0, 0, 1, 4], true);
     store.solveNow();
-    expect(store.influence).toBe('several');
+    expect(store.influence.problem).toBe('several');
     expect(diagram().find('polyline').exists()).toBe(false);
 
     one.active = false;
@@ -68,7 +68,7 @@ describe('the influence diagram', () => {
     useViewerStore().analysis = 'static';
     await nextTick();
     store.solveNow();
-    expect(store.influenceLine).toBeNull();
+    expect(store.influenceLine('b')).toBeNull();
     expect(useViewerStore().drawInfluenceLine).toBe(false);
   });
 

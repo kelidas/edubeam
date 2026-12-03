@@ -922,9 +922,8 @@
     "influence": "Příčinkové čáry"
   },
   "influence": {
-    "ordinates": "Pořadnice η",
     "nothingImposed": "Uvolněte vazbu: zadejte přetvoření na prvku nebo posun podpory.",
-    "oneAtATime": "Aby se kreslily pořadnice η, zapněte jen jedno přetvoření s jednou složkou."
+    "oneAtATime": "Aby se kreslily pořadnice η, na každé samostatné konstrukci zapněte jen jedno přetvoření s jednou složkou."
   },
   "freeBody": {
     "elementTab": "Rovnováha prvku"

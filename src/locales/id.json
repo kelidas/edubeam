@@ -922,7 +922,6 @@
     "influence": "Garis pengaruh"
   },
   "influence": {
-    "ordinates": "Ordinat η",
     "nothingImposed": "Lepaskan sesuatu: berikan deformasi pada elemen atau geser tumpuan.",
     "oneAtATime": "Untuk menggambar ordinat η, aktifkan hanya satu perpindahan dengan satu komponen."
   },

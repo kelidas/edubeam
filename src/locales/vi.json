@@ -922,7 +922,6 @@
     "influence": "Đường ảnh hưởng"
   },
   "influence": {
-    "ordinates": "Tung độ η",
     "nothingImposed": "Giải phóng một liên kết: gán biến dạng trên phần tử hoặc dịch chuyển gối tựa.",
     "oneAtATime": "Để vẽ tung độ η, chỉ bật một chuyển vị với một thành phần."
   },

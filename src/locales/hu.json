@@ -922,7 +922,6 @@
     "influence": "Hatásábrák"
   },
   "influence": {
-    "ordinates": "η ordináták",
     "nothingImposed": "Oldjon fel valamit: adjon meg deformációt egy elemen, vagy mozdítson el egy támaszt.",
     "oneAtATime": "Az η ordináták megrajzolásához csak egyetlen, egykomponensű elmozdulást hagyjon bekapcsolva."
   },

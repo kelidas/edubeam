@@ -922,9 +922,8 @@
     "influence": "Influence lines"
   },
   "influence": {
-    "ordinates": "Ordinates η",
     "nothingImposed": "Release something: impose a deformation on an element or move a support.",
-    "oneAtATime": "To draw the ordinates η, keep just one movement on, with one component."
+    "oneAtATime": "To draw the ordinates η, keep just one movement on each separate structure, with one component."
   },
   "freeBody": {
     "elementTab": "Element equilibrium"

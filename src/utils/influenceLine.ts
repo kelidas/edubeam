@@ -79,24 +79,64 @@ const ofDeformation = (load: BeamConcentratedDeformation): InfluenceSource[] => 
   ]).map(([quantity, divisor]) => ({ quantity, divisor }));
 };
 
-/**
- * The quantity a case's imposed movements release, when there is exactly one; why not, otherwise.
- * With two at once the deflected shape is a sum of two influence lines and the line of neither.
- */
-export const influenceSource = (loadCase: LoadCase): InfluenceSource | InfluenceProblem => {
-  const sources = [
-    ...loadCase.elementLoadList
-      .filter((load) => load.active !== false)
-      .flatMap((load) =>
-        // anything else bends the structure as well, and the shape is then no influence line
-        load instanceof BeamConcentratedDeformation ? ofDeformation(load) : ([null, null] as null[])
-      ),
-    ...loadCase.nodalLoadList.filter((load) => load.active !== false).flatMap(() => [null, null] as null[]),
-    ...loadCase.prescribedBC.filter((bc) => bc.active !== false).flatMap(ofPrescribed),
-  ];
+/** The influence lines of a case: of each element, what its line is of. */
+export interface Influence {
+  lines: ReadonlyMap<string, InfluenceSource>;
+  /** Why something is without a line: nothing is imposed at all, or a structure has several movements. */
+  problem: InfluenceProblem | null;
+}
 
-  if (sources.length === 0) return 'none';
-  return sources.length === 1 && sources[0] ? sources[0] : 'several';
+export const NO_INFLUENCE: Influence = { lines: new Map(), problem: 'none' };
+
+/** For each node, the structure it is part of: nodes joined by elements, however far, share one. */
+const structures = (domain: LoadCase['domain']) => {
+  const parent = new Map<string, string>();
+  const root = (label: string): string => {
+    let at = label;
+    while (parent.has(at)) at = parent.get(at)!;
+    return at;
+  };
+
+  for (const element of domain.elements.values()) {
+    const [first, ...others] = element.nodes.map((label) => root(String(label)));
+    for (const other of others) if (root(other) !== root(first)) parent.set(root(other), root(first));
+  }
+
+  return root;
+};
+
+/**
+ * What each structure's imposed movements release, where there is exactly one. With two at once the
+ * deflected shape is a sum of two influence lines and the line of neither - but structures that do
+ * not touch, a copy drawn for comparison say, have nothing to do with each other: each has its own.
+ */
+export const influenceOf = (loadCase: LoadCase): Influence => {
+  const { domain } = loadCase;
+  const root = structures(domain);
+  const imposed = new Map<string, (InfluenceSource | null)[]>();
+  const at = (node: unknown, sources: (InfluenceSource | null)[]) => {
+    const key = root(String(node));
+    imposed.set(key, [...(imposed.get(key) ?? []), ...sources]);
+  };
+
+  for (const load of loadCase.elementLoadList) {
+    const element = domain.elements.get(load.target);
+    if (load.active === false || !element) continue;
+    // anything else bends the structure as well, and the shape is then no influence line
+    at(element.nodes[0], load instanceof BeamConcentratedDeformation ? ofDeformation(load) : [null]);
+  }
+  for (const load of loadCase.nodalLoadList) if (load.active !== false) at(load.target, [null]);
+  for (const bc of loadCase.prescribedBC) if (bc.active !== false) at(bc.target, ofPrescribed(bc));
+
+  const lines = new Map<string, InfluenceSource>();
+  for (const element of domain.elements.values()) {
+    const sources = imposed.get(root(String(element.nodes[0]))) ?? [];
+    if (sources.length === 1 && sources[0]) lines.set(String(element.label), sources[0]);
+  }
+
+  const all = [...imposed.values()].filter((sources) => sources.length > 0);
+  const several = all.some((sources) => sources.length > 1 || !sources[0]);
+  return { lines, problem: several ? 'several' : lines.size === 0 ? 'none' : null };
 };
 
 /** The ordinate at a distance along an element: the effect there of a unit force acting down. */
@@ -137,14 +177,24 @@ export const influenceDirection = (
 export const influencePositions = (element: Beam2D, loadCase: LoadCase): number[] =>
   samplesAlong(element.computeGeo().l, elementBreaks(element, loadCase), 24, 8);
 
-/** The largest ordinate, whichever sign, along a set of elements. */
-export const largestOrdinate = (elements: Iterable<Beam2D>, loadCase: LoadCase, source: InfluenceSource): number => {
-  let largest = 0;
-  for (const element of elements)
-    for (const x of influencePositions(element, loadCase))
-      largest = Math.max(largest, Math.abs(influenceAt(element, loadCase, source, x)));
+/**
+ * One over the largest ordinate, whichever sign: of all the lines that are lengths, and of all those
+ * that are not, so that lines drawn side by side for comparison are drawn to one scale.
+ */
+export const influenceScales = (elements: Iterable<Beam2D>, loadCase: LoadCase, { lines }: Influence) => {
+  const largest = { length: 0, plain: 0 };
 
-  return largest;
+  for (const element of elements) {
+    const source = lines.get(String(element.label));
+    if (!source) continue;
+
+    const kind = isLengthOrdinate(source.quantity) ? 'length' : 'plain';
+    for (const x of influencePositions(element, loadCase))
+      largest[kind] = Math.max(largest[kind], Math.abs(influenceAt(element, loadCase, source, x)));
+  }
+
+  const scale = (value: number) => (value > 1e-12 ? 1 / value : 0);
+  return { length: scale(largest.length), plain: scale(largest.plain) };
 };
 
 /**

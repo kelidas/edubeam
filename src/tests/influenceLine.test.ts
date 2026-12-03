@@ -3,12 +3,17 @@ import { Beam2D, DofID, LinearStaticSolver, type LoadCase } from '@edubeam/fem';
 import {
   influenceAt,
   influenceDirection,
-  influenceSource,
+  influenceOf,
+  influenceScales,
   labelPositions,
-  largestOrdinate,
   type InfluenceSource,
 } from '@/utils/influenceLine';
 import { DEFAULT_DIAGRAM_STYLE } from '@/utils/diagramStyle';
+
+const influenceSource = (lc: LoadCase) => {
+  const { lines, problem } = influenceOf(lc);
+  return problem ?? [...lines.values()][0];
+};
 
 const S = 0.7;
 
@@ -148,7 +153,7 @@ describe('a simple beam', () => {
     line(solver, (lc) => lc.createPrescribedDisplacement('1', { [DofID.Dz]: 0.02 } as never));
     const lc = solver.loadCases[0];
     const el = solver.domain.getElement('b') as Beam2D;
-    expect(largestOrdinate([el], lc, influenceSource(lc) as InfluenceSource)).toBeCloseTo(1, 6);
+    expect(influenceScales([el], lc, influenceOf(lc))).toEqual({ length: 0, plain: expect.closeTo(1, 6) });
   });
 
   it('is of nothing without a movement, and of no one thing with two', () => {
@@ -165,6 +170,43 @@ describe('a simple beam', () => {
     expect(influenceSource(lc)).toMatchObject({ quantity: 'M' });
     first.values = [0.1, 0, 1, 2];
     expect(influenceSource(lc)).toBe('several');
+  });
+
+  it('has one line for each structure that stands apart', () => {
+    const solver = beam();
+    const d = solver.domain;
+    // a copy of it, below, half as long
+    d.createNode('3', [0, 0, 5], [DofID.Dx, DofID.Dz]);
+    d.createNode('4', [4, 0, 5], [DofID.Dz]);
+    d.createBeam2D('copy', ['3', '4'], 'm', 'c');
+    // and one with nothing imposed on it
+    d.createNode('5', [0, 0, 9], [DofID.Dx, DofID.Dz]);
+    d.createNode('6', [4, 0, 9], [DofID.Dz]);
+    d.createBeam2D('plain', ['5', '6'], 'm', 'c');
+    const lc = solver.loadCases[0];
+    lc.createBeamConcentratedDeformation('b', [0, 0, 1, 4], true);
+    const second = lc.createBeamConcentratedDeformation('copy', [0, 0, 2, 2], true);
+    solver.solve();
+
+    const influence = influenceOf(lc);
+    expect(influence.problem).toBeNull();
+    expect([...influence.lines.keys()]).toEqual(['b', 'copy']);
+    const eta = (label: string, x: number) =>
+      influenceAt(d.getElement(label) as Beam2D, lc, influence.lines.get(label)!, x);
+    expect(eta('b', 4)).toBeCloseTo(2, 5);
+    expect(eta('copy', 2)).toBeCloseTo(1, 5);
+    // to one scale, so they can be compared
+    expect(influenceScales([...d.elements.values()] as Beam2D[], lc, influence).length).toBeCloseTo(0.5, 5);
+
+    // the other keeps its line when one has two movements
+    lc.createBeamConcentratedDeformation('copy', [0, 0, 1, 1], true);
+    expect([...influenceOf(lc).lines.keys()]).toEqual(['b']);
+    expect(influenceOf(lc).problem).toBe('several');
+
+    // joined, they are one structure
+    second.active = false;
+    d.createBeam2D('joint', ['2', '4'], 'm', 'c');
+    expect(influenceOf(lc).lines.size).toBe(0);
   });
 
   it('is drawn upwards, a moment downwards, as the diagrams are set', () => {

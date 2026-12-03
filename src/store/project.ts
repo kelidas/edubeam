@@ -1,8 +1,9 @@
 // Utilities
 import {
-  influenceSource,
-  largestOrdinate,
-  type InfluenceProblem,
+  NO_INFLUENCE,
+  influenceOf,
+  influenceScales,
+  type Influence,
   type InfluenceSource,
 } from '@/utils/influenceLine';
 import { defineStore } from 'pinia';
@@ -111,12 +112,13 @@ export const useProjectStore = defineStore(
     const normalForceScale = ref(1);
     const bendingMomentScale = ref(1);
     const shearForceScale = ref(1);
-    /** The influence line's own scale: one over its largest ordinate. */
-    const influenceLineScale = ref(0);
-    /** What the influence case is the influence line of, as of the last solve; or why of nothing. */
-    const influence = shallowRef<InfluenceSource | InfluenceProblem>('none');
-    /** The same where there is a line to draw. */
-    const influenceLine = computed(() => (typeof influence.value === 'string' ? null : influence.value));
+    /** The influence lines' own scales, of those that are lengths and of those without a unit. */
+    const influenceLineScales = ref({ length: 0, plain: 0 });
+    /** What the influence case holds the influence lines of, as of the last solve. */
+    const influence = shallowRef<Influence>(NO_INFLUENCE);
+    /** What an element's influence line is of; null where it has none. */
+    const influenceLine = (label: string | number): InfluenceSource | null =>
+      influence.value.lines.get(String(label)) ?? null;
 
     const selection: {
       label: number | string | null;
@@ -271,7 +273,7 @@ export const useProjectStore = defineStore(
           : validated;
       solveDiagnostics.value = diagnostics;
 
-      influence.value = useAppStore().workspace === 'influence' ? influenceSource(loadCase.value) : 'none';
+      influence.value = useAppStore().workspace === 'influence' ? influenceOf(loadCase.value) : NO_INFLUENCE;
 
       if (diagnostics.errors.length > 0 || diagnostics.incomplete.length > 0) {
         for (const lc of solver.value.loadCases) lc.solved = false;
@@ -370,10 +372,7 @@ export const useProjectStore = defineStore(
       useProjectStore().bendingMomentScale = scaleFor(maxBendingMoment, largestForce);
       useProjectStore().shearForceScale = scaleFor(maxShearForce, largestForce);
 
-      if (influenceLine.value) {
-        const largest = largestOrdinate(beams.value, loadCase.value, influenceLine.value);
-        influenceLineScale.value = largest > 1e-12 ? 1 / largest : 0;
-      }
+      influenceLineScales.value = influenceScales(beams.value, loadCase.value, influence.value);
 
       solveModal();
     };
@@ -553,7 +552,7 @@ export const useProjectStore = defineStore(
       normalForceScale,
       bendingMomentScale,
       shearForceScale,
-      influenceLineScale,
+      influenceLineScales,
       influence,
       influenceLine,
 

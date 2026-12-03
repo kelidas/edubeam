@@ -922,7 +922,6 @@
     "influence": "Linie wpływu"
   },
   "influence": {
-    "ordinates": "Rzędne η",
     "nothingImposed": "Zwolnij więź: zadaj odkształcenie na pręcie albo przesuń podporę.",
     "oneAtATime": "Aby narysować rzędne η, pozostaw włączone tylko jedno przemieszczenie z jedną składową."
   },

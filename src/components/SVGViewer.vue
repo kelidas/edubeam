@@ -36,6 +36,7 @@ import SVGSolveIssues from './svg/SolveIssues.vue';
 import SVGModeShape from './svg/ModeShape.vue';
 import ModeBar from './ModeBar.vue';
 import SVGElement from './svg/Element.vue';
+import SVGUnitForce from './svg/UnitForce.vue';
 import SVGInfluenceDiagram from './svg/InfluenceDiagram.vue';
 import { influenceAt, isLengthOrdinate } from '@/utils/influenceLine';
 import SVGElementTemperatureLoad from './svg/ElementTemperatureLoad.vue';
@@ -701,8 +702,8 @@ const scalableResults = computed(() =>
   [
     {
       key: 'influenceLine' as const,
-      label: 'η',
-      shown: viewerStore.drawInfluenceLine && projectStore.influenceLine !== null,
+      label: 'η&nbsp;(x)',
+      shown: viewerStore.drawInfluenceLine && projectStore.influence.lines.size > 0,
     },
     {
       key: shapeKey.value,
@@ -1592,15 +1593,25 @@ const buildElementDetails = (el: Beam2D, e?: MouseEvent): EntityDetails => ({
   body: [`CS=${escapeHtml(el.cs)}, Mat=${escapeHtml(el.mat)}`, ...(e ? ordinateRows(el, e) : [])].join('<br>'),
 });
 
+/** Where the unit force stands whose effect is being read: the point of the structure under the mouse. */
+const unitForceAt = ref<{ label: string | number; x: number } | null>(null);
+watch(
+  () => [isInfluenceViewer.value, intersected.value.type, intersected.value.index],
+  ([influence, type, index]) => {
+    if (!influence || type !== 'element' || index !== unitForceAt.value?.label) unitForceAt.value = null;
+  }
+);
+
 /** Why there is no influence line to draw, where the reader would expect one. */
 const influenceHint = computed(() => {
-  if (!isInfluenceViewer.value || typeof projectStore.influence !== 'string') return '';
-  return t(projectStore.influence === 'none' ? 'influence.nothingImposed' : 'influence.oneAtATime');
+  const { problem } = projectStore.influence;
+  if (!isInfluenceViewer.value || problem === null) return '';
+  return t(problem === 'none' ? 'influence.nothingImposed' : 'influence.oneAtATime');
 });
 
 /** The influence line's ordinate at the pointer, for the element's tooltip. */
 const ordinateRows = (el: Beam2D, e: MouseEvent): string[] => {
-  const source = projectStore.influenceLine;
+  const source = projectStore.influenceLine(el.label);
   if (!source || !viewerStore.drawInfluenceLine || !viewerLoadCase.value.solved) return [];
 
   const geo = el.computeGeo();
@@ -1609,6 +1620,7 @@ const ordinateRows = (el: Beam2D, e: MouseEvent): string[] => {
   const along = ((p.x - start[0]) * geo.dx + (p.y - start[2]) * geo.dz) / geo.l;
   const x = Math.min(Math.max(along, 0), geo.l);
   const eta = influenceAt(el, viewerLoadCase.value, source, x);
+  unitForceAt.value = { label: el.label, x };
   const length = isLengthOrdinate(source.quantity);
 
   return [
@@ -4472,6 +4484,16 @@ defineExpose({ centerContent, fitContent });
         :view-mode="appStore.inViewerMode"
       />
     </svg>
+    <div
+      v-if="isInfluenceViewer && viewerStore.drawInfluenceLine && projectStore.influence.lines.size > 0"
+      class="unit-force-legend text-body-2"
+    >
+      <svg width="10" height="26" viewBox="-5 0 10 26" aria-hidden="true">
+        <line x1="0" y1="0" x2="0" y2="17" stroke="currentColor" stroke-width="2" />
+        <polygon points="0,26 -4.5,16 4.5,16" fill="currentColor" />
+      </svg>
+      <span>F = 1</span>
+    </div>
     <AxesHelper v-if="viewerStore.showGrid && !appStore.inViewerMode" />
 
     <Crosshair
@@ -5077,6 +5099,12 @@ defineExpose({ centerContent, fitContent });
             :result-label-mode="resolvedResultLabelMode"
             :diagram-style="viewerStore.diagramStyle"
           />
+          <SVGUnitForce
+            v-if="unitForceAt && !plotMode && !isZooming && viewerStore.drawInfluenceLine"
+            :label="unitForceAt.label"
+            :x="unitForceAt.x"
+            :scale="scale"
+          />
           <!-- Paste preview -->
           <g v-if="appStore.mouseMode === MouseMode.PASTE_CLIPBOARD" ref="pasteLayer">
             <PlotPastePreview v-if="plotMode" :scale="scale" />
@@ -5211,11 +5239,11 @@ defineExpose({ centerContent, fitContent });
           <v-checkbox
             v-else-if="isInfluenceViewer"
             v-model="viewerStore.showInfluenceLine"
-            :label="$t('influence.ordinates')"
+            label="η (x)"
             hide-details
             density="compact"
             class="inline-checkbox mr-2 flex-shrink-0 text-no-wrap"
-            :disabled="projectStore.influenceLine === null"
+            :disabled="projectStore.influence.lines.size === 0"
           />
           <v-checkbox
             v-if="isInfluenceViewer"
@@ -5377,6 +5405,18 @@ defineExpose({ centerContent, fitContent });
 /* Toggled from the script when an element is hovered; see the watch on `intersected`. */
 .elements-layer.dimmed {
   opacity: 0.5 !important;
+}
+
+/* Beside the axes: the force whose effect an influence line gives, always down */
+.unit-force-legend {
+  position: absolute;
+  left: 76px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  opacity: 0.75;
 }
 
 /* The scale rows read as the viewer settings do: their label size, not the smaller button one. */

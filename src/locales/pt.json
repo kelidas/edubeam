@@ -922,7 +922,6 @@
     "influence": "Linhas de influência"
   },
   "influence": {
-    "ordinates": "Ordenadas η",
     "nothingImposed": "Liberte algo: imponha uma deformação num elemento ou mova um apoio.",
     "oneAtATime": "Para desenhar as ordenadas η, mantenha ativo apenas um movimento, com uma só componente."
   },

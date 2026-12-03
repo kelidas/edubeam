@@ -54,7 +54,7 @@ const step = computed({
 const drawn = ref<Quantity['key']>('my');
 
 /** What the open case is the influence line of, when it is of one thing: η is then read too. */
-const influence = computed(() => (appStore.workspace === 'influence' ? projectStore.influenceLine : null));
+const influence = computed(() => (appStore.workspace === 'influence' ? projectStore.influenceLine(props.label) : null));
 const hasEta = computed(() => influence.value !== null);
 watch(hasEta, (has) => {
   if (!has && drawn.value === 'eta') drawn.value = 'w';

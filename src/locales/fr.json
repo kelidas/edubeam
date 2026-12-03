@@ -922,7 +922,6 @@
     "influence": "Lignes d'influence"
   },
   "influence": {
-    "ordinates": "Ordonnées η",
     "nothingImposed": "Libérez une liaison : imposez une déformation à un élément ou déplacez un appui.",
     "oneAtATime": "Pour tracer les ordonnées η, ne gardez actif qu'un seul déplacement, à une seule composante."
   },

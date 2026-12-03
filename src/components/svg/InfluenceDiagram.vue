@@ -37,14 +37,17 @@ const appStore = useAppStore();
 const projectStore = useProjectStore();
 const viewerStore = useViewerStore();
 
-const source = computed(() => (projectStore.loadCase.solved ? projectStore.influenceLine : null));
+const source = computed(() => (projectStore.loadCase.solved ? projectStore.influenceLine(props.element.label) : null));
 
 const drawing = computed(() => {
   const of = source.value;
   const { element, scale } = props;
   const loadCase = projectStore.loadCase;
-  const reach = projectStore.influenceLineScale * viewerStore.resultsScalePx_ * viewerStore.resultScale.influenceLine;
-  if (!of || !(reach > 0)) return null;
+  if (!of) return null;
+
+  const unit = projectStore.influenceLineScales[isLengthOrdinate(of.quantity) ? 'length' : 'plain'];
+  const reach = unit * viewerStore.resultsScalePx_ * viewerStore.resultScale.influenceLine;
+  if (!(reach > 0)) return null;
 
   const style = viewerStore.diagramStyle;
   const fontSize = viewerStore.fontSize;
@@ -62,7 +65,7 @@ const drawing = computed(() => {
 
   const samples = influencePositions(element, loadCase).map((x): [number, number] => [x, at(x)]);
   // a thousandth of the largest is well under a pixel: a column that only shortens, or round-off
-  const negligible = 1e-3 / projectStore.influenceLineScale;
+  const negligible = 1e-3 / unit;
   if (samples.every(([, value]) => Math.abs(value) < negligible)) return null;
 
   const outline = [

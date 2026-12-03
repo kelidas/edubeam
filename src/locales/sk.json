@@ -922,7 +922,6 @@
     "influence": "Príčinkové čiary"
   },
   "influence": {
-    "ordinates": "Poradnice η",
     "nothingImposed": "Uvoľnite väzbu: zadajte pretvorenie na prvku alebo posun podpory.",
     "oneAtATime": "Aby sa kreslili poradnice η, zapnite len jedno pretvorenie s jednou zložkou."
   },

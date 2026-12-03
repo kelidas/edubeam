@@ -922,7 +922,6 @@
     "influence": "Tesir çizgileri"
   },
   "influence": {
-    "ordinates": "η ordinatları",
     "nothingImposed": "Bir bağı serbest bırakın: elemana şekil değiştirme verin ya da bir mesneti hareket ettirin.",
     "oneAtATime": "η ordinatlarını çizmek için tek bileşenli yalnızca bir hareketi açık bırakın."
   },

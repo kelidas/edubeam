@@ -922,7 +922,6 @@
     "influence": "影响线"
   },
   "influence": {
-    "ordinates": "纵标 η",
     "nothingImposed": "释放一个约束：在单元上施加变形或使支座位移。",
     "oneAtATime": "要绘制纵标 η，请只启用一个位移，且只有一个分量。"
   },
