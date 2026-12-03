@@ -1624,8 +1624,8 @@ const isMousePointer = (e: MouseEvent | PointerEvent) =>
 const showEntityTooltip = (e: MouseEvent, details: EntityDetails) => {
   // A tool putting a point down shows what it snaps to right there; a tooltip would cover it
   if (snapTakes.value !== null) return;
-  // The open panel says it already, and would cover it
-  if (projectStore.selection.type !== null) return;
+  // The open panel says it already, and would cover it; a press is on its way to one
+  if (projectStore.selection.type !== null || appStore.mouseMode === MouseMode.SELECTING) return;
   const tt = tooltip.value as HTMLElement;
   const tooltipContent = tt.querySelector('.content') as HTMLElement;
 
@@ -3202,8 +3202,10 @@ const onMouseDown = (e: PointerEvent) => {
       return;
     }
 
+    // Hidden over a diagram only while it is read, which a press ends: it would flash up before the panel
+    hideTooltip(false);
+
     if (appStore.mouseMode === MouseMode.HOVER && !isReadOnly()) {
-      if (intersected.value.type === 'node') hideTooltip(false);
       appStore.mouseMode = MouseMode.MOVING;
     } else if ((e.pointerType === 'mouse' || touchSelectArmed.value) && appStore.mouseMode !== MouseMode.MOVING) {
       appStore.mouseMode = MouseMode.SELECTING;
