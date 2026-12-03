@@ -259,6 +259,16 @@ export const moveLoad = (load: MovableLoad, target: ToolTarget): boolean => {
   return true;
 };
 
+/**
+ * Whether a movement would come to a support that has one already. A structure has one settlement to a
+ * support; the influence lines keep several there, and switch between them.
+ */
+export const settlementTaken = (lc: LoadCase, load: MovableLoad, target: ToolTarget): boolean =>
+  load instanceof PrescribedDisplacement &&
+  'node' in target &&
+  String(target.node.label) !== String(load.target) &&
+  lc.prescribedBC.some((bc) => String(bc.target) === String(target.node.label));
+
 /** The same load once more, where it is: nothing but its name is left behind. */
 const duplicate = (lc: LoadCase, load: MovableLoad): MovableLoad | null => {
   const { target } = load;

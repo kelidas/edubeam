@@ -8,6 +8,7 @@
         "Influence lines are an analysis of their own, beside the static and the modal one. Release a section with a unit deformation and the deflected shape that follows is the influence line (Muller-Breslau).",
         "The ordinates η of an influence line, drawn as the internal force diagrams are: positive N, V and reactions upwards, M downwards, with values and a scale of their own.",
         "The new renderer draws influence lines too, each separate structure has a line of its own, and the unit force stands under the pointer. A deformation can be dragged.",
+        "The new renderer is what someone new starts with; it draws loads over part of an element and loads switched off too. A support movement can be dragged to another support, and Ctrl copies a load.",
         "A new load, concentrated deformation: an imposed slip, gap or rotation, drawn as the release it stands for - a hinge, a sliding plate or rollers - with arrows the size of the movement.",
         "Section results read N, V, M, u, w and φ anywhere along an element: point along the beam, set the step, and where a diagram jumps both values are shown.",
         "Matrices and vectors of an element: the stiffness matrix, the end forces and the condensed forms, with rows and columns named after the nodes.",

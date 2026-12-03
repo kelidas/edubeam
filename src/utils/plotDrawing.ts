@@ -142,6 +142,17 @@ const overPart = (model: PlotModel, load: PlotLoad, part: BeamElementTrapezoidal
   };
 };
 
+/** The model of one member and its load, as the load's preview draws it */
+export const withPreviewed = (model: PlotModel, load: BeamElementLoad): EditorModel => {
+  if (!(load instanceof BeamElementTrapezoidalEdgeLoad && load.partial())) return model;
+
+  const asides = model.loads.flatMap((own) => {
+    const part = overPart(model, own, load);
+    return part ? [{ model: part, off: false }] : [];
+  });
+  return { ...model, loads: [], asides };
+};
+
 /** The loads sorted into the model's own and those drawn beside it */
 const withAsides = (model: PlotModel, lc: LoadCase): EditorModel => {
   const own: PlotLoad[] = [];

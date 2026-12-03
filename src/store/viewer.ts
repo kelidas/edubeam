@@ -27,7 +27,7 @@ const REPORT_PAPERS: ReadonlySet<unknown> = new Set<ReportPaper>(['a4', 'a3', 'l
  * settings are read back over these, and those saved before these settings existed did not have
  * them, so for them the old defaults stand.
  */
-const NEW_USER_DEFAULTS = { renderer: 'classic', fill: 'hatch' } as const;
+const NEW_USER_DEFAULTS = { renderer: 'plot', fill: 'hatch' } as const;
 const OLD_DEFAULTS = { renderer: 'classic', fill: DEFAULT_DIAGRAM_STYLE.fill } as const;
 
 export const useViewerStore = defineStore(

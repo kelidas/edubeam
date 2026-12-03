@@ -4,7 +4,16 @@ import { BeamConcentratedLoad, BeamElementUniformEdgeLoad, DofID } from '@edubea
 import { useProjectStore } from '@/store/project';
 import { applyNodeLcsAngle } from '@/utils';
 import type { Beam2D, Node } from '@edubeam/fem';
-import { asToolLoads, copyLoad, movableTakes, moveLoad, putToolLoad, targetOf, toolLoadFits } from '@/utils/toolTarget';
+import {
+  asToolLoads,
+  copyLoad,
+  settlementTaken,
+  movableTakes,
+  moveLoad,
+  putToolLoad,
+  targetOf,
+  toolLoadFits,
+} from '@/utils/toolTarget';
 import { snapPoint, type ModelPoint, type SnapTakes } from '@/utils/snap';
 
 /** What a click lands on, as the viewer works it out: the snap engine's point, as a tool's target */
@@ -272,5 +281,18 @@ describe('moving a load already on the model', () => {
     // where it already is, there is nothing to copy
     expect(copyLoad(lc, ramp, { beam: a, at: 0 })).toBe(false);
     expect(lc.elementLoadList).toHaveLength(2);
+  });
+
+  it('knows a support that has a movement already', () => {
+    const store = build();
+    const lc = store.solver.loadCases[0];
+    const { nodes } = store.solver.domain;
+    const bc = lc.createPrescribedDisplacement('1', { [DofID.Dz]: 0.01 });
+    const there = { node: nodes.get('2')! };
+    expect(settlementTaken(lc, bc, there)).toBe(false);
+    lc.createPrescribedDisplacement('2', { [DofID.Dz]: 0.02 });
+    expect(settlementTaken(lc, bc, there)).toBe(true);
+    // its own place is not taken by itself
+    expect(settlementTaken(lc, bc, { node: nodes.get('1')! })).toBe(false);
   });
 });

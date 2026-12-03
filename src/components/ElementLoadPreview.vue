@@ -18,7 +18,7 @@ import { createDimensionRenderableNode } from '@/types/dimension';
 import { drawableBeam } from '@/utils/drawableBeam';
 import type { Anchor, Fit, PlotLayer, PlotLoad, PlotModel } from '@edubeam/plot';
 import PlotFigure from './PlotFigure.vue';
-import { alignedDimensionMarkup, plotLoadsOf, plotNodeOf } from '@/utils/plotDrawing';
+import { alignedDimensionMarkup, plotLoadsOf, plotNodeOf, withPreviewed } from '@/utils/plotDrawing';
 import { useEditorLook } from '@/utils/useEditorLook';
 
 /** The previews drawn on the theme's canvas, as the editor is */
@@ -126,12 +126,7 @@ const dimensionLines = computed(() => {
 });
 
 /* ── With the plot renderer on: the member drawn by it, as the drawing will show it ──────────── */
-const plotOn = computed(
-  () =>
-    viewerStore.renderer === 'plot' &&
-    !(props.load instanceof BeamConcentratedDeformation) &&
-    !(props.load instanceof BeamElementTrapezoidalEdgeLoad && props.load.partial())
-);
+const plotOn = computed(() => viewerStore.renderer === 'plot' && !(props.load instanceof BeamConcentratedDeformation));
 const look = useEditorLook();
 
 /** Every value of the load zero: nothing typed yet, so a grey stand-in of its kind shows instead */
@@ -167,11 +162,12 @@ const plotModel = computed((): PlotModel | null => {
   const [a, z] = nodes.value;
   if (!b || !props.load || !a || !z) return null;
   const id = String(b.label);
-  return {
+  const model: PlotModel = {
     nodes: [plotNodeOf(a), plotNodeOf(z)],
     members: [{ id, start: String(a.label), end: String(z.label), hinges: [b.hinges[0], b.hinges[1]] }],
     loads: loadIsEmpty.value ? standIn(props.load, id) : plotLoadsOf(props.load, id),
   };
+  return withPreviewed(model, props.load);
 });
 
 const plotLayers = computed(
@@ -185,42 +181,57 @@ const plotLayers = computed(
     ])
 );
 
-/** A point load's place: how far along the member, m, and the side its dimension goes, px off the member */
-const pointDimension = computed(() => {
+/**
+ * Where the load sits, measured from the first node: a point load's place, or both ends of a load over
+ * part of the member. Each is drawn off the member on the side the load is not, px.
+ */
+const plotDimensions = computed(() => {
   const [a, z] = nodes.value;
-  if (!(props.load instanceof BeamConcentratedLoad) || !a || !z) return null;
+  const { load } = props;
+  if (!load || !a || !z) return [];
   const dx = z.coords[0] - a.coords[0];
   const dz = z.coords[2] - a.coords[2];
   const length = Math.hypot(dx, dz);
-  if (!(length > 0)) return null;
+  if (!(length > 0)) return [];
   const [ux, uz] = [dx / length, dz / length];
-  const at = Math.min(Math.max(props.load.values[3] ?? 0, 0), length);
+
+  const trapezoid = load instanceof BeamElementTrapezoidalEdgeLoad && load.partial() ? load : null;
+  const point = load instanceof BeamConcentratedLoad ? load : null;
+  if (!trapezoid && !point) return [];
+  const values = point?.values ?? [];
+  const places = trapezoid ? [trapezoid.from ?? 0, trapezoid.to ?? length] : [values[3] ?? 0];
   // The side the force comes from has its arrow; the dimension goes on the other
-  const [fx = 0, fz = 0] = props.load.values;
-  const [gx, gz] = props.load.lcs ? [fx * ux - fz * uz, fx * uz + fz * ux] : [fx, fz];
+  const [fx = 0, fz = 0] = trapezoid
+    ? [trapezoid.startValues[0] + trapezoid.endValues[0], trapezoid.startValues[1] + trapezoid.endValues[1]]
+    : values;
+  const [gx, gz] = (trapezoid ?? point)?.lcs ? [fx * ux - fz * uz, fx * uz + fz * ux] : [fx, fz];
   const side = -uz * gx + ux * gz >= 0 ? 1 : -1;
-  return {
-    a: { x: a.coords[0], z: a.coords[2] },
-    b: { x: a.coords[0] + ux * at, z: a.coords[2] + uz * at },
-    offset: 26 * side,
-    normal: { x: -uz * side, z: ux * side },
-  };
+
+  return places
+    .map((x) => Math.min(Math.max(x, 0), length))
+    .sort((p, q) => p - q)
+    .filter((at) => at > 0)
+    .map((at, i) => ({
+      a: { x: a.coords[0], z: a.coords[2] },
+      b: { x: a.coords[0] + ux * at, z: a.coords[2] + uz * at },
+      offset: (26 + 24 * i) * side,
+      normal: { x: -uz * side, z: ux * side },
+    }));
 });
 
-const DIMENSION_ROOM_PX = 44;
-const plotExtra = computed((): Anchor[] => {
-  const d = pointDimension.value;
-  if (!d) return [];
-  const [dx, dy] = [d.normal.x * DIMENSION_ROOM_PX, d.normal.z * DIMENSION_ROOM_PX];
-  return [
-    { ...d.a, dx, dy },
-    { ...d.b, dx, dy },
-  ];
-});
-const plotOver = (fit: Fit) => {
-  const d = pointDimension.value;
-  return d ? alignedDimensionMarkup(fit, d.a, d.b, d.offset, look.value) : '';
-};
+const DIMENSION_ROOM_PX = 18;
+const plotExtra = computed((): Anchor[] =>
+  plotDimensions.value.flatMap((d) => {
+    const room = Math.abs(d.offset) + DIMENSION_ROOM_PX;
+    const [dx, dy] = [d.normal.x * room, d.normal.z * room];
+    return [
+      { ...d.a, dx, dy },
+      { ...d.b, dx, dy },
+    ];
+  })
+);
+const plotOver = (fit: Fit) =>
+  plotDimensions.value.map((d) => alignedDimensionMarkup(fit, d.a, d.b, d.offset, look.value)).join('');
 
 watch(
   () => props.load,

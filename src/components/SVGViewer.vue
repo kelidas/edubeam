@@ -84,6 +84,7 @@ import {
   putToolLoad,
   toolLoadFits,
   copyLoad,
+  settlementTaken,
   toolTakes,
   targetOf,
   type MovableLoad,
@@ -3056,6 +3057,10 @@ const dropLoad = (d: LoadDrag, copy: boolean) => {
   if (!d.started || !load) return;
   const target = targetOf(snapNow(movableTakes(load)));
   if (!target || !asToolLoads(load).every((l) => toolLoadFits(target, l))) return;
+  if (!isInfluenceViewer.value && settlementTaken(viewerLoadCase.value, load, target)) {
+    alert(t('warnings.prescribedDisplacementExists'));
+    return;
+  }
   executeModelMutationWithUndo(() => {
     const done = copy ? copyLoad(viewerLoadCase.value, load, target) : moveLoad(load, target);
     if (done) setUnsolved();

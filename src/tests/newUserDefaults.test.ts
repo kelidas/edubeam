@@ -6,8 +6,8 @@ import piniaPluginPersistedstate from 'pinia-plugin-persistedstate';
 import { createApp } from 'vue';
 
 /**
- * Someone new starts on the classic renderer - the one that draws all our loads - with hatched diagrams. Anyone who used EduBeam in this
- * browser before keeps what they had: their saved settings may predate these, and must not switch.
+ * Someone new starts on the plot renderer with hatched diagrams. Anyone who used EduBeam in this browser
+ * before keeps what they had: their saved settings may predate these, and must not switch.
  */
 describe('what the drawing starts with', () => {
   beforeEach(() => {
@@ -16,9 +16,9 @@ describe('what the drawing starts with', () => {
   });
   afterEach(() => localStorage.clear());
 
-  it('is the classic renderer and hatched diagrams for someone new', () => {
+  it('is the plot renderer and hatched diagrams for someone new', () => {
     const viewer = useViewerStore();
-    expect(viewer.renderer).toBe('classic');
+    expect(viewer.renderer).toBe('plot');
     expect(viewer.diagramStyle.fill).toBe('hatch');
   });
 
