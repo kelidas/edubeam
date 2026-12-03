@@ -283,16 +283,15 @@ watch(
           ? [{ entity: path.entity, d: path.d, width: Math.max(12, path.width + 10), area: path.hitArea === true }]
           : []
       )
-      // A point mass is a ball, a circle rather than a path: its whole disc is what the pointer finds,
-      // and a little round the dot where a force put past a band acts
+      // A point mass is a ball, a circle rather than a path: its whole disc is what the pointer finds
       .concat(
         p.resolved.circles.flatMap((c): PlotHit[] =>
-          c.entity && /^(nodalMass|elementLoad):/.test(c.entity)
+          c.entity?.startsWith('nodalMass:')
             ? [
                 {
                   entity: c.entity,
                   d: `M${c.cx - c.r} ${c.cy}a${c.r} ${c.r} 0 1 0 ${2 * c.r} 0a${c.r} ${c.r} 0 1 0 ${-2 * c.r} 0Z`,
-                  width: c.entity.startsWith('nodalMass:') ? 0 : 10,
+                  width: 0,
                   area: true,
                 },
               ]
