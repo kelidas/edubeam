@@ -108,6 +108,10 @@ export default defineConfig({
     extensions: ['.js', '.json', '.jsx', '.mjs', '.ts', '.tsx', '.vue'],
   },
 
+  // Prebundled, the renderer would carry a solver of its own wherever the solver is a symlink to a
+  // checkout, and no element of the model would be an `instanceof` its classes.
+  optimizeDeps: { exclude: ['@edubeam/plot', '@edubeam/fem'] },
+
   server: {
     port: 3000,
   },
