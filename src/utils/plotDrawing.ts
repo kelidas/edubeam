@@ -356,30 +356,50 @@ const bandsOf = (items: readonly SceneItem[], loads: readonly PlotLoad[]): Band[
 /** Below this the fit is only measuring, and lengths along the model mean nothing beside the symbols */
 const MEASURED_SCALE = 50;
 
-/** How far a force's arrow is moved to stand on the bands it would be drawn among, px */
+/** Plot's layer of the loads */
+const LOAD_LAYER = 7;
+
+/** More than this off a band's arrows (a sine), a force slants */
+const SLANT = 0.17;
+
+/** An arrow's tip is at most this far from its point, px: one further is stacked on another force */
+const NEAR = 4;
+
+/** The lines from a moved force to its point that are drawn only where the force is marked */
+export const FORCE_LINE = 'forceLine';
+
+interface Move extends ScreenPoint {
+  /** Where the force acts */
+  readonly at: Anchor;
+  /** The arrow's own gap from there, px */
+  readonly gap: ScreenPoint;
+  /** Across the arrows of a band it is put past, so that it does not stand over its point */
+  readonly slants: boolean;
+}
+
+/** How far a force's arrow is moved to stand on the bands it would be drawn among, px; null where it is not */
 const pastBands = (
   model: PlotModel,
   force: ForceLoad,
   arrow: readonly SceneItem[],
   bands: readonly Band[],
   optionsScale: number
-): ScreenPoint => {
-  const none = { x: 0, y: 0 };
+): Move | null => {
   const scale = Math.max(optionsScale, MEASURED_SCALE);
   const nodes = nodeMap(model);
   const members = model.members.filter((m) =>
     force.kind === 'pointForce' ? m.id === force.member : m.start === force.node || m.end === force.node
   );
   const shaft = arrow.find((item) => item.kind === 'path' && item.segments.length === 2);
-  if (shaft?.kind !== 'path') return none;
+  if (shaft?.kind !== 'path') return null;
 
   const [from, to] = shaft.segments.flatMap((segment) => ('p' in segment ? [segment.p] : []));
-  if (!from || !to) return none;
+  if (!from || !to) return null;
   // The side of the point it acts at that it is drawn on, which is where it goes further
   const x = from.dx + to.dx;
   const y = from.dy + to.dy;
   const length = Math.hypot(x, y);
-  if (!(length > 0)) return none;
+  if (!(length > 0)) return null;
   const out = { x: x / length, y: y / length };
 
   const inTheWay = members.flatMap((member) => {
@@ -398,13 +418,66 @@ const pastBands = (
     );
   });
   const reach = reachAlong({ x: from.x * scale, y: from.z * scale }, out, inTheWay);
-  return { x: out.x * reach, y: out.y * reach };
+  if (reach === 0) return null;
+
+  // A band's sides, at either end, are along its arrows; a triangle's is a point at one
+  const slants = inTheWay.some((area) => {
+    const side = [
+      [area[0], area[1]],
+      [area[area.length - 1], area[area.length - 2]],
+    ]
+      .map(([p, q]) => ({ x: q.x - p.x, y: q.y - p.y }))
+      .reduce((p, q) => (Math.hypot(q.x, q.y) > Math.hypot(p.x, p.y) ? q : p));
+    return Math.abs(out.x * side.y - out.y * side.x) > SLANT * Math.hypot(side.x, side.y);
+  });
+  const gap = Math.min(Math.hypot(from.dx, from.dy), Math.hypot(to.dx, to.dy));
+  const near = Math.min(gap, NEAR);
+  return {
+    x: out.x * reach,
+    y: out.y * reach,
+    at: { ...from, dx: 0, dy: 0 },
+    gap: { x: out.x * near, y: out.y * near },
+    slants,
+  };
+};
+
+/** What shows where a moved force acts: a dot on its member, and a line where it is not over its point */
+const pointed = (force: ForceLoad, move: Move, hoverLines: boolean): SceneItem[] => {
+  const { at, gap, slants } = move;
+  const line: SceneItem = {
+    kind: 'path',
+    group: slants ? 'loads' : FORCE_LINE,
+    entity: force.source,
+    layer: LOAD_LAYER,
+    tone: 'load',
+    width: 1,
+    dash: '3 3',
+    cap: 'butt',
+    opacity: 0.7,
+    segments: [
+      { op: 'M', p: at },
+      { op: 'L', p: movedAnchor(at, { x: move.x + gap.x, y: move.y + gap.y }) },
+    ],
+  };
+  const dot: SceneItem = {
+    kind: 'circle',
+    group: 'loads',
+    entity: force.source,
+    layer: LOAD_LAYER,
+    at,
+    r: 2.5,
+    tone: 'load',
+    width: 0,
+    fill: 'tone',
+  };
+  // A node shows where a force at it acts
+  return [...(slants || hoverLines ? [line] : []), ...(force.kind === 'pointForce' ? [dot] : [])];
 };
 
 const movedAnchor = (a: Anchor, by: ScreenPoint): Anchor => ({ ...a, dx: a.dx + by.x, dy: a.dy + by.y });
 
-const moved = (item: SceneItem, by: ScreenPoint): SceneItem => {
-  if (by.x === 0 && by.y === 0) return item;
+const moved = (item: SceneItem, by: ScreenPoint | null): SceneItem => {
+  if (!by) return item;
   if (item.kind === 'path') {
     const segments = item.segments.map((segment): typeof segment => {
       switch (segment.op) {
@@ -442,7 +515,8 @@ const withForcesPast = (
   items: readonly SceneItem[],
   model: PlotModel,
   bands: readonly Band[],
-  options: StructureSceneOptions
+  options: StructureSceneOptions,
+  hoverLines: boolean
 ): SceneItem[] => {
   const forces = model.loads.filter(isForce);
   if (forces.length === 0 || bands.length === 0) return [...items];
@@ -455,7 +529,10 @@ const withForcesPast = (
   const placed = forces.flatMap((force, i) => {
     const own = arrows.filter((item) => item.entity === `force:${i}`);
     const by = pastBands(model, force, own, bands, options.scale);
-    return own.map((item) => ({ ...moved(item, by), entity: force.source }));
+    return [
+      ...(by ? pointed(force, by, hoverLines) : []),
+      ...own.map((item) => ({ ...moved(item, by), entity: force.source })),
+    ];
   });
 
   const others = items.filter((item) => item.group !== 'loads');
@@ -469,8 +546,15 @@ const withForcesPast = (
   ];
 };
 
-/** What plot builds of the model, and the loads beside it */
-export const buildEditorScene = (model: EditorModel, options: StructureSceneOptions): SceneItem[] => {
+/**
+ * What plot builds of the model, and the loads beside it. With `hoverLines`, also the lines of
+ * FORCE_LINE, for a caller that shows them with what is hovered or selected.
+ */
+export const buildEditorScene = (
+  model: EditorModel,
+  options: StructureSceneOptions,
+  hoverLines = false
+): SceneItem[] => {
   const own = buildStructure(model, options);
   const extra = model.extra?.(options) ?? [];
   if (!options.layers.has('loads')) return [...own, ...extra];
@@ -487,13 +571,13 @@ export const buildEditorScene = (model: EditorModel, options: StructureSceneOpti
     ...beside.flatMap(({ aside, items }) => bandsOf(items, aside.model.loads)),
   ];
   return [
-    ...withForcesPast(own, model, bands, options),
+    ...withForcesPast(own, model, bands, options, hoverLines),
     ...extra,
     ...beside.flatMap(({ aside, items }) => {
       const force = aside.model.loads.find(isForce);
-      const by = force ? pastBands(aside.model, force, items, bands, options.scale) : { x: 0, y: 0 };
-      return items.map((item): SceneItem => {
-        const placed = moved(item, by);
+      const by = force ? pastBands(aside.model, force, items, bands, options.scale) : null;
+      const pointer = force && by ? pointed(force, by, hoverLines) : [];
+      return [...pointer, ...items.map((item) => moved(item, by))].map((placed): SceneItem => {
         if (!aside.off) return placed;
         return placed.kind === 'path' ? { ...placed, opacity: OFF_OPACITY } : { ...placed, tone: 'muted' };
       });

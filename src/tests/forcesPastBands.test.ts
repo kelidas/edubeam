@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DofID, LinearStaticSolver, type LoadCase } from '@edubeam/fem';
 import { resolveUnits, type PlotLayer, type SceneItem } from '@edubeam/plot';
-import { buildEditorScene, editorSceneOptions, readEditorModel, type EditorLook } from '@/utils/plotDrawing';
+import {
+  FORCE_LINE,
+  buildEditorScene,
+  editorSceneOptions,
+  readEditorModel,
+  type EditorLook,
+} from '@/utils/plotDrawing';
 import { DEFAULT_DIAGRAM_STYLE } from '@/utils/diagramStyle';
 import { reachAlong, standsOut } from '@/utils/loadReach';
 
@@ -17,7 +23,7 @@ const look: EditorLook = {
 };
 
 /** The loads' items on a level 6 m beam, and where a load's arrowhead is, px below the beam */
-const draw = (load: (lc: LoadCase) => void) => {
+const draw = (load: (lc: LoadCase) => void, hoverLines = false) => {
   const solver = new LinearStaticSolver();
   const { domain } = solver;
   domain.createMaterial('m', { e: 210e9, g: 81e9, alpha: 1.2e-5, d: 7850 });
@@ -29,7 +35,8 @@ const draw = (load: (lc: LoadCase) => void) => {
   solver.solve();
   const items = buildEditorScene(
     readEditorModel(solver),
-    editorSceneOptions(look, new Set<PlotLayer>(['members', 'loads']), 50)
+    editorSceneOptions(look, new Set<PlotLayer>(['members', 'loads']), 50),
+    hoverLines
   );
   const tip = (entity: string): number => {
     const ys = items.flatMap((item: SceneItem) => {
@@ -106,6 +113,37 @@ describe('a force among distributed loads', () => {
     );
     expect(rings).toHaveLength(1);
     expect(tip('elementLoad:1')).toBeLessThan(-20);
+  });
+});
+
+describe('where a force put past a band acts', () => {
+  const marks = (items: readonly SceneItem[], entity: string) => ({
+    dots: items.filter((item) => item.entity === entity && item.kind === 'circle').length,
+    lines: items.flatMap((item) => (item.entity === entity && item.kind === 'path' && item.dash ? [item.group] : [])),
+  });
+  const across = (lc: LoadCase) => {
+    lc.createBeamConcentratedLoad('1', [0, 8000, 0, 2.5], true);
+    lc.createBeamElementUniformEdgeLoad('1', [0, 5000], true);
+  };
+  const slanting = (lc: LoadCase) => {
+    lc.createBeamConcentratedLoad('1', [5000, 8000, 0, 2.5], true);
+    lc.createBeamElementUniformEdgeLoad('1', [0, 5000], true);
+    lc.createNodalLoad('a', { [DofID.Dx]: -5000, [DofID.Dz]: 7000 });
+  };
+
+  it('is a dot, with a line to a slanting one, and at a node the line alone', () => {
+    expect(marks(draw(across).items, 'elementLoad:0')).toEqual({ dots: 1, lines: [] });
+    expect(marks(draw(slanting).items, 'elementLoad:0')).toEqual({ dots: 1, lines: ['loads'] });
+    expect(marks(draw(slanting).items, 'nodalLoad:0')).toEqual({ dots: 0, lines: ['loads'] });
+  });
+
+  it('has a line of its own group where the caller shows it on hover', () => {
+    expect(marks(draw(across, true).items, 'elementLoad:0')).toEqual({ dots: 1, lines: [FORCE_LINE] });
+  });
+
+  it('is unmarked for a force that is not moved', () => {
+    const { items } = draw((lc) => lc.createBeamConcentratedLoad('1', [5000, 8000, 0, 2.5], true), true);
+    expect(marks(items, 'elementLoad:0')).toEqual({ dots: 0, lines: [] });
   });
 });
 

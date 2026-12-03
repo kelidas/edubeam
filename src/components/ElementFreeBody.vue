@@ -298,6 +298,7 @@ const bands = computed(() => {
             fill: '',
             texts,
             area: [from, to],
+            axis: normal.value,
             from: shape.from,
             to: shape.to,
           },
@@ -376,7 +377,19 @@ const bands = computed(() => {
           ];
 
       return [
-        { key: `d${s}${i}`, line: null, arrows, heads: [], outline, fill, texts, area, from: shape.from, to: shape.to },
+        {
+          key: `d${s}${i}`,
+          line: null,
+          arrows,
+          heads: [],
+          outline,
+          fill,
+          texts,
+          area,
+          axis,
+          from: shape.from,
+          to: shape.to,
+        },
       ];
     });
   });
@@ -391,9 +404,8 @@ const pointLoads = computed(() => {
 
     const at = pointAt(shape.at);
     const tolerance = 1e-9 * length.value;
-    const areas = bands.value
-      .filter((b) => b.from - tolerance <= shape.at && shape.at <= b.to + tolerance)
-      .map((b) => b.area);
+    const over = bands.value.filter((b) => b.from - tolerance <= shape.at && shape.at <= b.to + tolerance);
+    const areas = over.map((b) => b.area);
     const arrows = [shape.fx, shape.fz].flatMap((value, i) => {
       if (Math.abs(value) <= 1e-9 * Math.max(Math.abs(shape.fx), Math.abs(shape.fz))) return [];
 
@@ -410,7 +422,18 @@ const pointLoads = computed(() => {
       const off = (reach > 0 ? reach + 3 : 0) + under * (ARROW + LABEL_ROOM);
       const tip = { x: at.x + out.x * off, y: at.y + out.y * off };
 
-      return [{ key: `p${s}${i}`, ...forceArrow(tip, direction, ARROW, true), text: show(Math.abs(value), 'force') }];
+      // Across a band's arrows it does not stand over its point: a line leads there
+      const slants = reach > 0 && over.some((b) => Math.abs(out.x * b.axis.y - out.y * b.axis.x) > 0.17);
+
+      return [
+        {
+          key: `p${s}${i}`,
+          ...forceArrow(tip, direction, ARROW, true),
+          text: show(Math.abs(value), 'force'),
+          moved: reach > 0,
+          lead: slants ? { x1: at.x, y1: at.y, x2: tip.x, y2: tip.y } : null,
+        },
+      ];
     });
     const arcs =
       Math.abs(shape.m) > 0
@@ -425,7 +448,7 @@ const pointLoads = computed(() => {
           ]
         : [];
 
-    return [{ key: `p${s}`, arrows, arcs }];
+    return [{ key: `p${s}`, at, arrows, arcs }];
   });
 });
 
@@ -608,7 +631,9 @@ const viewBox = computed(() =>
           </text>
         </g>
         <g v-for="p in pointLoads" :key="p.key">
+          <circle v-if="p.arrows.some((a) => a.moved)" :cx="p.at.x" :cy="p.at.y" r="3" class="acts" />
           <g v-for="a in p.arrows" :key="a.key">
+            <line v-if="a.lead" v-bind="a.lead" class="lead" stroke-dasharray="3 3" />
             <line :x1="a.from.x" :y1="a.from.y" :x2="a.to.x" :y2="a.to.y" />
             <polygon :points="a.head" />
             <text :x="a.label.x" :y="a.label.y" :text-anchor="a.label.anchor">{{ a.text }}</text>
@@ -737,6 +762,15 @@ const viewBox = computed(() =>
 .force path {
   stroke: currentColor;
   stroke-width: 2;
+}
+
+.load line.lead {
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.acts {
+  fill: currentColor;
 }
 
 .load polygon,

@@ -33,6 +33,7 @@ import PlotShapes from './PlotShapes.vue';
 import type { PlotHit, PlotHits, PlotLabelHit } from './plotHit';
 import {
   buildEditorScene,
+  FORCE_LINE,
   editorResolveOptions,
   editorSceneOptions,
   editorTones,
@@ -158,6 +159,8 @@ const highlight = computed((): string => {
     rules.push(`${root} path${any}${marked}:not([fill="none"]):not([fill="${colour('paper')}"]) { fill: ${SELECTED} }`);
     rules.push(`${root} :is(rect, circle)${any} { stroke: ${SELECTED} }`);
     rules.push(`${root} rect${any} { fill: ${SELECTED} }`);
+    rules.push(`${root} > path${any}[data-g="${FORCE_LINE}"] { visibility: visible; stroke: ${SELECTED} }`);
+    rules.push(`${root} circle${any}[data-g="loads"] { fill: ${SELECTED} }`);
     rules.push(
       `${root} text${any}:not([data-halo]):is([data-g="loads"], [data-g="nodeLabels"], [data-g="memberLabels"]) { fill: ${SELECTED} }`
     );
@@ -169,7 +172,10 @@ const highlight = computed((): string => {
  * Proportional figures, as the editor's own labels: the font's tabular ones give a 1 the width of
  * any other digit, and a value with ones in it reads letter-spaced.
  */
-const EDITOR_CSS = '.plot-picture text{font-variant-numeric:normal}';
+const EDITOR_CSS =
+  '.plot-picture text{font-variant-numeric:normal}' +
+  // Shown with their force alone: in the copy drawn on top when it is hovered, here when selected
+  `.plot-picture>[data-g="${FORCE_LINE}"]{visibility:hidden}`;
 
 /** What is painted: not the areas the hit layer points at */
 // Alike paths of one member or load joined into one: far fewer elements, the same picture
@@ -209,7 +215,7 @@ const picture = computed((): Picture | null => {
   try {
     const lines = influence.value;
     const items = [
-      ...buildEditorScene(m, editorSceneOptions(look.value, shown, s, scales.value)),
+      ...buildEditorScene(m, editorSceneOptions(look.value, shown, s, scales.value), true),
       ...(lines ? influenceItems(m, look.value, s, lines) : []),
     ];
     // No viewport: a label off screen now may be panned into view
@@ -271,7 +277,9 @@ watch(
     );
     const loads = mergedPaths.value
       .flatMap((path): PlotHit[] =>
-        path.entity && /^(nodalLoad|elementLoad|prescribed|nodalMass|elementMass):/.test(path.entity)
+        path.group !== FORCE_LINE &&
+        path.entity &&
+        /^(nodalLoad|elementLoad|prescribed|nodalMass|elementMass):/.test(path.entity)
           ? [{ entity: path.entity, d: path.d, width: Math.max(12, path.width + 10), area: path.hitArea === true }]
           : []
       )
