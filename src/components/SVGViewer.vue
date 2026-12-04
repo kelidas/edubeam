@@ -25,10 +25,12 @@ import SVGElementConcentratedLoad from './svg/ElementConcentratedLoad.vue';
 import SVGNodalLoad from './svg/NodalLoad.vue';
 import SVGPrescribedDisplacement from './svg/PrescribedDisplacement.vue';
 import SVGNode from './svg/Node.vue';
+import { existingOr } from '@/utils/chosenProperty';
 import SVGSolveIssues from './svg/SolveIssues.vue';
 import SVGElement from './svg/Element.vue';
 import SVGElementTemperatureLoad from './svg/ElementTemperatureLoad.vue';
 import SVGDimensioning from './svg/Dimensioning.vue';
+import SectionThumbnail from './SectionThumbnail.vue';
 import SelectionBox from './SelectionBox.vue';
 import WindowPickRect from './WindowPickRect.vue';
 import { windowDragKey, windowPickBox, type WindowDrag } from '@/types/windowPick';
@@ -602,6 +604,18 @@ const placeNode = (label: number | string) => {
 /** End hinges given to every element placed by the add element mode. */
 const addElementHinges = ref([false, false]);
 
+/** The material and cross section chosen for the elements placed; one the model no longer has gives way to its first */
+const chosenMat = ref<string | null>(null);
+const chosenCs = ref<string | null>(null);
+const addElementMat = computed({
+  get: () => existingOr(projectStore.materials, chosenMat.value),
+  set: (label: string | undefined) => (chosenMat.value = label ?? null),
+});
+const addElementCs = computed({
+  get: () => existingOr(projectStore.crossSections, chosenCs.value),
+  set: (label: string | undefined) => (chosenCs.value = label ?? null),
+});
+
 /**
  * A mode where clicking the canvas places something. There is no cursor and no Esc key on touch,
  * so the mode has to be both visible and cancellable on screen.
@@ -652,6 +666,12 @@ const finishWindowPick = (box: { x: number; y: number; w: number; h: number } | 
 };
 
 watch(escape, (v) => {
+  // In a list of the element banner, Esc closes the list rather than the tool
+  const focused = document.activeElement;
+  if (v && focused instanceof HTMLElement && focused.closest('.add-element-property, .add-element-list')) {
+    focused.blur();
+    return;
+  }
   if (v) {
     cancelActiveMode();
 
@@ -1683,8 +1703,8 @@ const placeAtPointer = (e: PointerEvent) => {
     // every drawing and selection pass after it fails on the missing node.
     if (startNode.value !== null && !domain.nodes.has(String(startNode.value.label))) startNode.value = null;
 
-    const mat = [...domain.materials.values()][0]?.label;
-    const cs = [...domain.crossSections.values()][0]?.label;
+    const mat = addElementMat.value;
+    const cs = addElementCs.value;
     if (mat === undefined || cs === undefined) {
       alert(t(mat === undefined ? 'warnings.addMaterialFirst' : 'warnings.addCrossSectionFirst'));
       cancelActiveMode();
@@ -2601,7 +2621,11 @@ defineExpose({ centerContent, fitContent });
         </v-btn>
       </div>
 
-      <div v-if="appStore.mouseMode === MouseMode.ADD_ELEMENT" class="d-flex align-center ga-3">
+      <div
+        v-if="appStore.mouseMode === MouseMode.ADD_ELEMENT"
+        class="d-flex flex-wrap align-center"
+        style="column-gap: 12px"
+      >
         <v-checkbox-btn
           v-model="addElementHinges[0]"
           density="compact"
@@ -2614,6 +2638,47 @@ defineExpose({ centerContent, fitContent });
           :label="$t('elements.hingeEnd')"
           class="flex-grow-0"
         />
+      </div>
+      <div v-if="appStore.mouseMode === MouseMode.ADD_ELEMENT" class="d-flex align-center ga-2 pr-2 pb-1">
+        <v-select
+          v-model="addElementMat"
+          :items="projectStore.materials"
+          item-title="label"
+          item-value="label"
+          :title="$t('common.material')"
+          :aria-label="$t('common.material')"
+          prepend-inner-icon="mdi-texture-box"
+          density="compact"
+          variant="plain"
+          hide-details
+          class="add-element-property"
+          :menu-props="{ contentClass: 'add-element-list' }"
+          data-test="add-element-mat"
+        />
+        <v-select
+          v-model="addElementCs"
+          :items="projectStore.crossSections"
+          item-title="label"
+          item-value="label"
+          :title="$t('common.crossSection')"
+          :aria-label="$t('common.crossSection')"
+          prepend-inner-icon="mdi-square-outline"
+          density="compact"
+          variant="plain"
+          hide-details
+          class="add-element-property"
+          :menu-props="{ contentClass: 'add-element-list' }"
+          data-test="add-element-cs"
+        >
+          <template #item="{ props: itemProps, item }">
+            <v-list-item v-bind="itemProps">
+              <template #prepend>
+                <SectionThumbnail v-if="item.raw.shape" :shape="item.raw.shape" :size="22" class="mr-2" />
+                <v-icon v-else size="18" class="text-disabled mr-2">mdi-vector-polygon-variant</v-icon>
+              </template>
+            </v-list-item>
+          </template>
+        </v-select>
       </div>
     </div>
 
@@ -3379,6 +3444,27 @@ defineExpose({ centerContent, fitContent });
 .add-node-angle :deep(.v-text-field__prefix),
 .add-node-angle :deep(.v-text-field__suffix) {
   padding-top: 0;
+}
+
+/* A long name gives way to the rest of the banner */
+.add-element-property {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 180px;
+}
+
+.add-element-property :deep(.v-field__input),
+.add-element-property :deep(.v-field__prepend-inner),
+.add-element-property :deep(.v-field__append-inner) {
+  align-items: center;
+  align-self: stretch;
+  min-height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.add-element-property :deep(.v-field__prepend-inner .v-icon) {
+  font-size: 18px;
 }
 
 /* Keeps the number against its degree sign rather than adrift in the middle of the field. */
