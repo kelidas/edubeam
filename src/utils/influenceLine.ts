@@ -48,9 +48,29 @@ const directionOf = (node: Node, dof: DofID): [number, number] => {
   return [axis[0], axis[2]];
 };
 
-/** Reactions are positive upwards; one with no vertical part, along +x; a moment, as the solver's. */
+/**
+ * How a clamp's moment, as the solver has it, reads as the moment in the one member it holds - sagging
+ * positive, the member taken left to right as its diagram is: a member's own moment at its start is the
+ * reaction turned round, at its end the reaction as it is. With several members, or none, the solver's.
+ */
+const asMemberMoment = (node: Node): 1 | -1 => {
+  const label = String(node.label);
+  const members = [...node.domain.elements.values()].filter((e) => e.nodes.map(String).includes(label));
+  if (members.length !== 1) return 1;
+
+  const [member] = members;
+  const { dx, l } = member.computeGeo();
+  const atStart = String(member.nodes[0]) === label;
+  const turned = dx < -1e-9 * l;
+  return atStart !== turned ? -1 : 1;
+};
+
+/**
+ * Reactions are positive upwards; one with no vertical part, along +x; a moment, as the moment in the
+ * member at the clamp - so that a clamp's line is the line of the moment there, whichever end it holds.
+ */
 export const ofReaction = (node: Node, dof: DofID, value: number): InfluenceSource => {
-  if (dof === DofID.Ry) return { quantity: 'RM', divisor: -value };
+  if (dof === DofID.Ry) return { quantity: 'RM', divisor: -value * asMemberMoment(node) };
 
   const [x, z] = directionOf(node, dof);
   const positive = Math.abs(z) > 1e-9 ? z < 0 : x > 0;
@@ -86,8 +106,10 @@ export const unitSettlement = (
 ): { dof: DofID; value: number } | null => {
   const dof = [wanted, DofID.Dz, DofID.Dx, DofID.Ry].find((d) => node.bcs.has(d));
   if (dof === undefined) return null;
-  if (dof === DofID.Ry) return { dof, value: style.momentOnTensionSide ? -1 : 1 };
-  return { dof, value: -Math.sign(ofReaction(node, dof, 1).divisor) };
+  const sign = Math.sign(ofReaction(node, dof, 1).divisor);
+  // the shape moves down where ordinates are positive and drawn downwards, as a moment's are
+  if (dof === DofID.Ry) return { dof, value: style.momentOnTensionSide ? sign : -sign };
+  return { dof, value: -sign };
 };
 
 const ofPrescribed = (bc: PrescribedDisplacement): InfluenceSource[] => {

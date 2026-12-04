@@ -110,11 +110,49 @@ describe('an influence ordinate is the quantity itself under a unit force', () =
       // positive upwards, whichever way the settlement was entered
       compare(settle('1', DofID.Dz), (s, lc) => -reaction(s, lc, '1', DofID.Dz));
       compare(settle('1', DofID.Dx), (s, lc) => reaction(s, lc, '1', DofID.Dx));
-      compare(settle('1', DofID.Ry), (s, lc) => reaction(s, lc, '1', DofID.Ry));
+      // the moment in the column at its foot, where the column starts
+      compare(settle('1', DofID.Ry), (s, lc) => at('a', 0)(s, lc).M);
       compare(settle('5', DofID.Dz), (s, lc) => -reaction(s, lc, '5', DofID.Dz));
       // turned: its own axis points down, so positive is against it
       compare(settle('4', DofID.Dz), (s, lc) => -reaction(s, lc, '4', DofID.Dz));
     });
+  }
+});
+
+describe('a clamp’s moment', () => {
+  /** A propped cantilever, clamped at one end, its member drawn either way round */
+  const propped = (clamp: '1' | '2', ends: [string, string], impose: (lc: LoadCase) => void) => {
+    const solver = new LinearStaticSolver();
+    const d = solver.domain;
+    d.createNode('1', [0, 0, 0], clamp === '1' ? [DofID.Dx, DofID.Dz, DofID.Ry] : [DofID.Dz]);
+    d.createNode('2', [6, 0, 0], clamp === '2' ? [DofID.Dx, DofID.Dz, DofID.Ry] : [DofID.Dx, DofID.Dz]);
+    d.createMaterial('m', { e: 30e6, g: 12e6, alpha: 1e-5, d: 0 });
+    d.createCrossSection('c', { a: 0.2, iy: 0.02, iz: 0.02, dyz: 0, h: 1, k: 1e32, j: 1 });
+    d.createBeam2D('b', ends, 'm', 'c');
+    const eta = line(solver, impose);
+    return (x: number) => eta('b', ends[0] === '1' ? x : 6 - x);
+  };
+
+  for (const clamp of ['1', '2'] as const) {
+    for (const ends of [
+      ['1', '2'],
+      ['2', '1'],
+    ] as [string, string][]) {
+      it(`is the moment in the member there, clamped at ${clamp}, drawn ${ends.join(' to ')}`, () => {
+        const reaction = propped(clamp, ends, (lc) =>
+          lc.createPrescribedDisplacement(clamp, { [DofID.Ry]: 1 } as never)
+        );
+        // a release right by the clamp, turned the way the member's own moment is drawn
+        const near = clamp === ends[0] ? 1e-4 : 6 - 1e-4;
+        const sagging = ends[0] === '1' ? 1 : -1;
+        const moment = propped(clamp, ends, (lc) => lc.createBeamConcentratedDeformation('b', [0, 0, 1, near], true));
+        for (const x of [0.5, 2, 3, 4.5]) {
+          // the clamp holds a hogging moment, whichever end it is at
+          expect(reaction(x)).toBeLessThan(0);
+          expect(reaction(x)).toBeCloseTo(sagging * moment(x), 3);
+        }
+      });
+    }
   }
 });
 

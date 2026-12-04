@@ -104,13 +104,13 @@ describe('influence lines drawn by plot', () => {
       const style = { ...look, diagramStyle: { ...look.diagramStyle, momentOnTensionSide } };
       const all = influenceItems(readEditorModel(solver, 'influence'), style, 50, scene);
       expect(new Set(all.map((i) => i.tone))).toEqual(new Set(['reaction']));
-      // positive in the first span, below the member where a moment's positive side is
+      // the clamp holds the first span down, a hogging moment: above the member where a moment's is drawn below
       const ys = all
         .filter((i) => i.kind === 'path' && i.entity === 'member:1' && !i.hitArea)
         .flatMap((i) => (i.kind === 'path' ? pointsOf(i.segments) : []));
       const down = momentOnTensionSide ? 1 : -1;
-      expect(Math.max(...ys.map((y) => y * down))).toBeGreaterThan(20);
-      expect(Math.min(...ys.map((y) => y * down))).toBeGreaterThanOrEqual(-1e-6);
+      expect(Math.max(...ys.map((y) => -y * down))).toBeGreaterThan(20);
+      expect(Math.min(...ys.map((y) => -y * down))).toBeGreaterThanOrEqual(-1e-6);
       for (const el of scene.elements) expect(influenceDirection(el, 'RM', style.diagramStyle)[1]).toBe(down);
     });
   }
