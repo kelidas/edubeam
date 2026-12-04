@@ -56,7 +56,8 @@ const SLOTS: Readonly<Record<InfluenceQuantity, Slot>> = {
   V: { layer: 'V', tone: null },
   M: { layer: 'M', tone: null },
   R: { layer: 'N', tone: 'reaction' },
-  RM: { layer: 'N', tone: 'reaction' },
+  // a moment, with a moment's ordinate at its extreme
+  RM: { layer: 'M', tone: 'reaction' },
 };
 
 export interface InfluenceScene {
@@ -123,10 +124,8 @@ export const influenceItems = (
           force: { symbol: '', scale: isLength ? convertLength(1) : 1 },
           moment: { symbol: '', scale: convertLength(1) },
         },
-        // a reaction's line is drawn upwards, a moment reaction's on the side a moment's is
-        diagramStyle: tone
-          ? { ...look.diagramStyle, normalOnDashedSide: quantity === 'RM' && look.diagramStyle.momentOnTensionSide }
-          : look.diagramStyle,
+        // a reaction's line is drawn upwards; a moment reaction's is in the moments' layer, on their side
+        diagramStyle: quantity === 'R' ? { ...look.diagramStyle, normalOnDashedSide: false } : look.diagramStyle,
       },
       new Set<PlotLayer>([layer]),
       scale,

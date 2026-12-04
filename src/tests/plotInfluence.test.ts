@@ -104,6 +104,9 @@ describe('influence lines drawn by plot', () => {
       const style = { ...look, diagramStyle: { ...look.diagramStyle, momentOnTensionSide } };
       const all = influenceItems(readEditorModel(solver, 'influence'), style, 50, scene);
       expect(new Set(all.map((i) => i.tone))).toEqual(new Set(['reaction']));
+      // drawn as a moment is, with the ordinate at its extreme: a straight line of its own
+      expect(new Set(all.map((i) => i.group))).toEqual(new Set(['M']));
+      expect(all.some((i) => i.kind === 'path' && !i.hitArea && i.segments.length === 2)).toBe(true);
       // the clamp holds the first span down, a hogging moment: above the member where a moment's is drawn below
       const ys = all
         .filter((i) => i.kind === 'path' && i.entity === 'member:1' && !i.hitArea)
