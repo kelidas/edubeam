@@ -94,6 +94,27 @@ describe('influence lines drawn by plot', () => {
     expect(Math.max(...ys)).toBeLessThanOrEqual(1e-6);
   });
 
+  for (const momentOnTensionSide of [true, false]) {
+    it(`draws a moment reaction on the side a moment is drawn on, the tension side ${momentOnTensionSide}`, () => {
+      const { solver, scene } = build((lc) => {
+        lc.domain.nodes.get('1')!.bcs.add(DofID.Ry);
+        lc.createPrescribedDisplacement('1', { [DofID.Ry]: -1 } as never);
+      });
+      expect(scene.influence.lines.get('1')?.quantity).toBe('RM');
+      const style = { ...look, diagramStyle: { ...look.diagramStyle, momentOnTensionSide } };
+      const all = influenceItems(readEditorModel(solver, 'influence'), style, 50, scene);
+      expect(new Set(all.map((i) => i.tone))).toEqual(new Set(['reaction']));
+      // positive in the first span, below the member where a moment's positive side is
+      const ys = all
+        .filter((i) => i.kind === 'path' && i.entity === 'member:1' && !i.hitArea)
+        .flatMap((i) => (i.kind === 'path' ? pointsOf(i.segments) : []));
+      const down = momentOnTensionSide ? 1 : -1;
+      expect(Math.max(...ys.map((y) => y * down))).toBeGreaterThan(20);
+      expect(Math.min(...ys.map((y) => y * down))).toBeGreaterThanOrEqual(-1e-6);
+      for (const el of scene.elements) expect(influenceDirection(el, 'RM', style.diagramStyle)[1]).toBe(down);
+    });
+  }
+
   it('agrees with the editor’s own drawing on the side, for elements either way round', () => {
     const { scene } = build((lc) => lc.createBeamConcentratedDeformation('1', [0, 0, 1, 2], true));
     for (const anchor of influenceAnchors(scene, look)) expect(anchor.dx).toBeCloseTo(0, 9);

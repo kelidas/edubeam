@@ -1403,7 +1403,7 @@ const toolLoad = computed((): ToolLoad => {
 const toolLoadHere = computed((): ToolLoad => {
   const load = toolLoad.value;
   if (load.kind !== 'settlement' || !isInfluenceViewer.value) return load;
-  const unit = snap.value?.node ? unitSettlement(snap.value.node, toolReaction.value) : null;
+  const unit = snap.value?.node ? unitSettlement(snap.value.node, viewerStore.diagramStyle, toolReaction.value) : null;
   const along = (dof: DofID) => (unit?.dof === dof ? unit.value : 0);
   return { kind: 'settlement', dx: along(DofID.Dx), dz: along(DofID.Dz), ry: along(DofID.Ry) };
 });

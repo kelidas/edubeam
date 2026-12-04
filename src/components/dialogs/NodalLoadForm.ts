@@ -2,6 +2,7 @@ import { ref, computed, type Ref } from 'vue';
 import { DofID, type LoadCase, type NodalLoad, type PrescribedDisplacement } from '@edubeam/fem';
 import { useAppStore } from '@/store/app';
 import { useProjectStore } from '@/store/project';
+import { useViewerStore } from '@/store/viewer';
 import { parseFloat2 } from '@/utils';
 import { unitSettlement } from '@/utils/influenceLine';
 import { inPlaneValues } from '@/utils/dofValues';
@@ -106,7 +107,7 @@ export function useNodalLoadForm(loadTypeRef: Ref<NodalLoadKind>, nodeIdRef: Ref
     const node = selectedNode.value;
     if (!node) return;
 
-    const unit = unitSettlement(node);
+    const unit = unitSettlement(node, useViewerStore().diagramStyle);
     const along = (dof: DofID) => (unit?.dof === dof ? unit.value : 0);
 
     fx.value = String(along(DofID.Dx));

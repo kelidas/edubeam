@@ -123,8 +123,10 @@ export const influenceItems = (
           force: { symbol: '', scale: isLength ? convertLength(1) : 1 },
           moment: { symbol: '', scale: convertLength(1) },
         },
-        // a reaction's line is always drawn upwards
-        diagramStyle: tone ? { ...look.diagramStyle, normalOnDashedSide: false } : look.diagramStyle,
+        // a reaction's line is drawn upwards, a moment reaction's on the side a moment's is
+        diagramStyle: tone
+          ? { ...look.diagramStyle, normalOnDashedSide: quantity === 'RM' && look.diagramStyle.momentOnTensionSide }
+          : look.diagramStyle,
       },
       new Set<PlotLayer>([layer]),
       scale,

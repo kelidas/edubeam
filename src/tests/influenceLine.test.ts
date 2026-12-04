@@ -209,7 +209,7 @@ describe('a simple beam', () => {
     expect(influenceOf(lc).lines.size).toBe(0);
   });
 
-  it('is drawn upwards, a moment downwards, as the diagrams are set', () => {
+  it('is drawn upwards, a moment and a moment reaction downwards, as the diagrams are set', () => {
     const d = DEFAULT_DIAGRAM_STYLE;
     for (const ends of [
       ['1', '2'],
@@ -218,9 +218,11 @@ describe('a simple beam', () => {
       const solver = beam();
       solver.domain.createBeam2D('b', ends as never, 'm', 'c');
       const el = solver.domain.getElement('b') as Beam2D;
-      for (const q of ['N', 'V', 'R', 'RM'] as const) expect(influenceDirection(el, q, d)[1]).toBe(-1);
-      expect(influenceDirection(el, 'M', d)[1]).toBe(1);
-      expect(influenceDirection(el, 'M', { ...d, momentOnTensionSide: false })[1]).toBe(-1);
+      for (const q of ['N', 'V', 'R'] as const) expect(influenceDirection(el, q, d)[1]).toBe(-1);
+      for (const q of ['M', 'RM'] as const) {
+        expect(influenceDirection(el, q, d)[1]).toBe(1);
+        expect(influenceDirection(el, q, { ...d, momentOnTensionSide: false })[1]).toBe(-1);
+      }
       expect(influenceDirection(el, 'V', { ...d, shearOnDashedSide: true })[1]).toBe(1);
       expect(influenceDirection(el, 'R', { ...d, shearOnDashedSide: true })[1]).toBe(-1);
     }

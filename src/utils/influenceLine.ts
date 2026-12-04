@@ -75,13 +75,19 @@ export const unitRelease = (quantity: 'N' | 'V' | 'M', style: DiagramSides): [nu
 };
 
 /**
- * The unit movement of a support whose deflected shape is the influence line of its reaction: up, or
- * along +x for one that is level. The way asked for where the support holds it, or else the first it does.
+ * The unit movement of a support whose deflected shape is the influence line of its reaction as it is
+ * drawn: up, or along +x for one that is level; a turn whose shape lies on the side a positive moment
+ * is drawn on. The way asked for where the support holds it, or else the first it does.
  */
-export const unitSettlement = (node: Node, wanted: DofID = DofID.Dz): { dof: DofID; value: number } | null => {
+export const unitSettlement = (
+  node: Node,
+  style: Pick<DiagramSides, 'momentOnTensionSide'>,
+  wanted: DofID = DofID.Dz
+): { dof: DofID; value: number } | null => {
   const dof = [wanted, DofID.Dz, DofID.Dx, DofID.Ry].find((d) => node.bcs.has(d));
   if (dof === undefined) return null;
-  return { dof, value: dof === DofID.Ry ? 1 : -Math.sign(ofReaction(node, dof, 1).divisor) };
+  if (dof === DofID.Ry) return { dof, value: style.momentOnTensionSide ? -1 : 1 };
+  return { dof, value: -Math.sign(ofReaction(node, dof, 1).divisor) };
 };
 
 const ofPrescribed = (bc: PrescribedDisplacement): InfluenceSource[] => {
@@ -179,7 +185,7 @@ export const influenceClass = (quantity: InfluenceQuantity) =>
 
 /**
  * The unit direction, in global x and z, positive ordinates are drawn in: across the member, to the
- * side that is up - or down, for a moment and for what the diagram settings turn over. A member
+ * side that is up - or down, for a moment or a moment reaction and for what the diagram settings turn over. A member
  * standing upright has no upper side, so there down is the side of the dashed line.
  */
 export const influenceDirection = (
@@ -188,8 +194,9 @@ export const influenceDirection = (
   style: Pick<DiagramStyle, 'normalOnDashedSide' | 'shearOnDashedSide' | 'momentOnTensionSide'>
 ): [number, number] => {
   const geo = element.computeGeo();
+  // a moment reaction is a moment as well, drawn where a moment in the member at the support would be
   const down =
-    (quantity === 'M' && style.momentOnTensionSide) ||
+    ((quantity === 'M' || quantity === 'RM') && style.momentOnTensionSide) ||
     (quantity === 'N' && style.normalOnDashedSide) ||
     (quantity === 'V' && style.shearOnDashedSide);
 

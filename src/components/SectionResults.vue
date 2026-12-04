@@ -444,6 +444,7 @@ const downward = computed(() => {
       return side('M');
     case 'eta': {
       const of = influence.value?.quantity;
+      if (of === 'RM') return side('M');
       return of === 'N' || of === 'V' || of === 'M' ? side(of) : -1;
     }
     default:

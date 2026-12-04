@@ -8,7 +8,7 @@ import { useElementLoadForm } from '@/components/dialogs/ElementLoadForm';
 import { useNodalLoadForm } from '@/components/dialogs/NodalLoadForm';
 import { axisConvention } from '@/utils/axisConvention';
 import { applyNodeLcsAngle } from '@/utils/nodalLcs';
-import { influenceAt, influenceDirection } from '@/utils/influenceLine';
+import { influenceAt, influenceDirection, unitSettlement } from '@/utils/influenceLine';
 
 const build = async () => {
   const store = useProjectStore();
@@ -85,6 +85,20 @@ describe('what an influence line starts with', () => {
     form.createLoad(store.loadCase, '1');
     shapeIsLine(store);
   });
+
+  for (const momentOnTensionSide of [true, false]) {
+    it(`is a clamp turned the way its moment reaction is drawn, the moment on the tension side ${momentOnTensionSide}`, async () => {
+      const store = await build();
+      Object.assign(useViewerStore().diagramStyle, { momentOnTensionSide });
+      const node = store.solver.domain.nodes.get('1')!;
+      node.bcs.add(DofID.Ry);
+      const unit = unitSettlement(node, useViewerStore().diagramStyle, DofID.Ry)!;
+      expect(unit.dof).toBe(DofID.Ry);
+      store.loadCase.createPrescribedDisplacement('1', { [DofID.Ry]: unit.value });
+      shapeIsLine(store);
+      expect(store.influenceLine('b')?.quantity).toBe('RM');
+    });
+  }
 
   it('is a turned support moved up its own track', async () => {
     const store = await build();

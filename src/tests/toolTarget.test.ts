@@ -293,9 +293,10 @@ describe('moving a load already on the model', () => {
   it('gives a reaction asked for the support has not the first it has', () => {
     const { nodes } = build().solver.domain;
     // positive up, and z is down
-    expect(unitSettlement(nodes.get('2')!)).toEqual({ dof: DofID.Dz, value: -1 });
-    expect(unitSettlement(nodes.get('2')!, DofID.Ry)).toEqual({ dof: DofID.Dz, value: -1 });
-    expect(unitSettlement(nodes.get('3')!)).toBeNull();
+    const style = { momentOnTensionSide: true };
+    expect(unitSettlement(nodes.get('2')!, style)).toEqual({ dof: DofID.Dz, value: -1 });
+    expect(unitSettlement(nodes.get('2')!, style, DofID.Ry)).toEqual({ dof: DofID.Dz, value: -1 });
+    expect(unitSettlement(nodes.get('3')!, style)).toBeNull();
   });
 
   it('knows a support that has a movement already', () => {
