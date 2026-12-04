@@ -106,7 +106,11 @@ describe('influence lines drawn by plot', () => {
       expect(new Set(all.map((i) => i.tone))).toEqual(new Set(['reaction']));
       // drawn as a moment is, with the ordinate at its extreme: a straight line of its own
       expect(new Set(all.map((i) => i.group))).toEqual(new Set(['M']));
-      expect(all.some((i) => i.kind === 'path' && !i.hitArea && i.segments.length === 2)).toBe(true);
+      const resolved = resolveScene(all, { s: 50, tx: 0, ty: 0 }, { fontSize: 14 });
+      const ordinates = all.filter((i) => i.kind === 'path' && i.requires);
+      expect(ordinates.length).toBeGreaterThan(0);
+      // ... which stands only while its number does, and is kept with it
+      expect(resolved.paths.filter((p) => p.width === 1 && p.tone === 'reaction')).toHaveLength(ordinates.length);
       // the clamp holds the first span down, a hogging moment: above the member where a moment's is drawn below
       const ys = all
         .filter((i) => i.kind === 'path' && i.entity === 'member:1' && !i.hitArea)

@@ -60,6 +60,20 @@ const SLOTS: Readonly<Record<InfluenceQuantity, Slot>> = {
   RM: { layer: 'M', tone: 'reaction' },
 };
 
+/**
+ * Items in another tone. A path that stands only while its text is placed - the ordinate at an extreme -
+ * names that text itself, not a copy of it, so it is pointed at the text's own copy, or plot drops it.
+ */
+const retoned = (items: readonly SceneItem[], tone: Tone): SceneItem[] => {
+  const texts = new Map<SceneItem, SceneItem>();
+  for (const item of items) if (item.kind === 'text') texts.set(item, { ...item, tone });
+  return items.map((item) => {
+    if (item.kind === 'text') return texts.get(item)!;
+    const requires = item.kind === 'path' && item.requires ? texts.get(item.requires) : undefined;
+    return { ...item, tone, ...(requires ? { requires } : {}) } as SceneItem;
+  });
+};
+
 export interface InfluenceScene {
   elements: readonly Beam2D[];
   loadCase: LoadCase;
@@ -136,7 +150,7 @@ export const influenceItems = (
       options
     ).filter((item) => item.group === layer);
 
-    return tone ? items.map((item) => ({ ...item, tone })) : items;
+    return tone ? retoned(items, tone) : items;
   });
 };
 
