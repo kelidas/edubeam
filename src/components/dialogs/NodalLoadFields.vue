@@ -44,6 +44,28 @@
             :autofocus="disableNodeSelect"
           />
         </v-col>
+        <!-- Which reaction's influence line: each has its own movement -->
+        <v-btn-toggle
+          v-if="loadType === 'displacement' && appStore.workspace === 'influence'"
+          :model-value="settled"
+          class="my-2"
+          density="compact"
+          variant="outlined"
+          color="primary"
+          divided
+          data-test="settled-reaction"
+          @update:model-value="(dof: DofID | undefined) => dof !== undefined && applyInfluenceDefaults(dof)"
+        >
+          <v-btn :value="DofID.Dx" :disabled="!nodeBcs.has(DofID.Dx)" size="small" class="text-none"
+            >R<sub>x</sub></v-btn
+          >
+          <v-btn :value="DofID.Dz" :disabled="!nodeBcs.has(DofID.Dz)" size="small" class="text-none"
+            >R<sub>{{ appStore.axes.v }}</sub></v-btn
+          >
+          <v-btn :value="DofID.Ry" :disabled="!nodeBcs.has(DofID.Ry)" size="small" class="text-none"
+            >M<sub>{{ appStore.axes.r }}</sub></v-btn
+          >
+        </v-btn-toggle>
         <v-col cols="12">
           <v-text-field
             v-model="fx"
@@ -117,6 +139,7 @@ const {
   mark,
   axesAngle,
   applyInfluenceDefaults,
+  settled,
   setFromLoad,
   applyToLoad,
   createLoad,

@@ -81,6 +81,31 @@ describe('the add nodal load dialog', () => {
     expect((form.vm as unknown as { mainUnits: string }).mainUnits).toBe('m');
   });
 
+  it('offers the reaction whose influence line it is, those the support holds enabled', async () => {
+    build();
+    useViewerStore().analysis = 'influence';
+    const wrapper = mount(AddNodalLoad, { props: { label: '2' }, global: globalPlugins });
+    await wrapper.vm.$nextTick();
+    const form = fields(wrapper);
+    const buttons = () => form.find('[data-test="settled-reaction"]').findAll('button');
+    expect(buttons().map((b) => b.text())).toEqual(['Rx', 'Rz', 'My']);
+    // a roller: only its vertical reaction, which is the one picked
+    expect(buttons().map((b) => b.attributes('disabled') !== undefined)).toEqual([true, false, true]);
+    expect(buttons()[1].classes()).toContain('v-btn--active');
+
+    (form.vm as unknown as { nodeId: string }).nodeId = '1';
+    await wrapper.vm.$nextTick();
+    await buttons()[2].trigger('click');
+    const vm = form.vm as unknown as { fx: string; fz: string; my: string };
+    expect([vm.fx, vm.fz, Math.abs(Number(vm.my))]).toEqual(['0', '0', 1]);
+    expect(buttons()[2].classes()).toContain('v-btn--active');
+  });
+
+  it('offers no reaction outside the influence workspace', () => {
+    const wrapper = openAdd({ label: '1', type: 'displacement' });
+    expect(fields(wrapper).find('[data-test="settled-reaction"]').exists()).toBe(false);
+  });
+
   it('converts a force typed in kN to N on the model', async () => {
     const store = useProjectStore();
     const wrapper = openAdd({ label: '1' });

@@ -100,6 +100,22 @@ describe('what an influence line starts with', () => {
     });
   }
 
+  it('is the movement of the reaction picked, where the support holds that way', async () => {
+    const store = await build();
+    store.solver.domain.nodes.get('1')!.bcs.add(DofID.Ry);
+    const form = useNodalLoadForm(ref('displacement'), ref('1'));
+    form.applyInfluenceDefaults();
+    expect(form.settled.value).toBe(DofID.Dz);
+    for (const dof of [DofID.Dx, DofID.Ry, DofID.Dz]) {
+      form.applyInfluenceDefaults(dof);
+      expect(form.settled.value).toBe(dof);
+    }
+    // a roller does not hold along x: its vertical reaction instead
+    const roller = useNodalLoadForm(ref('displacement'), ref('2'));
+    roller.applyInfluenceDefaults(DofID.Dx);
+    expect(roller.settled.value).toBe(DofID.Dz);
+  });
+
   it('is a turned support moved up its own track', async () => {
     const store = await build();
     applyNodeLcsAngle(store.solver.domain.nodes.get('2')!, 30);

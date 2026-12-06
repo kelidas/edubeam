@@ -101,19 +101,32 @@ export function useNodalLoadForm(loadTypeRef: Ref<NodalLoadKind>, nodeIdRef: Ref
 
   /**
    * A unit movement of the support, whose deflected shape is the influence line of its reaction as it
-   * is drawn: up, or along +x for a reaction that is level. In the first direction it holds.
+   * is drawn: up, or along +x for a reaction that is level. Of the reaction `wanted`, where the support
+   * holds that way, otherwise of the first it does hold.
    */
-  const applyInfluenceDefaults = () => {
+  const applyInfluenceDefaults = (wanted?: DofID) => {
     const node = selectedNode.value;
     if (!node) return;
 
-    const unit = unitSettlement(node, useViewerStore().diagramStyle);
+    const unit = unitSettlement(node, useViewerStore().diagramStyle, wanted);
     const along = (dof: DofID) => (unit?.dof === dof ? unit.value : 0);
 
     fx.value = String(along(DofID.Dx));
     fz.value = String(along(DofID.Dz) === 0 ? 0 : appStore.vertical(along(DofID.Dz)));
     my.value = String(along(DofID.Ry));
   };
+
+  /** Which reaction the movement is the influence line of, where it moves one way only; the dialog's choice. */
+  const settled = computed(() => {
+    const moved = (
+      [
+        [DofID.Dx, realFx.value],
+        [DofID.Dz, realFz.value],
+        [DofID.Ry, realMy.value],
+      ] as const
+    ).filter(([, value]) => value !== 0);
+    return moved.length === 1 ? moved[0][0] : null;
+  });
 
   /** Creates a new load of the currently selected type on the given load case. */
   const createLoad = (loadCase: LoadCase, nodeId: string | number) => {
@@ -145,6 +158,7 @@ export function useNodalLoadForm(loadTypeRef: Ref<NodalLoadKind>, nodeIdRef: Ref
     mark,
     axesAngle,
     applyInfluenceDefaults,
+    settled,
     setFromLoad,
     applyToLoad,
     createLoad,
