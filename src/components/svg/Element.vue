@@ -14,7 +14,6 @@ import {
   type DiagramStyle,
 } from '@/utils/diagramStyle';
 
-
 const props = withDefaults(
   defineProps<{
     element: Beam2D;
@@ -285,6 +284,20 @@ const forces = computed((): Diagrams => {
 
   nvvalues.push(...(loaded ? samplesAlong(geo.l, breaks, 12, 4) : [0, geo.l]));
   mvalues.push(...(loaded ? samplesAlong(geo.l, breaks, 20, 6) : [0, geo.l]));
+
+  /*
+   * A point load at an end of the member is read from inside it, as the new drawing reads it: what
+   * the member itself carries there, not the value past the load, which is the next member's. Every
+   * place read at or past that end is moved a hair inside, and the ones that then coincide are one.
+   */
+  const lo = breaks.some((d) => d <= 1e-7) ? 1e-7 : 0;
+  const hi = breaks.some((d) => d >= geo.l - 1e-7) ? geo.l - 1e-7 : geo.l;
+  if (lo > 0 || hi < geo.l) {
+    for (const xs of [labelsX, labelsXM, nvvalues, mvalues]) {
+      const inside = [...new Set(xs.map((x) => Math.min(Math.max(x, lo), hi)))];
+      xs.splice(0, xs.length, ...inside);
+    }
+  }
 
   labelsXM.sort((a, b) => a - b);
   mvalues.sort((a, b) => a - b);
